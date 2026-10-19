@@ -1,0 +1,167 @@
+Saya ingin melakukan **pembersihan dan optimasi struktur project web Laravel** agar project menjadi lebih sederhana, rapi, dan efisien untuk dipahami serta dikembangkan.
+
+### Tujuan utama
+
+Identifikasi dan hapus file, kode, atau struktur yang benar-benar **tidak digunakan atau tidak diperlukan**, terutama:
+
+- Migration yang sudah tidak digunakan
+- Model yang tidak digunakan
+- Controller yang tidak digunakan
+- Service/Helper yang tidak digunakan
+- Route yang tidak digunakan
+- View/Blade yang tidak digunakan
+- Component yang tidak digunakan
+- JavaScript/CSS yang tidak digunakan
+- File konfigurasi yang tidak diperlukan
+- Function/method yang tidak pernah digunakan
+- Query atau kode duplikat
+- Kode percobaan atau sisa fitur lama
+- File dengan penamaan yang membingungkan dan tidak memiliki fungsi aktif
+
+Saya juga ingin menyederhanakan **penamaan file, class, method, variable, dan struktur folder** jika memang terlalu rumit dan bisa dibuat lebih mudah dipahami.
+
+### ATURAN PALING PENTING
+
+**JANGAN menghapus atau mengubah sesuatu hanya karena terlihat tidak digunakan.**
+
+Sebelum menghapus file atau kode, telusuri terlebih dahulu apakah file tersebut masih digunakan oleh:
+
+- Route
+- Controller
+- Model
+- Migration/Database
+- Blade/View
+- JavaScript
+- API
+- Middleware
+- Authentication
+- Relationship antar Model
+- AJAX/fetch
+- Import/export
+- Scheduler
+- Configuration
+- Fitur admin
+- Fitur user
+- Fitur peta Leaflet
+- Sistem laporan
+- Sistem validasi
+- Sistem role dan hak akses
+
+Jika masih ada kemungkinan file tersebut digunakan oleh fitur yang berjalan, **jangan hapus** sebelum dapat dipastikan aman.
+
+### Prioritas
+
+Prioritaskan perubahan dengan urutan:
+
+1. Hapus file/kode yang benar-benar tidak digunakan.
+2. Hapus kode duplikat.
+3. Sederhanakan struktur yang terlalu rumit.
+4. Sederhanakan penamaan yang membingungkan jika aman dilakukan.
+5. Rapikan dependency yang benar-benar tidak digunakan.
+6. Optimalkan query atau kode yang tidak efisien jika ditemukan.
+7. Pertahankan struktur yang memang sudah baik dan tidak perlu diubah.
+
+### JANGAN MERUSAK FITUR
+
+Semua fitur yang saat ini sudah berjalan **WAJIB tetap berjalan**, termasuk:
+
+- Halaman user
+- Halaman admin
+- Login dan authentication
+- Role dan hak akses admin
+- Pemetaan wilayah
+- Data gedung
+- Laporan masuk
+- Pembuatan laporan
+- Riwayat laporan
+- Validasi laporan
+- Status laporan
+- Filter laporan
+- Peta Leaflet
+- Marker dan koordinat
+- Modal
+- Dashboard
+- Database
+- Export jika tersedia
+- Seluruh fitur lain yang saat ini aktif
+
+### JANGAN MERUSAK UI
+
+Tampilan yang sudah berjalan juga **WAJIB dipertahankan**.
+
+Jangan mengubah:
+
+- Layout
+- Warna
+- Font
+- Spacing
+- Responsive design
+- Komponen UI
+- Animasi
+- Modal
+- Sidebar
+- Navbar
+- Peta
+- Tampilan dashboard
+
+kecuali perubahan tersebut memang diperlukan agar kode yang dibersihkan tetap berfungsi.
+
+### Database dan Migration
+
+Jangan sembarangan menghapus migration.
+
+Periksa terlebih dahulu:
+
+- Struktur database saat ini.
+- Migration mana yang masih relevan.
+- Apakah migration hanya merupakan migration lama yang sudah tidak diperlukan oleh project.
+- Apakah menghapus migration akan mengganggu proses instalasi ulang database.
+
+Jika migration lama masih diperlukan untuk membangun database dari awal, **jangan hapus** hanya karena migration tersebut sudah pernah dijalankan.
+
+Jika ditemukan migration yang aman untuk dihapus, jelaskan terlebih dahulu alasan dan dampaknya sebelum melakukan perubahan.
+
+### Penamaan
+
+Saya ingin project mudah dipahami oleh developer lain dan saya sendiri.
+
+Jika ada nama seperti:
+
+- Controller terlalu panjang
+- Model sulit dipahami
+- Method tidak jelas
+- Variable tidak jelas
+- File menggunakan nama yang tidak konsisten
+
+boleh disederhanakan **hanya jika aman dan seluruh referensinya dapat diperbarui dengan benar**.
+
+Jangan melakukan rename hanya untuk sekadar terlihat lebih rapi.
+
+### Cara kerja
+
+Sebelum melakukan perubahan:
+
+1. Audit struktur project.
+2. Telusuri hubungan antar file.
+3. Identifikasi file/kode yang benar-benar tidak digunakan.
+4. Kelompokkan menjadi:
+    - Aman dihapus
+    - Perlu diperiksa
+    - Jangan dihapus
+5. Setelah itu lakukan pembersihan pada bagian yang benar-benar aman.
+6. Periksa kembali seluruh route dan dependency.
+7. Pastikan tidak ada reference/import yang rusak.
+8. Jalankan pengecekan/testing yang tersedia.
+9. Pastikan seluruh fitur utama tetap berjalan.
+
+### Prinsip utama
+
+**Saya lebih memilih project sedikit lebih besar tetapi aman daripada project sangat bersih tetapi ada fitur yang rusak.**
+
+Jadi jangan mengejar jumlah file sesedikit mungkin.
+
+Target akhirnya adalah:
+
+**Project Laravel yang lebih sederhana + mudah dipahami + tidak memiliki kode yang tidak digunakan + tetap mempertahankan seluruh fitur dan UI yang sudah berjalan.**
+
+Jangan melakukan perubahan besar pada arsitektur project jika tidak diperlukan.

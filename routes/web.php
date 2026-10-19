@@ -1,0 +1,79 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GedungController;
+use App\Http\Controllers\GeofenceController;
+use App\Http\Controllers\PublicReportController;
+use App\Http\Controllers\ReportController;
+use Illuminate\Support\Facades\Route;
+
+// ── HALAMAN PUBLIK & PELAPOR ──────────────────────────────────────────
+Route::get('/', [PublicReportController::class, 'index'])->name('home');
+Route::get('lapor', [PublicReportController::class, 'create'])->name('lapor');
+Route::post('/lapor', [PublicReportController::class, 'store'])->name('lapor.store');
+Route::get('validasi', [PublicReportController::class, 'validasi'])->name('validasi');
+Route::post('/validasi/{report}/vote', [PublicReportController::class, 'vote'])->name('validasi.vote');
+Route::get('riwayat-laporan', [PublicReportController::class, 'riwayat'])->name('riwayat-laporan');
+Route::get('/api/categories', [PublicReportController::class, 'getCategories']);
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('rekapitulasi', [ReportController::class, 'rekapitulasi'])->name('rekapitulasi');
+
+    Route::get('keloladatagedung', [GedungController::class, 'index'])->name('keloladatagedung');
+    Route::post('gedung', [\App\Http\Controllers\GedungController::class, 'store'])->name('gedung.store');
+    Route::put('gedung/{gedung}', [\App\Http\Controllers\GedungController::class, 'update'])->name('gedung.update');
+    Route::delete('gedung/{gedung}', [\App\Http\Controllers\GedungController::class, 'destroy'])->name('gedung.destroy');
+    // Laporan Masuk (Admin)
+    Route::get('laporanmasuk', [ReportController::class, 'index'])->name('laporanmasuk');
+    Route::post('laporanmasuk/{report}/moderate', [ReportController::class, 'moderate'])->name('laporanmasuk.moderate');
+    Route::put('laporanmasuk/{report}/bmn', [ReportController::class, 'updateBmn'])->name('laporanmasuk.bmn');
+});
+
+// ─── Pemetaan Wilayah / Geofence Management ─────────────────────────
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Main page
+    Route::get('pemetaanwilayah', [GeofenceController::class, 'index'])->name('pemetaanwilayah');
+
+    // CRUD API endpoints
+    Route::post('geofence', [GeofenceController::class, 'store'])->name('geofence.store');
+    Route::put('geofence/{geofence}', [GeofenceController::class, 'update'])->name('geofence.update');
+    Route::delete('geofence/{geofence}', [GeofenceController::class, 'destroy'])->name('geofence.destroy');
+});
+
+// ─── Kategori Management ────────────────────────────────────────────
+Route::middleware(['auth', 'verified'])->group(function () {
+
+    Route::get('kelolaketegori', [CategoryController::class, 'index'])->name('kelolaketegori');
+
+    // Groups
+    Route::post('category-group', [CategoryController::class, 'storeGroup'])->name('category-group.store');
+    Route::delete('category-group/{name}', [CategoryController::class, 'destroyGroup'])->name('category-group.destroy');
+
+    // Categories
+    Route::post('category', [CategoryController::class, 'store'])->name('category.store');
+    Route::put('category/{category}', [CategoryController::class, 'update'])->name('category.update');
+    Route::delete('category/{category}', [CategoryController::class, 'destroy'])->name('category.destroy');
+});
+
+// ─── Admin Management ───────────────────────────────────────────────
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Main page
+    Route::get('kelolaadmin', [AdminController::class, 'index'])->name('kelolaadmin');
+
+    // CRUD API endpoints
+    Route::post('admin', [AdminController::class, 'store'])->name('admin.store');
+    Route::put('admin/{admin}', [AdminController::class, 'update'])->name('admin.update');
+    Route::delete('admin/{admin}', [AdminController::class, 'destroy'])->name('admin.destroy');
+    Route::patch('admin/{admin}/toggle-status', [AdminController::class, 'toggleStatus'])->name('admin.toggle-status');
+
+    // Dynamic dropdown helper
+    Route::get('admin/study-programs/{faculty}', [AdminController::class, 'studyProgramsByFaculty'])->name('admin.study-programs');
+});
+
+require __DIR__.'/settings.php';
+
+
