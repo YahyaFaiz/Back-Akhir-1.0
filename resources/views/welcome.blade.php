@@ -2,7 +2,7 @@
 @section('body-class', 'bg-white')
 @section('content')
 
-    <!-- Trik CSS untuk memaksa peta OpenStreetMap gratis menjadi Monokrom/Grayscale -->
+    <!-- Trik CSS untuk memaksa peta OpenStreetMap gratis menjadi Monokrom/Grayscale & Ambient Radial Glow -->
     <style>
         .leaflet-tile {
             filter: grayscale(100%) brightness(0.95) contrast(1.1) !important;
@@ -12,17 +12,83 @@
             outline: none;
         }
 
+        
+        .welcome-ambient {
+            position: relative;
+            isolation: isolate;
+            /* Menarik container ke atas & samping untuk menutup gap px-4 py-6 milik <main> */
+            margin: -1.5rem -1rem 0 -1rem;
+            padding: 1.5rem 1rem 0 1rem;
+            overflow-x: clip;
+        }
+
+        .welcome-ambient::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background-repeat: no-repeat;
+            background-image:
+                radial-gradient(
+                    ellipse 420px 260px at 32% 195px,
+                    rgba(0, 122, 204, 0.22) 0%,
+                    rgba(64, 169, 255, 0.10) 45%,
+                    rgba(255, 255, 255, 0) 72%
+                ),
+                radial-gradient(
+                    ellipse 420px 290px at 58% 280px,
+                    rgba(64, 169, 255, 0.16) 0%,
+                    rgba(125, 211, 255, 0.06) 50%,
+                    rgba(255, 255, 255, 0) 75%
+                );
+
+                animation: ambient-move 5s ease-in-out infinite alternate;
+            }
+
+            @keyframes ambient-move {
+                0% {
+                    background-position: -12px -8px, 12px 8px;
+                }
+                100% {
+                    background-position: 12px 8px, -12px -8px;
+                }
+            }
+
+            /* Mobile dan tablet, maksimal 760px */
+            @media (max-width: 760px) {
+                .welcome-ambient::before {
+                    background-image:
+                        radial-gradient(
+                            ellipse 340px 260px at 42% 240px,
+                            rgba(0, 122, 204, 0.22) 0%,
+                            rgba(64, 169, 255, 0.10) 45%,
+                            rgba(255, 255, 255, 0) 75%
+                        ),
+                        radial-gradient(
+                            ellipse 340px 280px at 58% 320px,
+                            rgba(64, 169, 255, 0.15) 0%,
+                            rgba(125, 211, 255, 0.06) 50%,
+                            rgba(255, 255, 255, 0) 75%
+                        );
+
+                    animation-duration: 4s;
+                }
+            }
+
+
         *{
             /* outline: 1px solid black !important; */
         }
     </style>
 
-    <div class="mx-auto max-w-6xl py-8 px-6 space-y-16">
+<div class="welcome-ambient">
+    <div class="relative z-10 mx-auto max-w-6xl py-8 px-6 space-y-16">
         <!-- HERO -->
         <section class="text-center pt-3 md:pt-2">
             <div
                 class="inline-flex items-center justify-center px-4 py-1.5 border-2 border-neutral-400 rounded-full text-xs font-bold tracking-widest uppercase bg-neutral-100 text-black shadow-sm mb-6">
-                WebGIS Kampus
+                WebGIS
             </div>
             <h1 class="text-3xl md:text-5xl font-black text-black uppercase tracking-tight leading-none">
                 <br class="sm:hidden" /> Pelaporan <br class="sm:hidden" /> Fasilitas <br class="sm:hidden" /> Kampus
@@ -186,6 +252,7 @@
                 </div>
             </div>
         </footer>
+    </div>
     </div>
 
     <!-- Leaflet CSS -->
