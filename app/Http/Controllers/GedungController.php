@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Gedung;
 use App\Models\Geofence;
 use Illuminate\Http\Request;
@@ -54,6 +55,14 @@ class GedungController extends Controller
 
         $gedung = Gedung::create($validated);
 
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'category' => 'aset',
+            'action' => "Menambahkan gedung \"{$gedung->nama}\"",
+            'target_type' => Gedung::class,
+            'target_id' => $gedung->id,
+        ]);
+
         return response()->json([
             'message' => 'Gedung berhasil disimpan',
             'gedung' => $gedung
@@ -69,6 +78,14 @@ class GedungController extends Controller
 
         $gedung->update($validated);
 
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'category' => 'aset',
+            'action' => "Memperbarui gedung \"{$gedung->nama}\"",
+            'target_type' => Gedung::class,
+            'target_id' => $gedung->id,
+        ]);
+
         return response()->json([
             'message' => 'Gedung berhasil diupdate',
             'gedung' => $gedung
@@ -79,7 +96,19 @@ class GedungController extends Controller
     {
         $this->authorizeGedung($request, $gedung->scope);
 
+        $gedungId = $gedung->id;
+        $gedungNama = $gedung->nama;
+
         $gedung->delete();
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'category' => 'aset',
+            'action' => "Menghapus gedung \"{$gedungNama}\"",
+            'target_type' => Gedung::class,
+            'target_id' => $gedungId,
+        ]);
+
         return response()->json(['message' => 'Gedung berhasil dihapus']);
     }
 

@@ -16,85 +16,96 @@ flowchart LR
 
 ---
 
-## Fase 1 — Perbaikan Bug Kritis & Penyambungan Alur Utama (Prioritas Tertinggi)
+## Fase 1 — Perbaikan Bug Kritis & Penyambungan Alur Utama (Prioritas Tertinggi) — ✅ SELESAI
 
 Fokus pada perbaikan *bug* yang menghambat jalannya fungsi inti pelaporan, validasi partisipatif, dan tampilan dasbor admin:
 
-- [ ] **1.1. Perbaiki Kegagalan CSRF (HTTP 419) pada Halaman Validasi**
+- [x] **1.1. Perbaiki Kegagalan CSRF (HTTP 419) pada Halaman Validasi**
   - Tambahkan `<meta name="csrf-token" content="{{ csrf_token() }}">` pada [`resources/views/lapor/partials/head.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/partials/head.blade.php) agar pengiriman *vote* melalui `fetch()` di `validasi.blade.php` berhasil.
-- [ ] **1.2. Buat Endpoint `/api/geo/resolve` & Integrasi Deteksi Fakultas/Gedung**
+- [x] **1.2. Buat Endpoint `/api/geo/resolve` & Integrasi Deteksi Fakultas/Gedung**
   - Tambahkan rute `GET /api/geo/resolve` pada `routes/web.php` yang mengarah ke `PublicReportController@resolveLocation`.
-  - Lakukan pemeriksaan *Point-in-Polygon* terhadap tabel `geofences` (tipe `fakultas`) dan `gedungs` untuk mengembalikan JSON `{ faculty, building, in_campus, geofence_name }`.
-- [ ] **1.3. Perbaiki Penyimpanan `status_geofence` Saat Membuat Laporan (`POST /lapor`)**
+  - Lakukan pemeriksaan *Point-in-Polygon* terhadap tabel `geofences` (`scope` = `UNTAN`, `Fakultas`, `Prodi`) dan `gedungs` untuk mengembalikan JSON `{ faculty, building, in_campus, geofence_name }`.
+- [x] **1.3. Perbaiki Penyimpanan `status_geofence` Saat Membuat Laporan (`POST /lapor`)**
   - Pada `PublicReportController@store`, tentukan nama wilayah *geofence* Fakultas/Prodi aktual tempat titik `(lat, lng)` berada dan simpan ke kolom `reports.status_geofence` agar laporan dapat dilihat dan dimoderasi oleh `admin_fakultas` dan `admin_prodi` sesuai *scope*-nya.
-- [ ] **1.4. Tampilkan Komponen *Flash Message* & Validasi Error di Halaman Buat Laporan**
-  - Tambahkan komponen peringatan `session('success')`, `session('error')`, dan `$errors->any()` bergaya *Controlled Comic* pada `buatLaporan.blade.php` (atau `lapor/layouts/app.blade.php`) agar pelapor mendapat kepastian apakah laporannya berhasil dikirim atau ditolak oleh *geofence*.
-- [ ] **1.5. Aktifkan Kembali View Dashboard Utama & Menu Sidebar Admin**
+- [x] **1.4. Tampilkan Komponen *Flash Message* & Validasi Error di Halaman Buat Laporan**
+  - Tambahkan komponen peringatan `session('success')`, `session('error')`, dan `$errors->any()` bergaya *Controlled Comic* pada `buatLaporan.blade.php` agar pelapor mendapat kepastian apakah laporannya berhasil dikirim atau ditolak oleh *geofence*.
+- [x] **1.5. Aktifkan Kembali View Dashboard Utama & Menu Sidebar Admin**
   - Ubah `DashboardController@index` agar merender `view('dashboard', ...)` (bukan placeholder `dashboard2`).
-  - Buka komentar (`{{-- ... --}}`) pada [`resources/views/layouts/app/sidebar.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/layouts/app/sidebar.blade.php) untuk menu **Laporan Masuk**, **Kategori & Subkategori**, **Data Gedung & Scope**, dan **Rekap**, serta sesuaikan visibilitas menu berdasarkan peran (`UserPolicy`).
-- [ ] **1.6. Perbaiki Bug Tampilan Tabel Gedung & Tabel Laporan Masuk**
+  - Buka komentar (`{{-- ... --}}`) pada [`resources/views/layouts/app/sidebar.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/layouts/app/sidebar.blade.php) untuk menu **Laporan Masuk**, **Kategori & Subkategori**, **Data Gedung & Scope**, dan **Rekap**, serta sesuaikan visibilitas menu berdasarkan peran (`UserPolicy` & `isSuperAdmin()`).
+- [x] **1.6. Perbaiki Bug Tampilan Tabel Gedung & Tabel Laporan Masuk**
   - Pada `keloladatagedung.blade.php`, ganti pembacaan `item.polygon` menjadi `item.coordinates` agar jumlah titik poligon dan koordinat pusat (*centroid*) tampil dengan benar.
   - Pada `laporanmasuk.blade.php`, definisikan metode `applyFilter()` di dalam `laporanManager()` dan tambahkan kondisi tampilan label untuk status `'Ditolak'` agar tidak tertulis `"Selesai"`.
 
 ---
 
-## Fase 2 — Pengamanan Autentikasi, Peran Pengguna, & Hak Akses (RBAC)
+## Fase 2 — Pengamanan Autentikasi, Peran Pengguna, & Hak Akses (RBAC) — ✅ SELESAI
 
 Fokus pada penutupan celah keamanan login, registrasi mandiri, dan pembatasan kewenangan antarperan:
 
-- [ ] **2.1. Pisahkan Peran Registrasi Publik dari Peran Admin**
-  - Tambahkan peran `'pelapor'` (atau `'mahasiswa'`) ke dalam konstanta `User::ROLES`.
+- [x] **2.1. Pisahkan Peran Registrasi Publik dari Peran Admin**
+  - Tambahkan peran `'pelapor'` ke dalam konstanta `User::ROLES` beserta `User::ADMIN_ROLES` dan helper `isPelapor()` / `isAdmin()`.
   - Ubah `CreateNewUser.php` agar setiap pendaftaran mandiri melalui `/register` mendapatkan `role => 'pelapor'` (bukan default `'admin_prodi'`).
-  - Buat *middleware* khusus rute admin (mis. `EnsureUserIsAdmin`) yang menolak pengguna berperannya `'pelapor'` dari mengakses `/dashboard`, `/laporanmasuk`, dan rute admin lainnya, serta mengarahkan mereka ke `/lapor` atau `/riwayat`.
-- [ ] **2.2. Terapkan Pemeriksaan Status `is_active` Saat Login & Sesi Berjalan**
-  - Tambahkan pengecekan `is_active == true` pada proses autentikasi Fortify (`Fortify::authenticateUsing`) dan di *middleware* admin agar akun admin yang dinonaktifkan segera dikeluarkan (*logout*) dan tidak dapat masuk.
-- [ ] **2.3. Batasi Hak Akses Manajemen Kategori Hanya untuk `super_admin`**
-  - Tambahkan otorisasi peran `isSuperAdmin()` pada seluruh metode mutasi di `CategoryController` dan sembunyikan menu **Kategori & Subkategori** bagi `admin_fakultas` serta `admin_prodi`.
+  - Buat *middleware* khusus rute admin (`EnsureUserIsAdmin`, alias `'admin'`) yang menolak pengguna berperannya `'pelapor'` dari mengakses `/dashboard`, `/laporanmasuk`, dan rute admin lainnya, serta mengarahkan mereka ke `/lapor`.
+- [x] **2.2. Terapkan Pemeriksaan Status `is_active` Saat Login & Sesi Berjalan**
+  - Tambahkan pengecekan `is_active == true` pada proses autentikasi Fortify (`Fortify::authenticateUsing`) dan di *middleware* admin (`EnsureUserIsAdmin`) agar akun yang dinonaktifkan segera dikeluarkan (*logout*) dan tidak dapat masuk.
+- [x] **2.3. Batasi Hak Akses Manajemen Kategori Hanya untuk `super_admin`**
+  - Tambahkan otorisasi peran `isSuperAdmin()` pada seluruh fungsi di `CategoryController` dan sembunyikan menu **Kategori & Subkategori** bagi `admin_fakultas` serta `admin_prodi`.
 
 ---
 
-## Fase 3 — Penyelesaian Fitur Parsial & Penyempurnaan Struktur Database
+## Fase 3 — Penyelesaian Fitur Parsial & Penyempurnaan Struktur Database — ✅ SELESAI
 
 Fokus pada kelengkapan data spasial, validasi partisipatif yang utuh, dan konsistensi database:
 
-- [ ] **3.1. Sinkronisasi Data `GeofenceSeeder` dengan Struktur Fakultas & Prodi**
-  - Sesuaikan nama wilayah pada `GeofenceSeeder.php` agar selaras dengan `FacultyStudyProgramSeeder.php` (atau tambahkan kolom `faculty_id` & `study_program_id` pada tabel `geofences`) dan daftarkan `GeofenceSeeder` ke dalam `DatabaseSeeder.php`.
-- [ ] **3.2. Penyempurnaan Fitur Validasi Partisipatif (`report_votes`)**
-  - Buat migrasi dan model `ReportVote` (`report_votes`) untuk menyimpan `report_id`, `user_id` / `voter_identifier`, `vote` (`setuju` / `tidak`), `comment`, `photo_path`, serta koordinat validator.
-  - Terapkan validasi jarak <= 100 meter di sisi backend (`PublicReportController@vote`) dan cegah duplikasi *vote* oleh pengguna yang sama pada laporan yang sama.
-- [ ] **3.3. Perbaikan Privasi Riwayat Laporan (`/riwayat`)**
-  - Pastikan laporan anonim hanya ditautkan ke sesi pelapor atau wajibkan autentikasi untuk melihat riwayat pribadi agar pengunjung tidak melihat seluruh laporan anonim pengguna lain.
-- [ ] **3.4. Penyempurnaan Pencatatan `ActivityLog` & Statistik Dinamis**
-  - Tambahkan pencatatan `ActivityLog` pada `ReportController` (saat *triage*, *update BMN*, hapus laporan) dan `GedungController`.
+- [x] **3.1. Sinkronisasi Data `GeofenceSeeder` dengan Struktur Fakultas & Prodi**
+  - Sesuaikan nama wilayah pada `GeofenceSeeder.php` agar selaras dengan `FacultyStudyProgramSeeder.php` (`Fakultas Teknik`, `Fakultas MIPA`, `Informatika`, `Sistem Komputer`), daftarkan `GeofenceSeeder` ke dalam `DatabaseSeeder.php`, dan jalankan *seeding* idempoten ke database.
+- [x] **3.2. Penyempurnaan Fitur Validasi Partisipatif (`report_votes`)**
+  - Buat migrasi inkremental dan model `ReportVote` (`report_votes`) beserta relasi `Report::votes()` untuk menyimpan `report_id`, `user_id`, `voter_identifier`, `vote` (`setuju` / `tidak`), `comment`, `photo_path`, serta koordinat `lat` & `lng` validator.
+  - Terapkan validasi jarak *Haversine* <= 100 meter di sisi backend (`PublicReportController@vote`) dan kunci 1 pengguna/identifier = 1 *vote* per laporan.
+- [x] **3.3. Perbaikan Privasi Riwayat Laporan (`/riwayat` & `/riwayat-laporan`)**
+  - Filter laporan berdasarkan `email_pelapor` pengguna yang sedang login atau identifier unik berbasis sesi & *cookie* (`lapor_reporter_id`) bagi pelapor anonim agar pengunjung tidak melihat laporan anonim milik pengguna lain.
+- [x] **3.4. Penyempurnaan Pencatatan `ActivityLog` & Statistik Dinamis**
+  - Tambahkan pencatatan `ActivityLog` pada `ReportController` (saat *triage* / `moderate`, `updateBmn`, dan `destroy`) serta `GedungController` (`store`, `update`, `destroy`).
   - Seragamkan nama kategori log antara *controller* (`akses`, `aset`, `spasial`, `moderasi`) dengan pemetaan warna di `DashboardController`.
-  - Ganti nilai statis `'onlineCount' => 1` di `DashboardController` dan angka `9` di `kelolaadmin.blade.php` dengan perhitungan query database aktual.
-- [ ] **3.5. Implementasi Fungsi Cetak & Ekspor Rekapitulasi**
-  - Hubungkan filter kategori di `rekapitulasi.blade.php` dengan daftar kategori aktual dari database.
-  - Implementasikan fungsi cetak bukti laporan di `riwayatStatusLaporan.blade.php` dan cetak/ekspor tabel rekapitulasi di `rekapitulasi.blade.php` & `laporanmasuk.blade.php`.
+  - Ganti nilai statis `'onlineCount' => 1` di `DashboardController` dan angka statis `9` di `kelolaadmin.blade.php` dengan perhitungan query database aktual (`sessions` & `geofences`).
+- [x] **3.5. Implementasi Fungsi Cetak & Ekspor Rekapitulasi**
+  - Hubungkan filter kategori di `rekapitulasi.blade.php` dengan daftar kategori aktual dari tabel `categories`.
+  - Aktifkan fungsi cetak bukti laporan (`window.print()`) di `riwayatStatusLaporan.blade.php` serta unduhan CSV nyata dan cetak rekapitulasi di `rekapitulasi.blade.php`.
 
 ---
 
-## Fase 4 — Harmonisasi UI/UX & Pembersihan Kode Tampilan
+## Fase 4 — Harmonisasi UI/UX & Pembersihan Kode Tampilan — ✅ SELESAI
 
 Fokus pada penerapan pedoman [`docs/UI_UX_GUIDELINE.md`](./UI_UX_GUIDELINE.md) secara menyeluruh:
 
-- [ ] **4.1. Standarisasi Warna Badge Status Laporan di Seluruh Halaman**
-  - Seragamkan kode warna untuk `Menunggu` (Amber), `Voting` (Biru), `Perbaikan` (Indigo), `Selesai` (Hijau), dan `Ditolak` (Merah) baik di peta/tabel publik maupun dasbor admin.
-- [ ] **4.2. Pembersihan Duplikasi Pustaka CDN & File Tidak Terpakai**
-  - Hapus tag `<link>` dan `<script>` Leaflet ganda pada `welcome.blade.php`, `buatLaporan.blade.php`, dan `riwayatStatusLaporan.blade.php`.
-  - Evaluasi dan bersihkan file sementara/duplikat (`dashboard2.blade.php` dan `lapor/partials/buatLaporan/mapModal.blade.php`) setelah mendapat persetujuan pengguna.
-- [ ] **4.3. Perbaikan Navigasi Publik & Responsivitas Seluler**
-  - Lengkapi menu *drawer* seluler di `lapor/partials/navbar.blade.php` (tambahkan tautan *Riwayat Laporan* dan *Login/Logout*) serta perbaiki tautan kosong di navbar dan footer.
+- [x] **4.1. Standarisasi Warna Badge Status Laporan di Seluruh Halaman**
+  - Seragamkan kode warna untuk `Menunggu` (Amber), `Voting` (Biru), `Perbaikan` (Indigo), `Selesai` (Hijau), dan `Ditolak` (Merah) pada `welcome.blade.php`, `laporanmasuk.blade.php`, `riwayatStatusLaporan.blade.php`, dan `validasi.blade.php`.
+- [x] **4.2. Pembersihan Duplikasi Pustaka CDN**
+  - Hapus pemuatan `<link>` / `<script>` / partial Leaflet ganda pada `welcome.blade.php`, `buatLaporan.blade.php`, dan `riwayatStatusLaporan.blade.php` karena sudah dimuat melalui `lapor/partials/head.blade.php`.
+- [x] **4.3. Perbaikan Navigasi Publik & Responsivitas Seluler**
+  - Lengkapi menu *drawer* seluler di `lapor/partials/navbar.blade.php` (tambahkan tautan *Riwayat Laporan*, *Settings*, *Dashboard Admin*, dan *Login/Logout*) serta perbaiki tautan kosong `href=""` / `href="#"` di navbar dan footer beranda.
 
 ---
 
-## Fase 5 — Pengujian Otomatis (*Automated Testing*) & Pemeliharaan Dokumentasi
+## Fase 5 — Pengujian Otomatis (*Automated Testing*) & Pemeliharaan Dokumentasi — ✅ SELESAI
 
-- [ ] **5.1. Pengujian Fitur Inti dengan Pest / PHPUnit**
-  - Buat pengujian fitur (*Feature Tests*) untuk:
-    1. Validasi spasial *Point-in-Polygon* (`batas_kampus` dan `eksklusif`) saat mengirim laporan (`POST /lapor`).
-    2. Alur *voting* laporan (`POST /validasi/{report}/vote`).
-    3. Pembatasan *scope* laporan dan *geofence* antara `super_admin`, `admin_fakultas`, dan `admin_prodi`.
-    4. Siklus perubahan status laporan (`Menunggu` -> `Voting` -> `Perbaikan` -> `Selesai` / `Ditolak`).
-- [ ] **5.2. Pembaruan Dokumentasi Berkala**
-  - Perbarui [`docs/PROJECT_STATUS.md`](./PROJECT_STATUS.md) setiap kali satu fase pada *roadmap* ini diselesaikan.
+- [x] **5.1. Pengujian Fitur Inti dengan Pest / PHPUnit**
+  - Buat pengujian fitur menyeluruh di [`tests/Feature/ReportWorkflowTest.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/tests/Feature/ReportWorkflowTest.php) untuk:
+    1. Pengiriman laporan publik (`POST /lapor`), resolusi `/api/geo/resolve`, dan validasi spasial *Point-in-Polygon* geofence.
+    2. Alur *voting* laporan (`POST /validasi/{report}/vote`), pencegahan *duplicate vote*, dan validasi jarak *Haversine* <= 100m di backend.
+    3. Pembatasan *scope* otorisasi laporan antara `super_admin`, `admin_fakultas`, `admin_prodi`, dan `pelapor`.
+    4. Siklus perubahan status laporan (`Menunggu` -> `Voting` -> `Perbaikan` -> `Selesai`) beserta pencatatan `ActivityLog` dan isolasi privasi riwayat anonim.
+- [x] **5.2. Pembaruan Dokumentasi Berkala**
+  - Perbarui [`docs/PROJECT_STATUS.md`](./PROJECT_STATUS.md) dan [`docs/ROADMAP.md`](./ROADMAP.md) menandai penyelesaian Fase 1 hingga Fase 5.
+
+---
+
+## Fase 6 — Pengembangan Sisi Pelapor: Riwayat Berbasis `user_id` & Pengaturan Akun User — ✅ SELESAI
+
+- [x] **6.1. Relasi `user_id` pada Laporan & Halaman Riwayat Laporan User**
+  - Tambahkan migrasi inkremental `user_id` (`nullable`, `constrained('users')->nullOnDelete()`) pada tabel `reports` beserta relasi `User::reports()` dan `Report::user()`.
+  - Simpan `Auth::id()` saat User login mengirim laporan, gunakan relasi `user_id` sebagai satu-satunya penanda kepemilikan bagi User login, pertahankan mekanisme cookie/sesi untuk laporan anonim, dan tolak manipulasi URL/ID milik pengguna lain (`403`).
+  - Lengkapi tampilan [`resources/views/lapor/pages/riwayatStatusLaporan.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/riwayatStatusLaporan.blade.php) dengan kode laporan, foto, detail lengkap, catatan moderasi/teknisi, dan timeline progres.
+- [x] **6.2. Halaman Pengaturan Akun User & Penggunaan Ulang Logika Settings Admin**
+  - Satukan logika validasi dan penyimpanan profil/password berbasis `Auth::user()` di [`ProfileValidationRules.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Concerns/ProfileValidationRules.php) dan [`PasswordValidationRules.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Concerns/PasswordValidationRules.php) agar digunakan bersama oleh Settings Admin (Livewire) dan Settings User (`PublicReportController`).
+  - Buat middleware `user` ([`EnsureUserIsPelapor.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Middleware/EnsureUserIsPelapor.php)), kunci rute `/settings/*` khusus Admin, buat halaman [`resources/views/lapor/pages/settings.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/settings.blade.php), perbarui navigasi pelapor, dan verifikasi melalui [`UserHistoryAndSettingsTest.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/tests/Feature/UserHistoryAndSettingsTest.php).

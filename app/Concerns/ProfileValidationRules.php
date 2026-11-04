@@ -4,10 +4,43 @@ namespace App\Concerns;
 
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 trait ProfileValidationRules
 {
+    /**
+     * Validate and persist profile updates strictly for the currently authenticated user.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    protected function updateAuthenticatedProfile(array $input): User
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $payload = [
+            'name' => $input['name'] ?? null,
+            'email' => array_key_exists('email', $input) ? $input['email'] : $user->email,
+        ];
+
+        $validated = Validator::make($payload, $this->profileRules($user->id))->validate();
+
+        $user->fill([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ]);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        return $user;
+    }
+
     /**
      * Get the validation rules used to validate user profiles.
      *

@@ -25,7 +25,7 @@ class GeofenceSeeder extends Seeder
                 ],
             ],
             [
-                'nama' => 'Zona Utama Fakultas Teknik',
+                'nama' => 'Fakultas Teknik',
                 'scope' => 'Fakultas',
                 'luas' => '45.200 m²',
                 'coordinates' => [
@@ -36,7 +36,7 @@ class GeofenceSeeder extends Seeder
                 ],
             ],
             [
-                'nama' => 'Gedung & Halaman FMIPA',
+                'nama' => 'Fakultas MIPA',
                 'scope' => 'Fakultas',
                 'luas' => '28.100 m²',
                 'coordinates' => [
@@ -47,7 +47,7 @@ class GeofenceSeeder extends Seeder
                 ],
             ],
             [
-                'nama' => 'Area Lab & Kelas Prodi Informatika',
+                'nama' => 'Informatika',
                 'scope' => 'Prodi',
                 'luas' => '8.500 m²',
                 'coordinates' => [
@@ -58,7 +58,7 @@ class GeofenceSeeder extends Seeder
                 ],
             ],
             [
-                'nama' => 'Area Gedung Prodi Sistem Komputer',
+                'nama' => 'Sistem Komputer',
                 'scope' => 'Prodi',
                 'luas' => '6.200 m²',
                 'coordinates' => [
@@ -71,7 +71,10 @@ class GeofenceSeeder extends Seeder
         ];
 
         foreach ($geofences as $data) {
-            Geofence::create($data);
+            Geofence::updateOrCreate(
+                ['nama' => $data['nama'], 'scope' => $data['scope']],
+                $data
+            );
         }
     }
 }

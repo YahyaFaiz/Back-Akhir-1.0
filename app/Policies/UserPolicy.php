@@ -12,7 +12,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-        return in_array($user->role, User::ROLES);
+        return $user->isAdmin();
     }
 
     /**

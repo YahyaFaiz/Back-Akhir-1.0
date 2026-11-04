@@ -29,17 +29,10 @@ new #[Title('Profile settings')] class extends Component {
      */
     public function updateProfileInformation(): void
     {
-        $user = Auth::user();
-
-        $validated = $this->validate($this->profileRules($user->id));
-
-        $user->fill($validated);
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+        $this->updateAuthenticatedProfile([
+            'name' => $this->name,
+            'email' => $this->email,
+        ]);
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
     }

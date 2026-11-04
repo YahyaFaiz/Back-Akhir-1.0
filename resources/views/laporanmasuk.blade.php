@@ -248,18 +248,20 @@
                             <!-- Status Badge -->
                             <td class="px-4 py-4">
                                 <span
-                                    class="inline-flex items-center rounded-md px-2 py-1 text-xs font-bold ring-1 ring-inset"
+                                    class="inline-flex items-center rounded-md border px-2 py-1 text-xs font-bold"
                                     :class="{
-                                        'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-400': item
+                                        'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-400/10 dark:text-amber-400 dark:border-amber-500/30': item
                                             .status === 'Menunggu',
-                                        'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-400': item
+                                        'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-400/10 dark:text-blue-400 dark:border-blue-500/30': item
                                             .status === 'Voting',
-                                        'bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-400/10 dark:text-indigo-400': item
+                                        'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-400/10 dark:text-indigo-400 dark:border-indigo-500/30': item
                                             .status === 'Perbaikan',
-                                        'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-400': item
+                                        'bg-red-50 text-red-700 border-red-200 dark:bg-red-400/10 dark:text-red-400 dark:border-red-500/30': item
+                                            .status === 'Ditolak',
+                                        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-400 dark:border-emerald-500/30': item
                                             .status === 'Selesai'
                                     }"
-                                    x-text="item.status === 'Menunggu' ? '🔔 Pending (Baru)' : (item.status === 'Voting' ? 'Voting Publik' : (item.status === 'Perbaikan' ? 'Perbaikan BMN' : 'Selesai'))"></span>
+                                    x-text="item.status === 'Menunggu' ? '🔔 Pending (Baru)' : (item.status === 'Voting' ? 'Voting Publik' : (item.status === 'Perbaikan' ? 'Perbaikan BMN' : (item.status === 'Ditolak' ? 'Ditolak' : 'Selesai')))"></span>
                             </td>
 
                             <!-- Tombol Aksi (Dua Jenis Sesuai Mockup Wireframe) -->
@@ -668,6 +670,10 @@
 
             countStatus(st) {
                 return this.laporan.filter(l => l.status === st).length;
+            },
+
+            applyFilter() {
+                this.currentPage = 1;
             },
 
             get filteredLaporan() {

@@ -120,11 +120,20 @@
 
                             <!-- Indikator Scope Aktif yang Mengikuti Tab -->
                             <div
-                                class="rounded-lg bg-indigo-50/70 p-2 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between">
+                                class="rounded-lg bg-indigo-50/70 p-2 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between gap-2">
                                 <span class="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">Target
                                     Scope Wilayah:</span>
-                                <span class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300"
-                                    x-text="form.scope"></span>
+                                @if($isSuperAdmin)
+                                    <select x-model="form.scope" @change="form.nama = ''"
+                                        class="rounded-md border border-indigo-200 bg-white px-2 py-0.5 text-xs font-extrabold text-indigo-700 dark:border-indigo-800 dark:bg-neutral-800 dark:text-indigo-300 focus:ring-1 focus:ring-indigo-500">
+                                        <option value="UNTAN">UNTAN</option>
+                                        <option value="Fakultas">Fakultas</option>
+                                        <option value="Prodi">Prodi</option>
+                                    </select>
+                                @else
+                                    <span class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300"
+                                        x-text="form.scope"></span>
+                                @endif
                             </div>
 
                             <!-- Info Geometri Spasial Otomatis -->
@@ -290,7 +299,11 @@
                 allowedScopesData: allowedScopesData,
 
                 get availableNamesForScope() {
-                    return this.allowedScopesData[this.form.scope] ?? null;
+                    const list = this.allowedScopesData[this.form.scope] ?? null;
+                    if (Array.isArray(list) && this.isEditMode && this.form.nama && !list.includes(this.form.nama)) {
+                        return [this.form.nama, ...list];
+                    }
+                    return list;
                 },
 
                 // CSRF token untuk AJAX requests

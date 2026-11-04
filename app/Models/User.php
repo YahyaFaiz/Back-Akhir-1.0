@@ -48,23 +48,39 @@ class User extends Authenticatable implements PasskeyUser
     public const ROLE_SUPER_ADMIN = 'super_admin';
     public const ROLE_ADMIN_FAKULTAS = 'admin_fakultas';
     public const ROLE_ADMIN_PRODI = 'admin_prodi';
+    public const ROLE_PELAPOR = 'pelapor';
+
+    public const ADMIN_ROLES = [
+        self::ROLE_SUPER_ADMIN,
+        self::ROLE_ADMIN_FAKULTAS,
+        self::ROLE_ADMIN_PRODI,
+    ];
 
     public const ROLES = [
         self::ROLE_SUPER_ADMIN,
         self::ROLE_ADMIN_FAKULTAS,
         self::ROLE_ADMIN_PRODI,
+        self::ROLE_PELAPOR,
+    ];
+
+    public const ADMIN_ROLE_LABELS = [
+        self::ROLE_SUPER_ADMIN => 'Super Administrator',
+        self::ROLE_ADMIN_FAKULTAS => 'Admin Fakultas',
+        self::ROLE_ADMIN_PRODI => 'Admin Prodi',
     ];
 
     public const ROLE_LABELS = [
         self::ROLE_SUPER_ADMIN => 'Super Administrator',
         self::ROLE_ADMIN_FAKULTAS => 'Admin Fakultas',
         self::ROLE_ADMIN_PRODI => 'Admin Prodi',
+        self::ROLE_PELAPOR => 'Pelapor',
     ];
 
     public const ROLE_HIERARCHY = [
         self::ROLE_SUPER_ADMIN => 3,
         self::ROLE_ADMIN_FAKULTAS => 2,
         self::ROLE_ADMIN_PRODI => 1,
+        self::ROLE_PELAPOR => 0,
     ];
 
     // ─── Casts ──────────────────────────────────────────────────────────
@@ -110,6 +126,14 @@ class User extends Authenticatable implements PasskeyUser
         return $this->hasMany(ActivityLog::class);
     }
 
+    /**
+     * Get the facility damage reports submitted by this user.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
     // ─── Role Helpers ───────────────────────────────────────────────────
 
     public function isSuperAdmin(): bool
@@ -125,6 +149,16 @@ class User extends Authenticatable implements PasskeyUser
     public function isAdminProdi(): bool
     {
         return $this->role === self::ROLE_ADMIN_PRODI;
+    }
+
+    public function isPelapor(): bool
+    {
+        return in_array($this->role, [self::ROLE_PELAPOR, 'user'], true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, self::ADMIN_ROLES, true);
     }
 
     /**

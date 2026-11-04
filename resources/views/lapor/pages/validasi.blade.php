@@ -8,11 +8,12 @@
             reports: @json($reports ?? []),
             tag(s) {
                 return ({
-                    'Valid': 'bg-neutral-900 text-white border border-neutral-900',
-                    'Pending': 'bg-white text-neutral-900 border border-neutral-300',
-                    'Proses': 'bg-white text-neutral-900 border border-neutral-300',
-                    'Ditolak': 'bg-white text-neutral-700 border border-neutral-300 line-through'
-                })[s] || 'bg-white text-neutral-900 border border-neutral-300';
+                    'Menunggu': 'bg-amber-50 text-amber-800 border-amber-300',
+                    'Voting': 'bg-blue-50 text-blue-700 border-blue-200',
+                    'Perbaikan': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                    'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    'Ditolak': 'bg-red-50 text-red-700 border-red-200'
+                })[s] || 'bg-neutral-50 text-neutral-800 border-neutral-300';
             },
             modalOpen: false,
             selected: null,
@@ -119,7 +120,7 @@
                     const userLng = pos.coords.longitude;
                     
                     const distance = this.calculateDistance(userLat, userLng, this.selected.lat, this.selected.lng);
-                    const maxRadius = this.selected.votingRadius || 20;
+                    const maxRadius = 100;
 
                     if (distance > maxRadius) {
                         alert(`Anda harus berada dalam radius ${maxRadius} meter dari titik kerusakan untuk voting.\nJarak Anda saat ini: ${Math.round(distance)} meter.`);
@@ -140,7 +141,9 @@
                         },
                         body: JSON.stringify({
                             vote: this.vote,
-                            comment: this.comment
+                            comment: this.comment,
+                            lat: userLat,
+                            lng: userLng
                         })
                     });
 

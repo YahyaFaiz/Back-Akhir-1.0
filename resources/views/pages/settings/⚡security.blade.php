@@ -69,19 +69,16 @@ new #[Title('Security settings')] class extends Component {
     public function updatePassword(): void
     {
         try {
-            $validated = $this->validate([
-                'current_password' => $this->currentPasswordRules(),
-                'password' => $this->passwordRules(),
+            $this->updateAuthenticatedPassword([
+                'current_password' => $this->current_password,
+                'password' => $this->password,
+                'password_confirmation' => $this->password_confirmation,
             ]);
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');
 
             throw $e;
         }
-
-        Auth::user()->update([
-            'password' => $validated['password'],
-        ]);
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

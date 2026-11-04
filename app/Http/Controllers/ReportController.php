@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
+use App\Models\Category;
+use App\Models\Geofence;
 use App\Models\Report;
 use Illuminate\Http\Request;
 
@@ -73,10 +76,10 @@ class ReportController extends Controller
         });
 
         // Filter the region list if they are restricted
-        $fakultas = \App\Models\Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
-        $prodis = \App\Models\Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
 
@@ -96,14 +99,15 @@ class ReportController extends Controller
             return $this->formatReport($report);
         });
 
-        $fakultas = \App\Models\Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
-        $prodis = \App\Models\Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
+        $categories = Category::orderBy('nama')->get(['id', 'nama', 'group']);
 
-        return view('rekapitulasi', compact('reports', 'fakultas', 'prodis'));
+        return view('rekapitulasi', compact('reports', 'fakultas', 'prodis', 'categories'));
     }
 
     private function authorizeReport(Request $request, ?string $scope)
@@ -125,7 +129,7 @@ class ReportController extends Controller
 
         $keputusan = $request->input('keputusan');
         $catatan = $request->input('catatan');
-        $votingRadius = $request->input('voting_radius', 20);
+        $votingRadius = $request->input('voting_radius', 100);
 
         if ($keputusan === 'reject') {
             $report->update([
@@ -149,6 +153,19 @@ class ReportController extends Controller
             $message = 'Laporan diterbitkan untuk voting publik.';
         }
 
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'category' => 'moderasi',
+            'action' => "Triage laporan #{$report->id} (\"{$report->judul}\") menjadi status {$report->status}",
+            'target_type' => Report::class,
+            'target_id' => $report->id,
+            'metadata' => [
+                'keputusan' => $keputusan,
+                'status' => $report->status,
+                'catatan' => $catatan,
+            ],
+        ]);
+
         return response()->json([
             'message' => $message,
             'report' => $this->formatReport($report->fresh())
@@ -171,9 +188,44 @@ class ReportController extends Controller
             'catatan_teknisi' => $request->input('catatan_teknisi')
         ]);
 
+        $spkNote = $report->nomor_spk ? " (SPK: {$report->nomor_spk})" : '';
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'category' => 'moderasi',
+            'action' => "Memperbarui status BMN laporan #{$report->id} (\"{$report->judul}\") menjadi {$report->status}{$spkNote}",
+            'target_type' => Report::class,
+            'target_id' => $report->id,
+            'metadata' => [
+                'status' => $report->status,
+                'nomor_spk' => $report->nomor_spk,
+            ],
+        ]);
+
         return response()->json([
             'message' => 'Status BMN berhasil diperbarui.',
             'report' => $this->formatReport($report->fresh())
+        ]);
+    }
+
+    public function destroy(Request $request, Report $report)
+    {
+        $this->authorizeReport($request, $report->status_geofence);
+
+        $reportId = $report->id;
+        $reportJudul = $report->judul;
+
+        $report->delete();
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'category' => 'moderasi',
+            'action' => "Menghapus laporan #{$reportId} (\"{$reportJudul}\")",
+            'target_type' => Report::class,
+            'target_id' => $reportId,
+        ]);
+
+        return response()->json([
+            'message' => 'Laporan berhasil dihapus.',
         ]);
     }
 

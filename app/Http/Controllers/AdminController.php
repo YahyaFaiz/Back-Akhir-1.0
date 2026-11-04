@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Faculty;
+use App\Models\Geofence;
 use App\Models\StudyProgram;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ class AdminController extends Controller
 
         // ── Admins (scope-filtered + eager-loaded) ──────────────────────
         $admins = User::with(['faculty', 'studyProgram'])
+            ->whereIn('role', User::ADMIN_ROLES)
             ->visibleTo($currentUser)
             ->orderBy('name')
             ->get();
@@ -79,12 +81,18 @@ class AdminController extends Controller
         // ── Activity logs (scoped) ──────────────────────────────────────
         $logsData = $this->getScopedLogs($currentUser);
 
+        $allowedNames = $currentUser->getAllowedGeofenceNames();
+        $geofenceCount = Geofence::where('is_active', true)
+            ->when($allowedNames !== null, fn ($q) => $q->whereIn('nama', $allowedNames))
+            ->count();
+
         return view('kelolaadmin', [
             'adminsData' => $adminsData,
             'faculties' => $faculties,
             'studyPrograms' => $studyPrograms,
             'assignableRoles' => $assignableRoles,
             'logsData' => $logsData,
+            'geofenceCount' => $geofenceCount,
             'currentUser' => [
                 'id' => $currentUser->id,
                 'role' => $currentUser->role,
@@ -373,8 +381,8 @@ class AdminController extends Controller
     private function getAssignableRoles(User $currentUser): array
     {
         if ($currentUser->isSuperAdmin()) {
-            // Super Admin can assign all roles
-            return User::ROLE_LABELS;
+            // Super Admin can assign all admin roles
+            return User::ADMIN_ROLE_LABELS;
         }
 
         if ($currentUser->isAdminFakultas()) {

@@ -1,13 +1,97 @@
 @extends('lapor.layouts.app')
 
 @section('content')
+    <style>
+        .leaflet-tile {
+            filter: grayscale(100%) brightness(0.95) contrast(1.1) !important;
+        }
+
+        #mapPicker:focus {
+            outline: none;
+        }
+    </style>
+
     <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8" x-data="pinesForm()" x-init="init()" x-cloak>
 
         <!-- HEADER -->
         @include('lapor.partials.buatLaporan.header')
 
+        <!-- FLASH MESSAGES & VALIDATION ERRORS (CONTROLLED COMIC STYLE) -->
+        @if (session('success'))
+            <div x-data="{ show: true }" x-show="show" x-transition
+                class="mb-6 rounded-md border-2 border-neutral-900 bg-emerald-50 p-4 text-emerald-900 shadow-[4px_4px_0_#171717]">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span
+                            class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-emerald-600 text-white font-black text-xs">
+                            ✓
+                        </span>
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-wider text-neutral-900">Laporan Terkirim</p>
+                            <p class="mt-0.5 text-sm font-semibold text-emerald-800">{{ session('success') }}</p>
+                        </div>
+                    </div>
+                    <button type="button" @click="show = false"
+                        class="rounded-sm border-2 border-neutral-900 bg-white px-2 py-0.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all"
+                        aria-label="Tutup notifikasi">
+                        ✕
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div x-data="{ show: true }" x-show="show" x-transition
+                class="mb-6 rounded-md border-2 border-red-600 bg-red-50 p-4 text-red-900 shadow-[4px_4px_0_#171717]">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span
+                            class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-red-600 text-white font-black text-xs">
+                            !
+                        </span>
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-wider text-red-800">Pengiriman Ditolak</p>
+                            <p class="mt-0.5 text-sm font-semibold text-red-700">{{ session('error') }}</p>
+                        </div>
+                    </div>
+                    <button type="button" @click="show = false"
+                        class="rounded-sm border-2 border-neutral-900 bg-white px-2 py-0.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all"
+                        aria-label="Tutup peringatan">
+                        ✕
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div x-data="{ show: true }" x-show="show" x-transition
+                class="mb-6 rounded-md border-2 border-red-600 bg-red-50 p-4 text-red-900 shadow-[4px_4px_0_#171717]">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span
+                            class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-red-600 text-white font-black text-xs">
+                            !
+                        </span>
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-wider text-red-800">Periksa Input Formulir</p>
+                            <ul class="mt-1.5 list-disc pl-4 space-y-0.5 text-xs font-bold text-red-700">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                    <button type="button" @click="show = false"
+                        class="rounded-sm border-2 border-neutral-900 bg-white px-2 py-0.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all"
+                        aria-label="Tutup daftar kesalahan">
+                        ✕
+                    </button>
+                </div>
+            </div>
+        @endif
+
         <!-- CARD -->
-        <form x-ref="form" method="POST" action="#" enctype="multipart/form-data"
+        <form x-ref="form" method="POST" action="{{ route('lapor.store') }}" enctype="multipart/form-data"
             @submit.prevent="if (validate()) $refs.form.submit()"
             class="bg-white rounded-xl border border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-6 md:p-8 space-y-8">
             @csrf
@@ -18,7 +102,7 @@
             <!-- JUDUL -->
             <div class="space-y-2">
                 <label class="text-sm font-semibold text-black" for="judul">Judul laporan</label>
-                <input id="judul" name="judul" type="text" required maxlength="60"
+                <input id="judul" name="judul" type="text" required maxlength="60" value="{{ old('judul') }}"
                     placeholder="Contoh: Lampu taman mati"
                     class="w-full rounded-lg border border-neutral-400 bg-white px-4 py-3 text-sm focus:border-black focus:ring-1 focus:ring-black outline-none transition-all">
                 {{-- <p class="text-[11px] text-neutral-600">Singkat, padat, jelas. Bukan novel.</p> --}}
@@ -305,14 +389,28 @@
                             <!-- bayangan -->
                             <div class="absolute bottom-[18%] w-10 h-3 bg-black/10 rounded-full blur-sm"></div>
                         </div>
+
+                        <!-- Notifikasi penolakan otomatis (> 40m) -->
+                        <div x-show="map.warning" x-transition
+                            class="pointer-events-none absolute top-3 inset-x-3 z-[800] flex justify-center">
+                            <div
+                                class="rounded-md border-2 border-red-600 bg-red-50 px-3.5 py-2 text-xs font-black text-red-800 shadow-[3px_3px_0_#171717]">
+                                <span x-text="map.warning"></span>
+                            </div>
+                        </div>
                     </div>
 
                 </template>
 
                 <div class="p-4 border-t border-neutral-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm bg-neutral-50">
-                    <div class="text-neutral-600">
-                        <span class="font-semibold text-black" x-text="gps.lat"></span>,
-                        <span class="font-semibold text-black" x-text="gps.lng"></span>
+                    <div class="text-neutral-600 flex flex-col gap-0.5">
+                        <div>
+                            <span class="font-semibold text-black" x-text="gps.lat"></span>,
+                            <span class="font-semibold text-black" x-text="gps.lng"></span>
+                        </div>
+                        <span class="text-xs font-bold text-neutral-500">
+                            Jarak dari titik awal: <span class="text-black" x-text="map.distance + ' m'"></span> (Maks. 40 m)
+                        </span>
                     </div>
                     <button @click="closeMapModal()"
                         class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-black text-white font-bold border border-neutral-800 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af] transition-all">
@@ -335,7 +433,9 @@
                 photoData: '',
                 gps: {
                     lat: '',
-                    lng: ''
+                    lng: '',
+                    originLat: null,
+                    originLng: null
                 },
                 faculty: '',
                 building: '',
@@ -368,7 +468,13 @@
                 },
                 map: {
                     open: false,
-                    instance: null
+                    instance: null,
+                    maxRadius: 40,
+                    distance: 0,
+                    lastValidLat: null,
+                    lastValidLng: null,
+                    warning: '',
+                    warningTimer: null
                 },
 
 
@@ -551,6 +657,17 @@
                 },
 
                 // GEOLOCATION
+                calculateDistance(lat1, lng1, lat2, lng2) {
+                    const R = 6371000; // meter
+                    const toRad = deg => (deg * Math.PI) / 180;
+                    const dLat = toRad(lat2 - lat1);
+                    const dLng = toRad(lng2 - lng1);
+                    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+                    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+                },
+
                 async getGPS() {
                     return new Promise((resolve, reject) => {
                         if (!('geolocation' in navigator)) return reject('GPS tidak didukung.');
@@ -558,6 +675,8 @@
                             pos => {
                                 this.gps.lat = pos.coords.latitude.toFixed(6);
                                 this.gps.lng = pos.coords.longitude.toFixed(6);
+                                this.gps.originLat = Number(this.gps.lat);
+                                this.gps.originLng = Number(this.gps.lng);
                                 resolve();
                             },
                             err => {
@@ -592,7 +711,6 @@
                 },
 
                 // MAP MODAL (Leaflet)
-                // MAP MODAL (Leaflet)
                 async openMapModal() {
                     if (!this.gps.lat || !this.gps.lng) {
                         try {
@@ -600,47 +718,112 @@
                         } catch (_) {}
                     }
 
+                    const currentLat = Number(this.gps.lat || -0.056);
+                    const currentLng = Number(this.gps.lng || 109.343);
+
+                    if (this.gps.originLat === null || this.gps.originLng === null) {
+                        this.gps.originLat = currentLat;
+                        this.gps.originLng = currentLng;
+                    }
+
+                    this.map.lastValidLat = currentLat;
+                    this.map.lastValidLng = currentLng;
+                    this.map.distance = Math.round(
+                        this.calculateDistance(this.gps.originLat, this.gps.originLng, currentLat, currentLng)
+                    );
+                    this.map.warning = '';
                     this.map.open = true;
 
                     this.$nextTick(() => {
-                        const lat = Number(this.gps.lat || 0);
-                        const lng = Number(this.gps.lng || 0);
+                        const lat = currentLat;
+                        const lng = currentLng;
+                        const originLat = this.gps.originLat;
+                        const originLng = this.gps.originLng;
 
                         // kalau belum ada map (atau barusan di-remove) bikin baru
                         if (!this.map.instance) {
                             this.map.instance = L.map('mapPicker', {
                                 zoomControl: true,
                                 minZoom: 15,
-                                maxZoom: 24, // Sama, buka sampai level 24
+                                maxZoom: 24, // Buka batas zoom sedalam mungkin
                                 maxBounds: [
                                     [-0.075, 109.320], // barat daya
                                     [-0.040, 109.360]  // timur laut
                                 ],
                                 maxBoundsViscosity: 0.8
-                            }).setView([lat, lng], 18);
+                            }).setView([lat, lng], 19);
 
-                            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                                 maxZoom: 24, // Sama dengan maxZoom pada map
-                                maxNativeZoom: 19, // PENTING: Leaflet akan men-stretch gambar dari level 19
-                                attribution: '&copy; OpenStreetMap & CartoDB'
+                                maxNativeZoom: 19, // PENTING: Leaflet akan men-stretch gambar dari level 19 untuk level 20, 21, dst. jadi tidak blank
+                                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             }).addTo(this.map.instance);
 
-                            // update lat lng pas geser
+                            // Lingkaran batas radius 40 meter dari titik awal GPS
+                            L.circle([originLat, originLng], {
+                                radius: this.map.maxRadius,
+                                color: '#171717',
+                                weight: 2,
+                                dashArray: '6, 6',
+                                fillColor: '#171717',
+                                fillOpacity: 0.06
+                            }).addTo(this.map.instance);
+
+                            let isReverting = false;
+
+                            // update lat lng pas geser jika masih <= 40 meter
                             this.map.instance.on('move', () => {
+                                if (isReverting) return;
                                 const center = this.map.instance.getCenter();
-                                this.gps.lat = center.lat.toFixed(6);
-                                this.gps.lng = center.lng.toFixed(6);
+                                const dist = this.calculateDistance(originLat, originLng, center.lat, center.lng);
+
+                                if (dist <= this.map.maxRadius) {
+                                    this.gps.lat = center.lat.toFixed(6);
+                                    this.gps.lng = center.lng.toFixed(6);
+                                    this.map.lastValidLat = center.lat;
+                                    this.map.lastValidLng = center.lng;
+                                    this.map.distance = Math.round(dist);
+                                }
                             });
 
-                            // resolve pas selesai geser
+                            // tolak otomatis jika melebihi 40 meter saat selesai geser
                             let timer = null;
                             this.map.instance.on('moveend', () => {
+                                if (isReverting) {
+                                    isReverting = false;
+                                    return;
+                                }
+
+                                const center = this.map.instance.getCenter();
+                                const dist = this.calculateDistance(originLat, originLng, center.lat, center.lng);
+
+                                if (dist > this.map.maxRadius) {
+                                    isReverting = true;
+                                    const revertLat = this.map.lastValidLat ?? originLat;
+                                    const revertLng = this.map.lastValidLng ?? originLng;
+
+                                    this.gps.lat = Number(revertLat).toFixed(6);
+                                    this.gps.lng = Number(revertLng).toFixed(6);
+                                    this.map.distance = Math.round(
+                                        this.calculateDistance(originLat, originLng, revertLat, revertLng)
+                                    );
+
+                                    this.map.warning = `Perubahan ditolak otomatis: Jarak (${Math.round(dist)} m) melebihi batas maksimal 40 meter dari titik awal.`;
+                                    clearTimeout(this.map.warningTimer);
+                                    this.map.warningTimer = setTimeout(() => {
+                                        this.map.warning = '';
+                                    }, 3500);
+
+                                    this.map.instance.panTo([revertLat, revertLng], { animate: true });
+                                    return;
+                                }
+
                                 clearTimeout(timer);
                                 timer = setTimeout(() => this.resolveLocation(), 400);
                             });
                         } else {
                             // kalau entah gimana masih ada
-                            this.map.instance.setView([lat, lng], 18);
+                            this.map.instance.setView([lat, lng], 19);
                         }
 
                         // biar gak gepeng
@@ -694,7 +877,4 @@
             };
         }
     </script>
-
-    <!-- Leaflet (peta) -->
-    @include('lapor.partials.mapLeaflet')
 @endsection

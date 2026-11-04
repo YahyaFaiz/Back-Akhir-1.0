@@ -58,10 +58,9 @@
                     <select x-model="filter.category"
                         class="w-full rounded-lg border border-neutral-200 bg-white p-2 font-bold text-neutral-800 focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100">
                         <option value="Semua">Semua Kategori</option>
-                        <option value="Fasilitas Kelas">Fasilitas Kelas</option>
-                        <option value="Fasilitas Gedung">Fasilitas Gedung / Luar</option>
-                        <option value="Infrastruktur">Infrastruktur Kampus</option>
-                        <option value="Kebersihan">Kebersihan & Lingkungan</option>
+                        @foreach($categories ?? [] as $cat)
+                            <option value="{{ $cat->nama }}">{{ $cat->nama }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -477,15 +476,38 @@
                 },
 
                 exportPDF() {
-                    alert(`Mengekspor Laporan Resmi BMN (PDF) untuk scope: ${this.filter.scope}...`);
+                    window.print();
                 },
 
                 exportExcel() {
-                    alert(`Mengekspor Spreadsheet (CSV/Excel) sebanyak ${this.filteredRecords.length} baris data...`);
+                    const headers = ['ID Laporan', 'Tanggal', 'Judul', 'Kategori', 'Wilayah/Gedung', 'Lokasi Detail', 'No SPK', 'Tanggal SPK', 'Status'];
+                    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+                    const rows = this.filteredRecords.map(r => [
+                        r.id,
+                        r.tanggal,
+                        r.judul,
+                        r.kategori,
+                        r.gedung,
+                        r.lokasiDetail,
+                        r.noSpk || '-',
+                        r.tglSpk || '-',
+                        this.getStatusLabel(r.status)
+                    ].map(escapeCsv).join(','));
+
+                    const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.setAttribute('download', `rekapitulasi-bmn-${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
                 },
 
                 printAllSPK() {
-                    alert(`Mencetak Rekapitulasi ${this.summary.totalSpk} SPK Perbaikan Aktif...`);
+                    window.print();
                 },
 
                 printSingleSPK(item) {

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\Faculty;
 use App\Models\Geofence;
+use App\Models\StudyProgram;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,9 +41,9 @@ class GeofenceController extends Controller
         $allowedScopesData = [];
         if ($user->isSuperAdmin()) {
             $allowedScopesData = [
-                'UNTAN' => null,
-                'Fakultas' => null,
-                'Prodi' => null,
+                'UNTAN' => ['Kawasan Universitas Tanjungpura (UNTAN)'],
+                'Fakultas' => Faculty::where('is_active', true)->orderBy('name')->pluck('name')->values()->toArray(),
+                'Prodi' => StudyProgram::where('is_active', true)->orderBy('name')->pluck('name')->values()->toArray(),
             ];
         } elseif ($user->isAdminFakultas()) {
             $fakultasName = $user->faculty?->name;

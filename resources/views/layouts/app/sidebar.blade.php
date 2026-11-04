@@ -23,40 +23,39 @@
                             {{ __('Pemetaan Wilayah') }}
                         </flux:sidebar.item>
 
-                        {{-- Laporan Masuk hidden
                         <flux:sidebar.item icon="inbox" :href="route('laporanmasuk')"
                             :current="request()->routeIs('laporanmasuk')" wire:navigate>
                             {{ __('Laporan Masuk') }}
                         </flux:sidebar.item>
-                        --}}
                     </flux:sidebar.group>
 
                     <!-- Kelompok Fitur Tambahan (Expandable) -->
                     <flux:sidebar.group expandable heading="Kelola Fasilitas & Akun" class="grid">
-                        {{-- Kategori & Gedung hidden
-                        <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
-                            :current="request()->routeIs('kelolaketegori')" wire:navigate>
-                            {{ __('Kategori & Subkategori') }}
-                        </flux:sidebar.item>
+                        @if (auth()->user()?->isSuperAdmin())
+                            <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
+                                :current="request()->routeIs('kelolaketegori')" wire:navigate>
+                                {{ __('Kategori & Subkategori') }}
+                            </flux:sidebar.item>
+                        @endif
+
                         <flux:sidebar.item icon="building-office-2" :href="route('keloladatagedung')"
                             :current="request()->routeIs('keloladatagedung')" wire:navigate>
                             {{ __('Data Gedung & Scope') }}
                         </flux:sidebar.item>
-                        --}}
 
                         <!-- Kelola Admin ganti pakai users atau shield-check -->
-                        <flux:sidebar.item icon="shield-check" :href="route('kelolaadmin')"
-                            :current="request()->routeIs('kelolaadmin')" wire:navigate>
-                            {{ __('Kelola Admin') }}
-                        </flux:sidebar.item>
+                        @can('viewAny', \App\Models\User::class)
+                            <flux:sidebar.item icon="shield-check" :href="route('kelolaadmin')"
+                                :current="request()->routeIs('kelolaadmin')" wire:navigate>
+                                {{ __('Kelola Admin') }}
+                            </flux:sidebar.item>
+                        @endcan
                     </flux:sidebar.group>
 
-                    {{-- Rekap hidden
                     <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
-                    :current="request()->routeIs('rekapitulasi')" wire:navigate>
-                    {{ __('Rekap') }}
+                        :current="request()->routeIs('rekapitulasi')" wire:navigate>
+                        {{ __('Rekap') }}
                     </flux:sidebar.item>
-                    --}}
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

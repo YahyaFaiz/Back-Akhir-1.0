@@ -182,10 +182,10 @@
                                 <!-- GEOMETRI POLIGON GEDUNG -->
                                 <td class="px-5 py-4 whitespace-nowrap">
                                     <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400"
-                                        x-text="'📐 Poligon (' + (item.polygon ? item.polygon.length : 0) + ' Titik)'">
+                                        x-text="'📐 Poligon (' + (item.coordinates ? item.coordinates.length : 0) + ' Titik)'">
                                     </div>
                                     <div class="text-[10px] font-mono text-neutral-400"
-                                        x-text="'Pusat: ' + getCentroid(item.polygon)"></div>
+                                        x-text="'Pusat: ' + getCentroid(item.coordinates)"></div>
                                 </td>
 
                                 <td class="px-5 py-4 whitespace-nowrap">

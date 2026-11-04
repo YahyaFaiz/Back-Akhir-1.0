@@ -52,7 +52,7 @@
                     <p class="text-xs font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
                         Poligon Geofence Aktif
                     </p>
-                    <h3 class="mt-2 text-3xl font-bold text-neutral-900 dark:text-neutral-100">9</h3>
+                    <h3 class="mt-2 text-3xl font-bold text-neutral-900 dark:text-neutral-100">{{ $geofenceCount ?? 0 }}</h3>
                 </div>
                 <div class="mt-4 text-xs text-neutral-400 dark:text-neutral-500">
                     Batas wilayah spasial terverifikasi

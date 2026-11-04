@@ -11,8 +11,17 @@ use Illuminate\View\View;
 
 class CategoryController extends Controller
 {
+    private function authorizeSuperAdmin(Request $request): void
+    {
+        if (! $request->user()?->isSuperAdmin()) {
+            abort(403, 'Hanya Super Administrator yang memiliki akses untuk mengelola kategori.');
+        }
+    }
+
     public function index(Request $request): View
     {
+        $this->authorizeSuperAdmin($request);
+
         $groups = CategoryGroup::orderBy('name')->pluck('name')->toArray();
         $categories = Category::orderByDesc('created_at')->get();
 
@@ -36,6 +45,8 @@ class CategoryController extends Controller
 
     public function storeGroup(Request $request): JsonResponse
     {
+        $this->authorizeSuperAdmin($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:category_groups,name'],
         ]);
@@ -58,6 +69,8 @@ class CategoryController extends Controller
 
     public function destroyGroup(Request $request, string $name): JsonResponse
     {
+        $this->authorizeSuperAdmin($request);
+
         CategoryGroup::where('name', $name)->delete();
 
         ActivityLog::create([
@@ -75,6 +88,8 @@ class CategoryController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->authorizeSuperAdmin($request);
+
         $validated = $request->validate([
             'icon' => ['nullable', 'string', 'max:50'],
             'nama' => ['required', 'string', 'max:255'],
@@ -126,6 +141,8 @@ class CategoryController extends Controller
 
     public function update(Request $request, Category $category): JsonResponse
     {
+        $this->authorizeSuperAdmin($request);
+
         $validated = $request->validate([
             'icon' => ['nullable', 'string', 'max:50'],
             'nama' => ['required', 'string', 'max:255'],
@@ -175,6 +192,8 @@ class CategoryController extends Controller
 
     public function destroy(Request $request, Category $category): JsonResponse
     {
+        $this->authorizeSuperAdmin($request);
+
         $nama = $category->nama;
         $category->delete();
 

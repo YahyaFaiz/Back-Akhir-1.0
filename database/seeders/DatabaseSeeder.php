@@ -23,6 +23,9 @@ class DatabaseSeeder extends Seeder
         // ── Seed Categories ─────────────────────────────────────────────
         $this->call(CategorySeeder::class);
 
+        // ── Seed Geofences ──────────────────────────────────────────────
+        $this->call(GeofenceSeeder::class);
+
         // ── Create Super Administrator ──────────────────────────────────
         User::factory()->create([
             'name' => 'Faiz Diennur Yahya',

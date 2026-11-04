@@ -16,9 +16,19 @@ Route::post('/lapor', [PublicReportController::class, 'store'])->name('lapor.sto
 Route::get('validasi', [PublicReportController::class, 'validasi'])->name('validasi');
 Route::post('/validasi/{report}/vote', [PublicReportController::class, 'vote'])->name('validasi.vote');
 Route::get('riwayat-laporan', [PublicReportController::class, 'riwayat'])->name('riwayat-laporan');
+Route::get('riwayat', [PublicReportController::class, 'riwayat'])->name('riwayat');
 Route::get('/api/categories', [PublicReportController::class, 'getCategories']);
+Route::get('/api/geo/resolve', [PublicReportController::class, 'resolveLocation'])->name('api.geo.resolve');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+// ── HALAMAN KHUSUS USER (PELAPOR TERAUTENTIKASI) ──────────────────────
+Route::middleware(['auth', 'user'])->group(function () {
+    Route::get('lapor/riwayat/{report?}', [PublicReportController::class, 'riwayat'])->name('user.riwayat');
+    Route::get('lapor/settings', [PublicReportController::class, 'settings'])->name('user.settings');
+    Route::put('lapor/settings/profile', [PublicReportController::class, 'updateProfile'])->name('user.settings.profile');
+    Route::put('lapor/settings/password', [PublicReportController::class, 'updatePassword'])->name('user.settings.password');
+});
+
+Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('rekapitulasi', [ReportController::class, 'rekapitulasi'])->name('rekapitulasi');
@@ -31,10 +41,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('laporanmasuk', [ReportController::class, 'index'])->name('laporanmasuk');
     Route::post('laporanmasuk/{report}/moderate', [ReportController::class, 'moderate'])->name('laporanmasuk.moderate');
     Route::put('laporanmasuk/{report}/bmn', [ReportController::class, 'updateBmn'])->name('laporanmasuk.bmn');
+    Route::delete('laporanmasuk/{report}', [ReportController::class, 'destroy'])->name('laporanmasuk.destroy');
 });
 
 // ─── Pemetaan Wilayah / Geofence Management ─────────────────────────
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     // Main page
     Route::get('pemetaanwilayah', [GeofenceController::class, 'index'])->name('pemetaanwilayah');
 
@@ -45,7 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // ─── Kategori Management ────────────────────────────────────────────
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::get('kelolaketegori', [CategoryController::class, 'index'])->name('kelolaketegori');
 
@@ -60,7 +71,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // ─── Admin Management ───────────────────────────────────────────────
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     // Main page
     Route::get('kelolaadmin', [AdminController::class, 'index'])->name('kelolaadmin');
 
