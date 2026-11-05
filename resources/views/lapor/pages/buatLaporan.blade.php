@@ -180,111 +180,8 @@
                 </div>
             </div>
 
-            <!-- KATEGORI (muncul otomatis setelah klik Gunakan Foto) -->
-            <div class="space-y-5" x-show="categoryOpen" x-transition.opacity.duration.300ms>
-                <!-- Group Switcher & Kategori Dropdown -->
-                <div class="space-y-3">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                        <label class="text-sm font-semibold text-black" for="categorySelect">
-                            Kategori Kerusakan <span class="text-red-500">*</span>
-                        </label>
-
-                        <!-- Switch group -->
-                        <div class="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg w-fit border border-neutral-300">
-                            <button type="button" @click="categoryGroup='kelas'; resetCategory()"
-                                :class="categoryGroup === 'kelas' ? 'bg-white text-black shadow-sm border-neutral-300' : 'text-neutral-500 hover:text-black border-transparent'"
-                                class="inline-flex items-center justify-center rounded-md px-3.5 py-1 text-xs sm:text-sm font-semibold border transition-all">
-                                Fasilitas Kelas
-                            </button>
-                            <button type="button" @click="categoryGroup='luar'; resetCategory()"
-                                :class="categoryGroup === 'luar' ? 'bg-white text-black shadow-sm border-neutral-300' : 'text-neutral-500 hover:text-black border-transparent'"
-                                class="inline-flex items-center justify-center rounded-md px-3.5 py-1 text-xs sm:text-sm font-semibold border transition-all">
-                                Fasilitas Gedung
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Dropdown Kategori Ringkas -->
-                    <div class="relative">
-                        <select id="categorySelect"
-                            x-model="category"
-                            @change="onCategoryChange($event.target.value)"
-                            class="w-full appearance-none rounded-lg border border-neutral-400 bg-white px-4 py-3 pr-10 text-sm font-medium text-black focus:border-black focus:ring-1 focus:ring-black outline-none transition-all cursor-pointer">
-                            <option value="" disabled selected>-- Pilih Kategori Kerusakan --</option>
-                            <template x-for="opt in (categories[categoryGroup] || [])" :key="opt.value">
-                                <option :value="opt.value" x-text="opt.label" :selected="String(category) === String(opt.value)"></option>
-                            </template>
-                        </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-neutral-500">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <!-- Keterangan / Hint Singkat Kategori (jika ada) -->
-                    <template x-if="categoryHint">
-                        <p class="text-xs text-neutral-500 italic px-0.5" x-text="categoryHint"></p>
-                    </template>
-
-                    <!-- Input manual jika kategori mengizinkan -->
-                    <div x-show="categoryAllowManual" x-transition>
-                        <input type="text" x-model="categoryOther" placeholder="Tulis detail kategori…"
-                            class="w-full rounded-lg border border-neutral-400 bg-white px-4 py-3 text-sm focus:border-black focus:ring-1 focus:ring-black outline-none transition-all">
-                    </div>
-                </div>
-
-                <!-- SUBKATEGORI (dari DB, tampil setelah kategori dipilih) -->
-                <div class="space-y-3 pt-2 border-t border-dashed border-neutral-300"
-                    x-show="category && Array.isArray(subs[category]) && (subs[category] || []).length"
-                    x-transition>
-                    <label class="text-sm font-semibold text-black" for="subcategorySelect">
-                        Subkategori Kerusakan <span class="text-red-500">*</span>
-                    </label>
-
-                    <!-- Dropdown Subkategori Ringkas -->
-                    <div class="relative">
-                        <select id="subcategorySelect"
-                            x-model="subcategory"
-                            @change="onSubcategoryChange($event.target.value)"
-                            class="w-full appearance-none rounded-lg border border-neutral-400 bg-white px-4 py-3 pr-10 text-sm font-medium text-black focus:border-black focus:ring-1 focus:ring-black outline-none transition-all cursor-pointer">
-                            <option value="" disabled selected>-- Pilih Subkategori --</option>
-                            <template x-for="opt in (subs[category] || [])" :key="opt.value">
-                                <option :value="opt.value" x-text="opt.label" :selected="String(subcategory) === String(opt.value)"></option>
-                            </template>
-                        </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-neutral-500">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <!-- Petunjuk atau contoh kerusakan setelah subkategori dipilih -->
-                    <div x-show="subcategoryPetunjuk" x-transition.opacity
-                        class="rounded-lg border border-neutral-300 bg-neutral-50 p-3.5 text-xs text-neutral-700 flex items-start gap-2.5">
-                        <div class="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center shrink-0 mt-0.5">
-                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <div class="space-y-0.5">
-                            <span class="font-bold text-black block">Petunjuk / Contoh Kerusakan:</span>
-                            <span class="text-neutral-600 leading-relaxed block" x-text="subcategoryPetunjuk"></span>
-                        </div>
-                    </div>
-
-                    <!-- Manual jika subkategori 'lainnya' atau flag allowManual -->
-                    <div x-show="subAllowManual" x-transition>
-                        <input type="text" x-model="subcategoryOther" placeholder="Tulis detail subkategori…"
-                            class="w-full rounded-lg border border-neutral-400 bg-white px-4 py-3 text-sm focus:border-black focus:ring-1 focus:ring-black outline-none transition-all">
-                    </div>
-                </div>
-
-                <!-- Safety reset -->
-                <div x-effect="if(!Array.isArray(subs[category])) { subcategory=''; subcategoryName=''; subcategoryPetunjuk=''; subcategoryOther=''; subAllowManual=false; }">
-                </div>
-            </div>
+            <!-- KATEGORI & SUBKATEGORI KERUSAKAN -->
+            @include('lapor.partials.buatLaporan.kategori')
 
             <!-- CATATAN -->
             <div class="space-y-2">
@@ -440,13 +337,42 @@
                 faculty: '',
                 building: '',
 
-                // DB-driven
+                // DB-driven (5 Tab Group + Kategori & Subkategori)
                 categoryOpen: false,
-                categoryGroup: 'kelas', // 'kelas' | 'luar'
-                categories: {
-                    kelas: [],
-                    luar: []
-                }, // [{value,label,hint,allow_manual}]
+                categoryGroup: 'Ruang Kuliah / Kelas',
+                groupTabs: [
+                    {
+                        key: 'Ruang Kuliah / Kelas',
+                        label: 'Ruang Kuliah / Kelas',
+                        examples: 'meja, kursi kuliah, proyektor, papan tulis',
+                        icon: '🏫'
+                    },
+                    {
+                        key: 'Laboratorium / Studio',
+                        label: 'Laboratorium / Studio',
+                        examples: 'komputer, alat praktikum, AC lab',
+                        icon: '💻'
+                    },
+                    {
+                        key: 'Fasilitas Umum / Servis',
+                        label: 'Fasilitas Umum / Servis',
+                        examples: 'toilet, wastafel, koridor, tangga, hall',
+                        icon: '🚿'
+                    },
+                    {
+                        key: 'Ruang Kantor / Administrasi',
+                        label: 'Ruang Kantor / Administrasi',
+                        examples: 'ruang dosen, tata usaha, ruang senat',
+                        icon: '🏢'
+                    },
+                    {
+                        key: 'Area Luar / Outdoor Gedung',
+                        label: 'Area Luar / Outdoor Gedung',
+                        examples: 'parkiran, taman gedung, papan penunjuk arah',
+                        icon: '🌳'
+                    }
+                ],
+                categories: {}, // { [groupKey]: [{value,icon,label,hint,allow_manual}] }
                 subs: {}, // { [categoryId]: [{value,label,allow_manual,petunjuk}] }
 
                 category: '',
@@ -489,29 +415,35 @@
                         if (!res.ok) throw new Error('Bad response');
                         const data = await res.json();
 
-                        // Ekspektasi data:
-                        // [
-                        //  { id, group: 'kelas'|'luar'|'internal'|'external', name, hint, allow_manual: boolean,
-                        //    subcategories: [ { id, name, allow_manual: boolean, petunjuk: string } ] }
-                        // ]
-
-                        const byGroup = {
-                            kelas: [],
-                            luar: []
-                        };
+                        const byGroup = {};
+                        for (const tab of this.groupTabs) {
+                            byGroup[tab.key] = [];
+                        }
                         const subsMap = {};
 
                         for (const c of data) {
-                            const groupKey = c.group === 'internal' ? 'kelas' :
-                                c.group === 'external' ? 'luar' :
-                                (c.group || 'kelas');
+                            let groupKey = (c.group || 'Ruang Kuliah / Kelas').trim();
+                            if (groupKey === 'internal' || groupKey === 'kelas' || groupKey === 'Fasilitas Kelas') {
+                                groupKey = 'Ruang Kuliah / Kelas';
+                            } else if (groupKey === 'external' || groupKey === 'luar' || groupKey === 'Fasilitas Gedung') {
+                                groupKey = 'Fasilitas Umum / Servis';
+                            }
 
                             if (!byGroup[groupKey]) {
                                 byGroup[groupKey] = [];
+                                if (!this.groupTabs.some(g => g.key === groupKey)) {
+                                    this.groupTabs.push({
+                                        key: groupKey,
+                                        label: groupKey,
+                                        examples: '',
+                                        icon: c.icon || '📌'
+                                    });
+                                }
                             }
 
                             byGroup[groupKey].push({
                                 value: c.id,
+                                icon: c.icon || '',
                                 label: c.name,
                                 hint: c.hint || '',
                                 allow_manual: !!c.allow_manual
@@ -525,17 +457,15 @@
                             }));
                         }
 
-                        // Urutkan dikit biar rapi
-                        for (const k of Object.keys(byGroup)) {
-                            byGroup[k].sort((a, b) => a.label.localeCompare(b.label, 'id'));
-                        }
-
                         this.categories = byGroup;
                         this.subs = subsMap;
 
-                        // fallback kalau group sekarang kosong
+                        // Pilih tab group pertama yang memiliki kategori aktif
                         if (!(this.categories[this.categoryGroup] || []).length) {
-                            this.categoryGroup = (this.categories.kelas || []).length ? 'kelas' : 'luar';
+                            const firstAvailable = this.groupTabs.find(g => (this.categories[g.key] || []).length > 0);
+                            if (firstAvailable) {
+                                this.categoryGroup = firstAvailable.key;
+                            }
                         }
                     } catch (e) {
                         console.error(e);
@@ -544,6 +474,10 @@
                 },
 
                 // Helpers kategori/subkategori
+                selectGroup(groupKey) {
+                    this.categoryGroup = groupKey;
+                    this.resetCategory();
+                },
                 resetCategory() {
                     this.category = '';
                     this.categoryName = '';
@@ -648,7 +582,9 @@
                 usePhoto() {
                     this.closeCamera();
                     this.categoryOpen = true;
-                    if (!this.category) this.categoryGroup = 'kelas';
+                    if (!this.category && (!this.categoryGroup || !(this.categories[this.categoryGroup] || []).length)) {
+                        this.categoryGroup = this.groupTabs[0]?.key || 'Ruang Kuliah / Kelas';
+                    }
                 },
                 closeCamera() {
                     if (this.camera.stream) this.camera.stream.getTracks().forEach(t => t.stop());

@@ -18,10 +18,10 @@
 
                     <!-- Kelompok Fitur Tambahan (Expandable) -->
                     <flux:sidebar.group expandable heading="Kelola laporan & Spasial" class="grid">
-                        <flux:sidebar.item icon="map" :href="route('pemetaanwilayah')"
+                        <!-- <flux:sidebar.item icon="map" :href="route('pemetaanwilayah')"
                             :current="request()->routeIs('pemetaanwilayah')" wire:navigate>
                             {{ __('Pemetaan Wilayah') }}
-                        </flux:sidebar.item>
+                        </flux:sidebar.item> -->
 
                         <flux:sidebar.item icon="inbox" :href="route('laporanmasuk')"
                             :current="request()->routeIs('laporanmasuk')" wire:navigate>
@@ -31,7 +31,7 @@
 
                     <!-- Kelompok Fitur Tambahan (Expandable) -->
                     <flux:sidebar.group expandable heading="Kelola Fasilitas & Akun" class="grid">
-                        @if (auth()->user()?->isSuperAdmin())
+                        <!-- @if (auth()->user()?->isSuperAdmin())
                             <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
                                 :current="request()->routeIs('kelolaketegori')" wire:navigate>
                                 {{ __('Kategori & Subkategori') }}
@@ -41,7 +41,7 @@
                         <flux:sidebar.item icon="building-office-2" :href="route('keloladatagedung')"
                             :current="request()->routeIs('keloladatagedung')" wire:navigate>
                             {{ __('Data Gedung & Scope') }}
-                        </flux:sidebar.item>
+                        </flux:sidebar.item> -->
 
                         <!-- Kelola Admin ganti pakai users atau shield-check -->
                         @can('viewAny', \App\Models\User::class)
@@ -52,10 +52,10 @@
                         @endcan
                     </flux:sidebar.group>
 
-                    <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
+                    <!-- <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
                         :current="request()->routeIs('rekapitulasi')" wire:navigate>
                         {{ __('Rekap') }}
-                    </flux:sidebar.item>
+                    </flux:sidebar.item> -->
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

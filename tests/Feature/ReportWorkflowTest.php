@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\ReportVote;
 use App\Models\StudyProgram;
 use App\Models\User;
+use Database\Seeders\CategorySeeder;
 use Database\Seeders\FacultyStudyProgramSeeder;
 use Database\Seeders\GeofenceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -354,5 +355,29 @@ class ReportWorkflowTest extends TestCase
         $response = $this->get(route('riwayat-laporan'));
         $response->assertOk();
         $response->assertDontSee('Laporan Anonim Milik Pengguna Lain');
+    }
+
+    public function test_categories_api_returns_five_facility_groups_with_categories_and_subcategories(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $response = $this->getJson('/api/categories');
+        $response->assertOk();
+
+        $data = collect($response->json());
+        $groups = $data->pluck('group')->unique()->values()->all();
+
+        $this->assertEquals([
+            'Ruang Kuliah / Kelas',
+            'Laboratorium / Studio',
+            'Fasilitas Umum / Servis',
+            'Ruang Kantor / Administrasi',
+            'Area Luar / Outdoor Gedung',
+        ], $groups);
+
+        $firstCategory = $data->first();
+        $this->assertNotEmpty($firstCategory['subcategories']);
+        $this->assertArrayHasKey('petunjuk', $firstCategory['subcategories'][0]);
+        $this->assertArrayHasKey('allow_manual', $firstCategory['subcategories'][0]);
     }
 }

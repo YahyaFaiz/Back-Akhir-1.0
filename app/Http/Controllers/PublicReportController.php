@@ -231,14 +231,9 @@ class PublicReportController extends Controller
     }
     public function getCategories()
     {
-        $categories = Category::where('is_active', true)->get();
+        $categories = Category::where('is_active', true)->orderBy('id')->get();
 
         $data = $categories->map(function ($cat) {
-            // Mapping group name to internal/external conceptually for the form if needed
-            // The form groups are 'kelas' and 'luar'. 
-            // We'll map 'Fasilitas Kelas' -> 'kelas', 'Fasilitas Gedung' -> 'luar'
-            $groupKey = stripos($cat->group, 'kelas') !== false ? 'kelas' : 'luar';
-
             $subcategories = collect($cat->subkategori)->map(function ($sub, $index) {
                 return [
                     'id' => $index,
@@ -250,10 +245,11 @@ class PublicReportController extends Controller
 
             return [
                 'id' => $cat->id,
-                'group' => $groupKey,
+                'icon' => $cat->icon ?? '',
+                'group' => $cat->group,
                 'name' => $cat->nama,
-                'hint' => $cat->hint,
-                'allow_manual' => false, // Top level categories usually don't have this in this schema, only subcategories do
+                'hint' => $cat->hint ?? '',
+                'allow_manual' => false,
                 'subcategories' => $subcategories,
             ];
         });

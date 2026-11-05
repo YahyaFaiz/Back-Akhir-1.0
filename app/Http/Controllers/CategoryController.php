@@ -22,8 +22,8 @@ class CategoryController extends Controller
     {
         $this->authorizeSuperAdmin($request);
 
-        $groups = CategoryGroup::orderBy('name')->pluck('name')->toArray();
-        $categories = Category::orderByDesc('created_at')->get();
+        $groups = CategoryGroup::orderBy('id')->pluck('name')->toArray();
+        $categories = Category::orderBy('id')->get();
 
         $categoriesData = $categories->map(function (Category $category) {
             return [
