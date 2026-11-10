@@ -5,7 +5,10 @@
 <script>
     function validasiManager() {
         return {
-            reports: @json($reports ?? []),
+            reports: (@json($reports ?? [])).filter(r => r && r.status === 'Voting'),
+            defaultVotingRadius: Number(@json($defaultVotingRadius ?? 20)) || 20,
+            isAuthenticated: @json(auth()->check()),
+            loginUrl: '{{ route('login', ['redirect' => route('validasi', [], false)]) }}',
             tag(s) {
                 return ({
                     'Menunggu': 'bg-amber-50 text-amber-800 border-amber-300',
@@ -17,22 +20,225 @@
             },
             modalOpen: false,
             selected: null,
+            selectedDistanceText: 'Menunggu GPS',
+            selectedRadius: 20,
+            selectedWithinRadius: true,
+            focusedReport: null,
             vote: null,
             comment: '',
             submitting: false,
             flash: '',
             mapInstance: null,
+            reportMarkers: {},
+            userMarker: null,
+            radarCircles: [],
+            watchId: null,
+            selectReportHandler: null,
+            userLat: null,
+            userLng: null,
+            userAccuracy: null,
+            reachableCount: 0,
+            gpsStatus: 'searching', // searching | ready | denied | unavailable | error
+            gpsMessage: 'Mendeteksi posisi GPS perangkat Anda...',
+            hasCenteredOnUser: false,
 
             init() {
+                this.refreshReportMetrics();
+                this.$watch('modalOpen', (isOpen) => {
+                    document.body.classList.toggle('overflow-hidden', isOpen);
+                });
                 this.$nextTick(() => {
                     this.initMap();
+                    this.startGpsTracking();
                 });
+            },
+
+            getActiveRadarRadius() {
+                if (this.focusedReport && Number(this.focusedReport.votingRadius) > 0) {
+                    return Number(this.focusedReport.votingRadius);
+                }
+                if (this.selected && Number(this.selected.votingRadius) > 0) {
+                    return Number(this.selected.votingRadius);
+                }
+                if (this.reports.length > 0 && Number(this.reports[0].votingRadius) > 0) {
+                    return Number(this.reports[0].votingRadius);
+                }
+                return this.defaultVotingRadius;
+            },
+
+            getReportRadius(report) {
+                return (report && Number(report.votingRadius) > 0)
+                    ? Number(report.votingRadius)
+                    : this.defaultVotingRadius;
+            },
+
+            getReportDistance(report) {
+                if (!report) return null;
+                if (typeof report._distance === 'number') return report._distance;
+                if (this.userLat === null || this.userLng === null || !report.lat || !report.lng) {
+                    return null;
+                }
+                return this.calculateDistance(this.userLat, this.userLng, Number(report.lat), Number(report.lng));
+            },
+
+            isReportWithinRadius(report) {
+                if (!report) return false;
+                if (typeof report._withinRadius === 'boolean' && this.userLat !== null && this.userLng !== null) {
+                    return report._withinRadius;
+                }
+                const dist = this.getReportDistance(report);
+                if (dist === null) return false;
+                return dist <= this.getReportRadius(report);
+            },
+
+            formatDistance(dist) {
+                if (dist === null || typeof dist !== 'number' || isNaN(dist)) return 'Menunggu GPS';
+                if (dist < 1000) return `${Math.round(dist)} m`;
+                return `${(dist / 1000).toFixed(2)} km`;
+            },
+
+            refreshReportMetrics() {
+                const hasGps = this.userLat !== null && this.userLng !== null;
+                let reachable = 0;
+
+                this.reports.forEach(report => {
+                    const radius = this.getReportRadius(report);
+                    report._radius = radius;
+                    if (hasGps && report.lat && report.lng) {
+                        const dist = this.calculateDistance(this.userLat, this.userLng, Number(report.lat), Number(report.lng));
+                        report._distance = dist;
+                        report._distanceText = this.formatDistance(dist);
+                        report._withinRadius = dist <= radius;
+                        if (report._withinRadius) reachable++;
+                    } else {
+                        report._distance = null;
+                        report._distanceText = 'Menunggu GPS';
+                        report._withinRadius = false;
+                    }
+                });
+
+                this.reachableCount = reachable;
+                this.syncSelectedMetrics();
+            },
+
+            syncSelectedMetrics() {
+                if (!this.selected) {
+                    this.selectedDistanceText = 'Menunggu GPS';
+                    this.selectedRadius = this.defaultVotingRadius;
+                    this.selectedWithinRadius = true;
+                    return;
+                }
+                const radius = this.getReportRadius(this.selected);
+                const dist = this.getReportDistance(this.selected);
+                this.selectedRadius = radius;
+                this.selectedDistanceText = this.formatDistance(dist);
+                this.selectedWithinRadius = (this.userLat === null || this.userLng === null) ? true : (dist !== null && dist <= radius);
+            },
+
+            countReachableReports() {
+                return this.reachableCount;
+            },
+
+            createUserIcon() {
+                return L.divIcon({
+                    className: 'validasi-user-marker-wrapper',
+                    html: `
+                        <div class="relative flex items-center justify-center w-11 h-11">
+                            <span class="validasi-user-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-35 animate-ping"></span>
+                            <div class="relative flex items-center justify-center w-9 h-9 rounded-full bg-sky-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#171717]" title="Posisi Anda">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-3.337 0-10 1.676-10 5v2a1 1 0 001 1h18a1 1 0 001-1v-2c0-3.324-6.663-5-10-5z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    `,
+                    iconSize: [44, 44],
+                    iconAnchor: [22, 22],
+                    popupAnchor: [0, -20]
+                });
+            },
+
+            getMarkerIconState(report) {
+                const hasGps = this.userLat !== null && this.userLng !== null;
+                const inRadius = hasGps && this.isReportWithinRadius(report);
+                const isSelected = Boolean(this.focusedReport && this.focusedReport.id === report.id);
+                return `${hasGps ? 1 : 0}_${inRadius ? 1 : 0}_${isSelected ? 1 : 0}`;
+            },
+
+            createReportIcon(report) {
+                const hasGps = this.userLat !== null && this.userLng !== null;
+                const inRadius = hasGps && this.isReportWithinRadius(report);
+                const isSelected = this.focusedReport && this.focusedReport.id === report.id;
+
+                const bgClass = !hasGps
+                    ? 'bg-amber-500 text-neutral-900'
+                    : (inRadius ? 'bg-emerald-600 text-white' : 'bg-neutral-700 text-neutral-200');
+                const ringClass = isSelected ? 'ring-4 ring-amber-300 scale-110' : '';
+                const statusBadge = !hasGps
+                    ? '!'
+                    : (inRadius ? '✓' : '🔒');
+
+                return L.divIcon({
+                    className: 'validasi-report-marker-wrapper',
+                    html: `
+                        <div class="relative flex flex-col items-center group ${ringClass} transition-transform">
+                            <div class="relative flex items-center justify-center w-9 h-9 rounded-md ${bgClass} border-2 border-neutral-900 shadow-[2px_2px_0_#171717]">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-white text-neutral-900 border border-neutral-900 text-[9px] font-black flex items-center justify-center leading-none">${statusBadge}</span>
+                            </div>
+                            <div class="w-2.5 h-2.5 bg-neutral-900 rotate-45 -mt-1.5"></div>
+                        </div>
+                    `,
+                    iconSize: [40, 46],
+                    iconAnchor: [20, 42],
+                    popupAnchor: [0, -38]
+                });
+            },
+
+            buildPopupHtml(report) {
+                const dist = this.getReportDistance(report);
+                const radius = this.getReportRadius(report);
+                const inRadius = this.isReportWithinRadius(report);
+                const hasGps = this.userLat !== null && this.userLng !== null;
+                const distBadge = !hasGps
+                    ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-400 rounded">Menunggu GPS (Radius ${radius}m)</span>`
+                    : (inRadius
+                        ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-400 rounded">Dalam Radius (${Math.round(dist)}m / ${radius}m)</span>`
+                        : `<span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase bg-red-100 text-red-800 border border-red-400 rounded">Di Luar Radius (${Math.round(dist)}m / ${radius}m)</span>`);
+
+                const imgHtml = report.img
+                    ? `<img src="${report.img}" alt="${report.title}" loading="lazy" decoding="async" class="w-full h-24 object-cover rounded border border-neutral-900 mb-2 bg-neutral-100">`
+                    : '';
+
+                return `
+                    <div class="w-60 font-sans text-neutral-900 p-0.5">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-[10px] font-black uppercase px-1.5 py-0.5 bg-neutral-900 text-white rounded">${report.kode || ('#' + report.id)}</span>
+                            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-blue-100 text-blue-800 border border-blue-300 rounded">${report.status}</span>
+                        </div>
+                        ${imgHtml}
+                        <p class="font-black text-xs leading-snug mb-1">${report.title}</p>
+                        <p class="text-[11px] font-bold text-neutral-600 mb-0.5">Kategori: <span class="text-neutral-900">${report.kategori || '-'}</span></p>
+                        <p class="text-[11px] text-neutral-600 mb-1.5">Lokasi: ${report.lokasi || '-'}</p>
+                        <div class="flex items-center gap-2 text-[11px] font-bold mb-2">
+                            <span class="px-1.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded">Setuju: ${report.setujuCount ?? 0}</span>
+                            <span class="px-1.5 py-0.5 bg-red-50 text-red-800 border border-red-300 rounded">Tidak: ${report.tidakCount ?? 0}</span>
+                        </div>
+                        <div class="mb-2">${distBadge}</div>
+                        <button type="button" onclick="window.dispatchEvent(new CustomEvent('validasi-select-report', { detail: ${report.id} }))"
+                            class="w-full py-1.5 px-2 text-[11px] font-black uppercase tracking-wide rounded border-2 border-neutral-900 ${inRadius ? 'bg-black text-white' : 'bg-neutral-200 text-neutral-800'}">
+                            ${inRadius ? 'Vote Laporan Ini' : 'Lihat Detail Laporan'}
+                        </button>
+                    </div>
+                `;
             },
 
             initMap() {
                 if (typeof L === 'undefined') return;
 
-                // Default center (Pontianak)
+                // Default center (UNTAN Pontianak)
                 let center = [-0.0562, 109.3445];
                 if (this.reports.length > 0 && this.reports[0].lat && this.reports[0].lng) {
                     center = [this.reports[0].lat, this.reports[0].lng];
@@ -42,31 +248,31 @@
                     this.mapInstance.remove();
                     this.mapInstance = null;
                 }
+                this.reportMarkers = {};
+                this.userMarker = null;
+                this.radarCircles = [];
 
                 this.mapInstance = L.map('map', {
                     zoomControl: true,
                     attributionControl: false
-                }).setView(center, 15);
+                }).setView(center, 16);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors'
                 }).addTo(this.mapInstance);
 
-                // Add markers for all reports
-                let bounds = [];
-                this.reports.forEach(report => {
-                    if (report.lat && report.lng) {
-                        const marker = L.marker([report.lat, report.lng])
-                            .addTo(this.mapInstance)
-                            .bindPopup(`<b>${report.title}</b><br>${report.lokasi}`);
-                        
-                        bounds.push([report.lat, report.lng]);
-                    }
-                });
+                this.renderReportMarkers(true);
 
-                if (bounds.length > 0) {
-                    this.mapInstance.fitBounds(bounds, { padding: [20, 20] });
+                if (this.selectReportHandler) {
+                    window.removeEventListener('validasi-select-report', this.selectReportHandler);
                 }
+                this.selectReportHandler = (e) => {
+                    const found = this.reports.find(r => Number(r.id) === Number(e.detail));
+                    if (found) {
+                        this.openModal(found);
+                    }
+                };
+                window.addEventListener('validasi-select-report', this.selectReportHandler);
 
                 // Invalidate size agar peta ter-render sempurna tanpa ubin terpotong
                 setTimeout(() => {
@@ -76,13 +282,254 @@
                 }, 250);
             },
 
+            renderReportMarkers(fitInitialBounds = false) {
+                if (!this.mapInstance || typeof L === 'undefined') return;
+
+                let bounds = [];
+                this.reports.forEach(report => {
+                    if (report.status !== 'Voting' || !report.lat || !report.lng) return;
+
+                    const latLng = [Number(report.lat), Number(report.lng)];
+                    bounds.push(latLng);
+                    const nextState = this.getMarkerIconState(report);
+
+                    if (this.reportMarkers[report.id]) {
+                        const existingMarker = this.reportMarkers[report.id];
+                        if (existingMarker._lastIconState !== nextState) {
+                            existingMarker.setIcon(this.createReportIcon(report));
+                            existingMarker._lastIconState = nextState;
+                        }
+                        if (existingMarker.isPopupOpen()) {
+                            existingMarker.setPopupContent(this.buildPopupHtml(report));
+                        }
+                    } else {
+                        const marker = L.marker(latLng, {
+                            icon: this.createReportIcon(report)
+                        })
+                            .addTo(this.mapInstance)
+                            .bindPopup(() => this.buildPopupHtml(report));
+
+                        marker._lastIconState = nextState;
+
+                        marker.on('click', () => {
+                            if (!this.focusedReport || this.focusedReport.id !== report.id) {
+                                this.focusedReport = report;
+                                this.updateUserMarkerAndRadar();
+                                this.renderReportMarkers(false);
+                            }
+                        });
+
+                        this.reportMarkers[report.id] = marker;
+                    }
+                });
+
+                if (fitInitialBounds && bounds.length > 0) {
+                    this.mapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
+                }
+            },
+
+            updateUserMarkerAndRadar() {
+                if (!this.mapInstance || typeof L === 'undefined' || this.userLat === null || this.userLng === null) return;
+
+                const latLng = [this.userLat, this.userLng];
+                const radius = this.getActiveRadarRadius();
+                const popupText = `
+                    <div class="font-sans text-xs text-neutral-900">
+                        <p class="font-black uppercase mb-0.5">Posisi GPS Anda</p>
+                        <p class="font-mono text-[11px]">${this.userLat.toFixed(6)}, ${this.userLng.toFixed(6)}</p>
+                        <p class="text-[11px] text-neutral-600 mt-0.5">Radius Validasi Aktif: <b>${radius} meter</b></p>
+                    </div>
+                `;
+
+                if (!this.userMarker) {
+                    this.userMarker = L.marker(latLng, {
+                        icon: this.createUserIcon(),
+                        zIndexOffset: 1000
+                    }).addTo(this.mapInstance).bindPopup(popupText);
+                } else {
+                    this.userMarker.setLatLng(latLng);
+                    if (this.userMarker.isPopupOpen()) {
+                        this.userMarker.setPopupContent(popupText);
+                    }
+                }
+
+                // Gunakan kembali layer lingkaran radar jika sudah ada untuk mencegah pembuatan ulang SVG berulang
+                if (this.radarCircles.length === 3) {
+                    this.radarCircles.forEach(circle => {
+                        circle.setLatLng(latLng);
+                        if (circle.getRadius() !== radius) {
+                            circle.setRadius(radius);
+                        }
+                    });
+                    return;
+                }
+
+                // Buat layer radar satu kali saat inisialisasi GPS pertama
+                const boundaryCircle = L.circle(latLng, {
+                    radius: radius,
+                    color: '#0284c7',
+                    weight: 2,
+                    dashArray: '6 6',
+                    fillColor: '#38bdf8',
+                    fillOpacity: 0.08,
+                    interactive: false,
+                    className: 'validasi-radar-boundary'
+                }).addTo(this.mapInstance);
+
+                const waveCircle1 = L.circle(latLng, {
+                    radius: radius,
+                    color: '#0284c7',
+                    weight: 2,
+                    fillColor: '#0ea5e9',
+                    fillOpacity: 0.22,
+                    interactive: false,
+                    className: 'validasi-radar-wave validasi-radar-wave-1'
+                }).addTo(this.mapInstance);
+
+                const waveCircle2 = L.circle(latLng, {
+                    radius: radius,
+                    color: '#0284c7',
+                    weight: 1.5,
+                    fillColor: '#38bdf8',
+                    fillOpacity: 0.16,
+                    interactive: false,
+                    className: 'validasi-radar-wave validasi-radar-wave-2'
+                }).addTo(this.mapInstance);
+
+                this.radarCircles = [boundaryCircle, waveCircle1, waveCircle2];
+            },
+
+            startGpsTracking() {
+                if (!navigator.geolocation) {
+                    this.gpsStatus = 'unavailable';
+                    this.gpsMessage = 'Perangkat/browser Anda tidak mendukung fitur geolokasi GPS. Peta tetap dapat dilihat namun Anda tidak dapat melakukan voting.';
+                    return;
+                }
+
+                this.gpsStatus = 'searching';
+                this.gpsMessage = 'Mendeteksi posisi GPS Anda untuk menentukan jangkauan radius validasi...';
+
+                const onSuccess = (pos) => {
+                    const nextLat = pos.coords.latitude;
+                    const nextLng = pos.coords.longitude;
+                    const nextAcc = Math.round(pos.coords.accuracy || 0);
+
+                    // Abaikan fluktuasi GPS sangat kecil (< 2m) agar tidak memicu render ulang berlebih
+                    if (this.userLat !== null && this.userLng !== null) {
+                        const movedMeters = this.calculateDistance(this.userLat, this.userLng, nextLat, nextLng);
+                        if (movedMeters < 2 && Math.abs((this.userAccuracy || 0) - nextAcc) < 3) {
+                            return;
+                        }
+                    }
+
+                    this.userLat = nextLat;
+                    this.userLng = nextLng;
+                    this.userAccuracy = nextAcc;
+                    this.gpsStatus = 'ready';
+                    this.gpsMessage = `Posisi GPS aktif (±${this.userAccuracy}m). Radius validasi: ${this.getActiveRadarRadius()}m.`;
+
+                    this.refreshReportMetrics();
+
+                    // Hindari memanipulasi ulang DOM peta saat modal voting sedang terbuka
+                    if (!this.modalOpen) {
+                        this.updateUserMarkerAndRadar();
+                        this.renderReportMarkers(false);
+                    }
+
+                    if (!this.hasCenteredOnUser && this.mapInstance && !this.modalOpen) {
+                        this.hasCenteredOnUser = true;
+                        let bounds = [[this.userLat, this.userLng]];
+                        this.reports.forEach(r => {
+                            if (r.lat && r.lng) bounds.push([Number(r.lat), Number(r.lng)]);
+                        });
+                        if (bounds.length > 1) {
+                            this.mapInstance.fitBounds(bounds, { padding: [40, 40], maxZoom: 17 });
+                        } else {
+                            this.mapInstance.setView([this.userLat, this.userLng], 17);
+                        }
+                    }
+                };
+
+                const onError = (err) => {
+                    if (err && err.code === 1) {
+                        this.gpsStatus = 'denied';
+                        this.gpsMessage = 'Izin lokasi GPS ditolak. Aktifkan izin lokasi pada browser agar posisi Anda dan jangkauan radius voting dapat ditampilkan.';
+                    } else if (err && err.code === 2) {
+                        this.gpsStatus = 'unavailable';
+                        this.gpsMessage = 'Sinyal lokasi GPS tidak tersedia. Pastikan layanan lokasi perangkat Anda aktif.';
+                    } else {
+                        this.gpsStatus = 'error';
+                        this.gpsMessage = 'Waktu pembacaan GPS habis atau gagal memperoleh koordinat. Silakan tekan tombol Perbarui GPS.';
+                    }
+                    this.refreshReportMetrics();
+                    if (!this.modalOpen) {
+                        this.renderReportMarkers(false);
+                    }
+                };
+
+                navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+                    enableHighAccuracy: true,
+                    timeout: 12000,
+                    maximumAge: 5000
+                });
+
+                if (this.watchId !== null) {
+                    navigator.geolocation.clearWatch(this.watchId);
+                }
+
+                this.watchId = navigator.geolocation.watchPosition(onSuccess, () => {}, {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 8000
+                });
+            },
+
+            centerOnUser() {
+                if (!this.mapInstance) return;
+                if (this.userLat !== null && this.userLng !== null) {
+                    this.mapInstance.setView([this.userLat, this.userLng], 18, { animate: true });
+                    if (this.userMarker) this.userMarker.openPopup();
+                } else {
+                    this.startGpsTracking();
+                }
+            },
+
+            focusReportOnMap(report) {
+                if (!report) return;
+                this.focusedReport = report;
+                this.updateUserMarkerAndRadar();
+                this.renderReportMarkers(false);
+                if (this.mapInstance && report.lat && report.lng) {
+                    this.mapInstance.setView([Number(report.lat), Number(report.lng)], 18, { animate: true });
+                    if (this.reportMarkers[report.id]) {
+                        this.reportMarkers[report.id].openPopup();
+                    }
+                }
+            },
+
             openModal(item) {
                 this.selected = item;
-                this.modalOpen = true;
                 this.vote = null;
                 this.comment = '';
+                this.syncSelectedMetrics();
+                this.modalOpen = true;
             },
-            valid() { return this.vote && this.comment.trim().length >= 5 },
+
+            closeModal() {
+                this.modalOpen = false;
+            },
+
+            selectVote(choice) {
+                if (!this.isAuthenticated) {
+                    window.location.href = this.loginUrl;
+                    return;
+                }
+                this.vote = choice;
+            },
+            valid() {
+                if (!this.selected || !this.selectedWithinRadius) return false;
+                return Boolean(this.vote && this.comment.trim().length >= 5);
+            },
             calculateDistance(lat1, lon1, lat2, lon2) {
                 const R = 6371e3; // metres
                 const φ1 = lat1 * Math.PI/180;
@@ -99,6 +546,10 @@
             },
 
             async submit() {
+                if (!this.isAuthenticated) {
+                    window.location.href = this.loginUrl;
+                    return;
+                }
                 if (!this.valid() || !this.selected) return;
                 this.submitting = true;
 
@@ -111,16 +562,25 @@
                 this.flash = 'Mengecek lokasi Anda...';
 
                 const getPosition = () => new Promise((resolve, reject) => {
-                    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true });
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        enableHighAccuracy: true,
+                        timeout: 12000,
+                        maximumAge: 0
+                    });
                 });
 
                 try {
                     const pos = await getPosition();
                     const userLat = pos.coords.latitude;
                     const userLng = pos.coords.longitude;
-                    
-                    const distance = this.calculateDistance(userLat, userLng, this.selected.lat, this.selected.lng);
-                    const maxRadius = 100;
+                    this.userLat = userLat;
+                    this.userLng = userLng;
+                    this.userAccuracy = Math.round(pos.coords.accuracy || 0);
+                    this.gpsStatus = 'ready';
+                    this.refreshReportMetrics();
+
+                    const distance = this.calculateDistance(userLat, userLng, Number(this.selected.lat), Number(this.selected.lng));
+                    const maxRadius = this.getReportRadius(this.selected);
 
                     if (distance > maxRadius) {
                         alert(`Anda harus berada dalam radius ${maxRadius} meter dari titik kerusakan untuk voting.\nJarak Anda saat ini: ${Math.round(distance)} meter.`);
@@ -147,19 +607,35 @@
                         })
                     });
 
+                    if (res.status === 401) {
+                        window.location.href = this.loginUrl;
+                        return;
+                    }
+
                     const data = await res.json();
                     if (res.ok) {
                         this.flash = data.message;
-                        this.selected.voting = data.voting; // Update local count if shown
+                        this.selected.voting = data.voting;
+                        if (typeof data.setuju_count !== 'undefined') {
+                            this.selected.setujuCount = data.setuju_count;
+                        }
+                        if (typeof data.tidak_count !== 'undefined') {
+                            this.selected.tidakCount = data.tidak_count;
+                        }
                         this.modalOpen = false;
+                        this.$nextTick(() => {
+                            this.updateUserMarkerAndRadar();
+                            this.renderReportMarkers(false);
+                        });
                     } else {
                         this.flash = data.message || 'Terjadi kesalahan.';
                     }
                 } catch (e) {
                     console.error(e);
                     if (e.code === 1) {
+                        this.gpsStatus = 'denied';
                         alert('Akses lokasi ditolak. Aktifkan GPS untuk melakukan voting.');
-                    } else if (e instanceof GeolocationPositionError) {
+                    } else if (typeof GeolocationPositionError !== 'undefined' && e instanceof GeolocationPositionError) {
                         alert('Gagal membaca koordinat GPS Anda.');
                     } else {
                         this.flash = 'Koneksi gagal.';
@@ -173,65 +649,260 @@
     }
 </script>
 
-<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6" x-data="validasiManager()" @keydown.escape.window="modalOpen=false">
+<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6"
+    x-data="validasiManager()"
+    :class="{ 'modal-open-pause-anim': modalOpen }"
+    @keydown.escape.window="modalOpen=false">
     <style>
         [x-cloak] {
             display: none !important;
         }
+        @keyframes validasiRadarPulse {
+            0% {
+                transform: scale(0.15);
+                opacity: 0.85;
+            }
+            75% {
+                opacity: 0.25;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 0;
+            }
+        }
+        path.validasi-radar-boundary {
+            pointer-events: none !important;
+        }
+        path.validasi-radar-wave {
+            transform-box: fill-box;
+            transform-origin: center;
+            pointer-events: none !important;
+            animation: validasiRadarPulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+        path.validasi-radar-wave-2 {
+            animation-delay: 1.4s;
+        }
+        /* Hentikan sementara animasi kontinyu pada peta saat modal voting terbuka agar kompositor browser ringan */
+        .modal-open-pause-anim path.validasi-radar-wave,
+        .modal-open-pause-anim .validasi-user-ping {
+            animation-play-state: paused !important;
+        }
+        .validasi-modal-panel {
+            will-change: transform, opacity;
+            contain: layout paint;
+        }
     </style>
 
     <!-- HEADER -->
-    <div class="flex items-center gap-3 mb-6">
-        <a href="{{ url()->previous() }}"
-            class="inline-flex items-center justify-center w-10 h-10 rounded-md border-2 border-neutral-500 bg-white hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af] transition">
-            <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-        </a>
-        <div class="flex flex-col">
-            <span
-                class="text-[11px] font-bold tracking-widest uppercase border-2 border-neutral-300 text-neutral-800 px-2 py-0.5 rounded w-fit mb-1">
-                VOTING
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <a href="{{ url()->previous() }}"
+                class="inline-flex items-center justify-center w-10 h-10 rounded-md border-2 border-neutral-500 bg-white hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af] transition">
+                <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+            </a>
+            <div class="flex flex-col">
+                <span
+                    class="text-[11px] font-bold tracking-widest uppercase border-2 border-neutral-300 text-neutral-800 px-2 py-0.5 rounded w-fit mb-1">
+                    VOTING PARTISIPATIF
+                </span>
+                <h1 class="text-2xl font-black text-neutral-900 leading-tight uppercase tracking-wide">Lapor Masuk</h1>
+            </div>
+        </div>
+
+        <!-- Tombol Kontrol Peta & GPS -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" @click="centerOnUser()"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wide rounded-md border-2 border-neutral-900 bg-sky-50 text-sky-900 hover:bg-sky-100 shadow-[3px_3px_0_#171717] transition">
+                <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-3.337 0-10 1.676-10 5v2a1 1 0 001 1h18a1 1 0 001-1v-2c0-3.324-6.663-5-10-5z"/>
+                </svg>
+                <span>Posisi Saya</span>
+            </button>
+            <button type="button" @click="startGpsTracking()"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold uppercase tracking-wide rounded-md border-2 border-neutral-400 bg-white text-neutral-800 hover:border-neutral-900 shadow-[3px_3px_0_#9ca3af] transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Perbarui GPS</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- PANEL STATUS GPS & INFORMASI RADAR VALIDASI -->
+    <div class="mb-4 p-3.5 rounded-md border-2 border-neutral-900 shadow-[4px_4px_0_#9ca3af] flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+        :class="{
+            'bg-emerald-50': gpsStatus === 'ready',
+            'bg-amber-50': gpsStatus === 'searching',
+            'bg-red-50': gpsStatus === 'denied' || gpsStatus === 'unavailable' || gpsStatus === 'error'
+        }">
+        <div class="flex items-start sm:items-center gap-3">
+            <div class="w-9 h-9 rounded-md border-2 border-neutral-900 flex items-center justify-center shrink-0"
+                :class="{
+                    'bg-emerald-500 text-white': gpsStatus === 'ready',
+                    'bg-amber-400 text-neutral-900': gpsStatus === 'searching',
+                    'bg-red-500 text-white': gpsStatus === 'denied' || gpsStatus === 'unavailable' || gpsStatus === 'error'
+                }">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-3.337 0-10 1.676-10 5v2a1 1 0 001 1h18a1 1 0 001-1v-2c0-3.324-6.663-5-10-5z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-black uppercase tracking-wide text-neutral-900"
+                        x-text="gpsStatus === 'ready' ? 'Radar Validasi GPS Aktif' : (gpsStatus === 'searching' ? 'Mencari Sinyal GPS...' : 'Peringatan Lokasi GPS')"></span>
+                    <span x-show="userLat !== null && userLng !== null" x-cloak
+                        class="text-[11px] font-mono font-bold px-2 py-0.5 bg-white border border-neutral-400 rounded text-neutral-800"
+                        x-text="userLat !== null && userLng !== null ? `${userLat.toFixed(5)}, ${userLng.toFixed(5)}` : ''"></span>
+                </div>
+                <p class="text-xs font-semibold text-neutral-700 mt-0.5" x-text="gpsMessage"></p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span class="px-2.5 py-1 rounded bg-white border-2 border-neutral-900 text-neutral-900 shadow-[2px_2px_0_#171717]">
+                Radius Radar: <strong x-text="`${getActiveRadarRadius()} m`"></strong>
             </span>
-            <h1 class="text-2xl font-black text-neutral-900 leading-tight uppercase tracking-wide">Lapor Masuk</h1>
+            <span class="px-2.5 py-1 rounded bg-emerald-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#171717]">
+                Terjangkau: <strong x-text="`${reachableCount} / ${reports.length}`"></strong>
+            </span>
         </div>
     </div>
 
     {{-- MAP LEAFLET (Disematkan 'relative z-0' & 'wire:ignore' untuk mengunci z-index) --}}
-    <div class="mb-8 rounded-md overflow-hidden border-2 border-neutral-400 shadow-[6px_6px_0_#9ca3af] relative z-0 bg-neutral-200" style="height: 320px;" id="map" wire:ignore></div>
+    <div class="mb-3 rounded-md overflow-hidden border-2 border-neutral-900 shadow-[6px_6px_0_#9ca3af] relative z-0 bg-neutral-200" style="height: 380px;" id="map" wire:ignore></div>
+
+    <!-- LEGENDA PETA VALIDASI -->
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-neutral-50 border-2 border-neutral-300 rounded-md text-xs font-bold text-neutral-700">
+        <div class="flex flex-wrap items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-sky-600 border border-neutral-900 inline-block"></span>
+                <span>Posisi Anda + Radar Radius Validasi</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-sm bg-emerald-600 border border-neutral-900 inline-block"></span>
+                <span>Laporan Dalam Radius (Bisa Voting)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-sm bg-neutral-700 border border-neutral-900 inline-block"></span>
+                <span>Laporan Di Luar Radius (Terkunci)</span>
+            </span>
+        </div>
+        <span class="text-[11px] text-neutral-500">Klik marker pada peta untuk melihat detail laporan & status radius</span>
+    </div>
+
+    <!-- PANEL DETAIL MARKER LAPORAN TERPILIH -->
+    <div x-show="focusedReport" x-cloak
+        class="mb-8 bg-white border-2 border-neutral-900 shadow-[4px_4px_0_#171717] rounded-md overflow-hidden">
+        <div class="px-5 py-3 bg-neutral-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-black uppercase tracking-wider">Informasi Marker Laporan Terpilih</span>
+                <span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-amber-400 text-neutral-900 rounded" x-text="focusedReport?.kode || ('#' + focusedReport?.id)"></span>
+            </div>
+            <button type="button" @click="focusedReport = null; updateUserMarkerAndRadar(); renderReportMarkers(false);"
+                class="text-xs font-bold uppercase text-neutral-300 hover:text-white">
+                Tutup ✕
+            </button>
+        </div>
+        <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+            <div class="h-44 rounded-md border-2 border-neutral-900 overflow-hidden bg-neutral-100">
+                <img x-show="focusedReport?.img" :src="focusedReport?.img || ''" :alt="focusedReport?.title || 'Foto Laporan'" loading="lazy" decoding="async" class="w-full h-full object-cover">
+            </div>
+            <div class="md:col-span-2 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 text-xs font-bold rounded border-2" :class="tag(focusedReport?.status)" x-text="focusedReport?.status"></span>
+                    <span class="px-2.5 py-0.5 text-xs font-bold rounded bg-neutral-100 border border-neutral-400 text-neutral-800" x-text="focusedReport?.kategori || 'Kategori Umum'"></span>
+                    <span class="px-2.5 py-0.5 text-xs font-bold rounded border"
+                        :class="isReportWithinRadius(focusedReport) ? 'bg-emerald-100 text-emerald-900 border-emerald-500' : 'bg-red-100 text-red-900 border-red-400'"
+                        x-text="userLat !== null ? (isReportWithinRadius(focusedReport) ? `Dalam Radius (${focusedReport?._distanceText || formatDistance(getReportDistance(focusedReport))} / ${getReportRadius(focusedReport)}m)` : `Di Luar Radius (${focusedReport?._distanceText || formatDistance(getReportDistance(focusedReport))} / ${getReportRadius(focusedReport)}m)`) : `Radius Validasi: ${getReportRadius(focusedReport)}m`"></span>
+                </div>
+
+                <h3 class="text-lg font-black text-neutral-900 leading-snug" x-text="focusedReport?.title"></h3>
+                <p class="text-sm font-semibold text-neutral-700" x-text="`Lokasi: ${focusedReport?.lokasi || '-'}`"></p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <div class="px-3 py-1.5 rounded border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-black">
+                        👍 Setuju: <span x-text="focusedReport?.setujuCount ?? 0"></span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded border-2 border-red-600 bg-red-50 text-red-900 text-xs font-black">
+                        👎 Tidak Setuju: <span x-text="focusedReport?.tidakCount ?? 0"></span>
+                    </div>
+                    <button type="button" @click="openModal(focusedReport)"
+                        :disabled="userLat !== null && !isReportWithinRadius(focusedReport)"
+                        :class="(userLat !== null && !isReportWithinRadius(focusedReport)) ? 'bg-neutral-200 text-neutral-500 border-neutral-400 cursor-not-allowed' : 'bg-black text-white border-neutral-900 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af]'"
+                        class="ml-auto inline-flex items-center justify-center px-4 py-2 rounded-md text-xs font-black uppercase tracking-wide border-2 transition-transform">
+                        <span x-text="(userLat !== null && !isReportWithinRadius(focusedReport)) ? 'Di Luar Radius Voting' : 'Buka Panel Voting'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="flex items-center justify-between mb-6">
-        <h2 class="text-sm font-bold text-neutral-900 uppercase tracking-wide border-l-4 border-black pl-2">Daftar Laporan Terkini</h2>
+        <h2 class="text-sm font-bold text-neutral-900 uppercase tracking-wide border-l-4 border-black pl-2">Daftar Laporan Layak Voting</h2>
+        <span class="text-xs font-bold text-neutral-600" x-text="`${reports.length} Laporan Aktif`"></span>
     </div>
 
     <!-- GRID CARDS -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <template x-for="item in reports" :key="item.id">
-            <article class="bg-white border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] rounded-md overflow-hidden hover:border-black transition duration-200 flex flex-col">
-                <div class="h-48 border-b-2 border-neutral-400 bg-neutral-100 overflow-hidden relative">
-                    <img :src="item.img" alt="" class="w-full h-full object-cover">
-                    <!-- Status Badge on Image -->
-                    <div class="absolute top-3 left-3">
-                        <span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-sm border-2 shadow-[2px_2px_0_#171717]"
+            <article class="bg-white border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] rounded-md overflow-hidden hover:border-black transition-colors duration-150 flex flex-col">
+                <div class="h-48 border-b-2 border-neutral-400 bg-neutral-100 overflow-hidden relative cursor-pointer" @click="focusReportOnMap(item)">
+                    <img :src="item.img" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                    <!-- Status & Kode Badge on Image -->
+                    <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                        <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-mono font-black rounded-sm bg-neutral-900 text-white border border-neutral-900"
+                            x-text="item.kode || ('#' + item.id)"></span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold rounded-sm border-2 shadow-[2px_2px_0_#171717]"
                             :class="tag(item.status)" x-text="item.status"></span>
+                    </div>
+                    <!-- Distance / Radius Badge on Image -->
+                    <div class="absolute bottom-2.5 right-2.5">
+                        <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-black rounded-sm border-2 border-neutral-900 shadow-[2px_2px_0_#171717]"
+                            :class="userLat === null ? 'bg-amber-100 text-amber-900' : (item._withinRadius ? 'bg-emerald-500 text-white' : 'bg-neutral-800 text-neutral-200')"
+                            x-text="userLat === null ? `Radius ${item._radius || getReportRadius(item)}m` : `${item._distanceText || 'Menunggu GPS'} / ${item._radius || getReportRadius(item)}m`"></span>
                     </div>
                 </div>
                 
                 <div class="p-5 space-y-3 flex-grow flex flex-col justify-between">
                     <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 bg-neutral-100 border border-neutral-300 rounded text-neutral-700 truncate"
+                                x-text="item.kategori || 'Fasilitas Kampus'"></span>
+                            <button type="button" @click="focusReportOnMap(item)" class="text-[11px] font-bold text-sky-700 hover:underline shrink-0">
+                                Lihat di Peta
+                            </button>
+                        </div>
                         <h3 class="text-lg font-black text-neutral-900 leading-tight mb-2" x-text="item.title"></h3>
-                        <div class="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 mb-3">
+                        <div class="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 mb-2">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             <span x-text="item.waktu"></span>
                         </div>
-                        <p class="text-sm font-medium text-neutral-700" x-text="item.lokasi"></p>
+                        <p class="text-sm font-medium text-neutral-700 mb-3" x-text="item.lokasi"></p>
+
+                        <!-- Ringkasan Suara Setuju & Tidak Setuju -->
+                        <div class="flex items-center gap-2 pt-2 border-t border-neutral-200 text-xs font-bold">
+                            <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-300">
+                                👍 Setuju: <strong x-text="item.setujuCount ?? 0"></strong>
+                            </span>
+                            <span class="px-2 py-1 rounded bg-red-50 text-red-800 border border-red-300">
+                                👎 Tidak: <strong x-text="item.tidakCount ?? 0"></strong>
+                            </span>
+                        </div>
                     </div>
 
-                    <button @click="openModal(item)"
-                        class="mt-4 w-full inline-flex items-center justify-center h-11 px-4 rounded-md bg-black text-white text-sm font-bold border-2 border-neutral-700 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af] transition">
-                        <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                        Lihat & Voting
-                    </button>
+                    <div>
+                        <p x-show="userLat !== null && !item._withinRadius" x-cloak class="text-[11px] font-bold text-red-600 mb-1.5">
+                            Diluar jangkauan radius validasi (<span x-text="`${item._distanceText || ''} > ${item._radius || getReportRadius(item)}m`"></span>).
+                        </p>
+                        <button @click="openModal(item)"
+                            :class="(userLat !== null && !item._withinRadius) ? 'bg-neutral-200 text-neutral-700 border-neutral-400' : 'bg-black text-white border-neutral-700 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af]'"
+                            class="mt-2 w-full inline-flex items-center justify-center h-11 px-4 rounded-md text-sm font-bold border-2 transition-transform duration-150">
+                            <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            <span x-text="(userLat !== null && !item._withinRadius) ? 'Detail (Di Luar Radius)' : 'Lihat & Voting'"></span>
+                        </button>
+                    </div>
                 </div>
             </article>
         </template>
@@ -244,115 +915,136 @@
     </div>
 
     <!-- TOAST -->
-    <div x-show="flash" x-transition
+    <div x-show="flash" x-transition.opacity.duration.150ms
         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 bg-neutral-900 text-white font-bold text-sm rounded-md border-2 border-neutral-900 shadow-[4px_4px_0_#a3a3a3]">
         <span x-text="flash"></span>
     </div>
 
-    <!-- MODAL VOTING -->
-    <template x-teleport="body">
-        <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <!-- Backdrop -->
-            <div x-show="modalOpen" x-transition.opacity @click="modalOpen=false" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <!-- MODAL VOTING (Dioptimalkan tanpa backdrop-blur dan tanpa DOM teleport/inert traversal berat) -->
+    <div x-show="modalOpen" x-cloak
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-100"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4">
 
-            <!-- Dialog -->
-            <div x-show="modalOpen" x-trap.inert.noscroll="modalOpen" 
-                x-transition:enter="ease-out duration-200"
-                x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                x-transition:leave="ease-in duration-150"
-                x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative mx-auto w-full max-w-lg bg-white border-2 border-neutral-900 shadow-[8px_8px_0_#171717] rounded-md z-10 flex flex-col max-h-[90vh] overflow-y-auto">
+        <!-- Backdrop ringan tanpa backdrop-filter blur -->
+        <div @click="closeModal()" class="absolute inset-0 bg-neutral-950/65"></div>
 
-                <!-- Header -->
-                <div class="flex items-center justify-between px-6 py-5 border-b-2 border-neutral-900 bg-neutral-50 sticky top-0 z-20">
-                    <div>
-                        <h3 class="text-xl font-black text-neutral-900 uppercase tracking-wide">Cast Your Vote</h3>
-                        <p class="text-xs font-semibold text-neutral-500 mt-1 uppercase tracking-wide">Apakah kamu setuju laporan ini akurat?</p>
+        <!-- Dialog -->
+        <div x-show="modalOpen"
+            x-transition:enter="transition ease-out duration-150 transform"
+            x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-100 transform"
+            x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+            x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+            class="validasi-modal-panel relative mx-auto w-full max-w-lg bg-white border-2 border-neutral-900 shadow-[4px_4px_0_#171717] rounded-md z-10 flex flex-col max-h-[90vh] overflow-y-auto">
+
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b-2 border-neutral-900 bg-neutral-50 sticky top-0 z-20">
+                <div>
+                    <h3 class="text-xl font-black text-neutral-900 uppercase tracking-wide">Cast Your Vote</h3>
+                    <p class="text-xs font-semibold text-neutral-500 mt-0.5 uppercase tracking-wide">Apakah kamu setuju laporan ini akurat?</p>
+                </div>
+                <button type="button" @click="closeModal()"
+                    class="p-1.5 rounded-sm border-2 border-neutral-900 bg-white hover:bg-neutral-200 text-neutral-900 transition-colors shadow-[2px_2px_0_#171717]" aria-label="Tutup">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="px-6 py-5">
+                <div class="mb-5 bg-neutral-100 border-2 border-neutral-900 p-4 rounded-md shadow-[3px_3px_0_#a3a3a3]">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <p class="text-xs font-bold text-neutral-500 uppercase tracking-widest">Detail Laporan</p>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-black bg-neutral-900 text-white rounded" x-text="selected?.kode || ('#' + (selected?.id || ''))"></span>
                     </div>
-                    <button @click="modalOpen=false"
-                        class="p-1.5 rounded-sm border-2 border-neutral-900 bg-white hover:bg-neutral-200 text-neutral-900 transition shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717]" aria-label="Tutup">
+                    <h4 class="font-black text-neutral-900 text-lg leading-tight mb-2" x-text="selected?.title || ''"></h4>
+                    <div class="space-y-1 text-sm font-semibold text-neutral-700">
+                        <p class="flex items-start"><span class="w-24 inline-block text-neutral-500">Kategori:</span> <span x-text="selected?.kategori || '-'"></span></p>
+                        <p class="flex items-start"><span class="w-24 inline-block text-neutral-500">Lokasi:</span> <span x-text="selected?.lokasi || '-'"></span></p>
+                        <p class="flex items-start"><span class="w-24 inline-block text-neutral-500">Status:</span> <span x-text="selected?.status || '-'"></span></p>
+                        <p class="flex items-start"><span class="w-24 inline-block text-neutral-500">Radius Vote:</span> <span x-text="`${selectedRadius} meter`"></span></p>
+                        <p class="flex items-start"><span class="w-24 inline-block text-neutral-500">Jarak Anda:</span> <span x-text="selectedDistanceText"></span></p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-neutral-300 flex items-center gap-2 text-xs font-black">
+                        <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 border border-emerald-400">👍 Setuju: <span x-text="selected?.setujuCount ?? 0"></span></span>
+                        <span class="px-2.5 py-1 rounded bg-red-100 text-red-900 border border-red-400">👎 Tidak Setuju: <span x-text="selected?.tidakCount ?? 0"></span></span>
+                    </div>
+                </div>
+
+                <!-- Peringatan Jika Di Luar Radius Validasi -->
+                <div x-show="selected && userLat !== null && !selectedWithinRadius" x-cloak
+                    class="mb-5 p-3.5 rounded-md border-2 border-red-700 bg-red-50 text-red-900 text-xs font-bold shadow-[2px_2px_0_#991b1b]">
+                    Posisi Anda saat ini berada di luar radius validasi laporan ini (<span x-text="`${selectedDistanceText} dari batas maksimal ${selectedRadius}m`"></span>). Dekati lokasi laporan untuk memberikan voting.
+                </div>
+
+                <!-- Foto Kerusakan -->
+                <div x-show="Boolean(selected?.img)" x-cloak
+                    class="mb-5 w-full h-52 overflow-hidden rounded-md border-2 border-neutral-900 shadow-[3px_3px_0_#a3a3a3] bg-neutral-200">
+                    <img :src="selected?.img || ''" class="w-full h-full object-cover" loading="lazy" decoding="async" alt="Foto Kerusakan">
+                </div>
+
+                <!-- Your Vote -->
+                <label class="text-sm font-black text-neutral-900 uppercase tracking-wide mb-3 block border-l-4 border-black pl-2">Pilihan Kamu</label>
+                <div class="flex gap-3 mb-5">
+                    <!-- Setuju -->
+                    <button type="button" @click="selectVote('setuju')"
+                        :class="vote === 'setuju' ? 'bg-black text-white border-black shadow-[3px_3px_0_#171717] -translate-y-0.5 -translate-x-0.5' : 'bg-white text-neutral-900 border-neutral-400 hover:border-black'"
+                        class="flex-1 h-12 text-sm font-bold uppercase tracking-wide inline-flex items-center justify-center gap-2 rounded-md border-2 transition-transform duration-100">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Setuju
+                    </button>
+
+                    <!-- Tidak Setuju -->
+                    <button type="button" @click="selectVote('tidak')"
+                        :class="vote === 'tidak' ? 'bg-red-600 text-white border-red-900 shadow-[3px_3px_0_#7f1d1d] -translate-y-0.5 -translate-x-0.5' : 'bg-white text-neutral-900 border-neutral-400 hover:border-red-900 hover:text-red-700'"
+                        class="flex-1 h-12 text-sm font-bold uppercase tracking-wide inline-flex items-center justify-center gap-2 rounded-md border-2 transition-transform duration-100">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
+                        Tidak
                     </button>
                 </div>
 
-                <!-- Body -->
-                <div class="px-6 py-6">
-                    <div class="mb-5 bg-neutral-100 border-2 border-neutral-900 p-4 rounded-md shadow-[4px_4px_0_#a3a3a3]">
-                        <p class="text-xs font-bold text-neutral-500 uppercase tracking-widest mb-1">Detail Laporan</p>
-                        <h4 class="font-black text-neutral-900 text-lg leading-tight mb-2" x-text="selected?.title"></h4>
-                        <div class="space-y-1 text-sm font-semibold text-neutral-700">
-                            <p class="flex items-start"><span class="w-20 inline-block text-neutral-500">Lokasi:</span> <span x-text="selected?.lokasi || '-'"></span></p>
-                            <p class="flex items-start"><span class="w-20 inline-block text-neutral-500">Waktu:</span> <span x-text="selected?.waktu || '-'"></span></p>
-                        </div>
-                    </div>
+                <!-- Comment -->
+                <label class="text-sm font-black text-neutral-900 uppercase tracking-wide mb-2 block border-l-4 border-black pl-2">Alasan & Komentar <span class="text-red-600 ml-1 text-xs">*wajib</span></label>
+                <textarea x-model="comment" rows="3" placeholder="Mengapa Anda setuju/tidak setuju? Jelaskan secara detail..."
+                    class="mt-1 w-full rounded-md border-2 px-4 py-3 text-sm font-medium transition-colors focus:outline-none focus:border-neutral-900 focus:ring-0 placeholder-neutral-400"
+                    :class="comment.trim().length > 0 && comment.trim().length < 5 ? 'border-red-500' : 'border-neutral-400'"></textarea>
+                <p class="mt-1.5 text-[11px] font-bold tracking-wide uppercase" :class="comment.trim().length > 0 && comment.trim().length < 5 ? 'text-red-600' : 'text-neutral-500'">
+                    Minimal 5 karakter.
+                </p>
 
-                    <!-- Foto Kerusakan -->
-                    <template x-if="selected?.img">
-                        <div class="mb-6 w-full h-56 overflow-hidden rounded-md border-2 border-neutral-900 shadow-[4px_4px_0_#a3a3a3] bg-neutral-200">
-                            <img :src="selected.img" class="w-full h-full object-cover" alt="Foto Kerusakan">
-                        </div>
-                    </template>
-
-                    <!-- Your Vote -->
-                    <label class="text-sm font-black text-neutral-900 uppercase tracking-wide mb-3 block border-l-4 border-black pl-2">Pilihan Kamu</label>
-                    <div class="flex gap-3 mb-6">
-                        <!-- Setuju -->
-                        <button type="button" @click="vote='setuju'"
-                            :class="vote === 'setuju' ? 'bg-black text-white border-black shadow-[4px_4px_0_#171717] translate-y-[-2px] translate-x-[-2px]' : 'bg-white text-neutral-900 border-neutral-400 hover:border-black'"
-                            class="flex-1 h-12 text-sm font-bold uppercase tracking-wide inline-flex items-center justify-center gap-2 rounded-md border-2 transition-all">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                <!-- Actions -->
+                <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t-2 border-neutral-200">
+                    <button @click="closeModal()" type="button"
+                        class="inline-flex justify-center items-center px-6 h-11 text-sm font-bold uppercase tracking-wide rounded-md border-2 border-neutral-400 bg-white hover:bg-neutral-100 transition-colors">
+                        Batal
+                    </button>
+                    <button type="button" @click="submit()" :disabled="!valid() || submitting"
+                        :class="(!valid() || submitting) ? 'bg-neutral-300 text-neutral-500 border-neutral-400 cursor-not-allowed' : 'bg-blue-600 text-white border-neutral-900 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#1e3a8a]'"
+                        class="inline-flex justify-center items-center px-8 h-11 text-sm font-black uppercase tracking-wide rounded-md border-2 transition-transform duration-100 w-full sm:w-auto">
+                        <span x-show="!submitting" x-text="(selected && userLat !== null && !selectedWithinRadius) ? 'Di Luar Radius' : 'Submit Vote'"></span>
+                        <span x-show="submitting" class="flex items-center gap-2">
+                            <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
-                            Setuju
-                        </button>
-
-                        <!-- Tidak Setuju -->
-                        <button type="button" @click="vote='tidak'"
-                            :class="vote === 'tidak' ? 'bg-red-600 text-white border-red-900 shadow-[4px_4px_0_#7f1d1d] translate-y-[-2px] translate-x-[-2px]' : 'bg-white text-neutral-900 border-neutral-400 hover:border-red-900 hover:text-red-700'"
-                            class="flex-1 h-12 text-sm font-bold uppercase tracking-wide inline-flex items-center justify-center gap-2 rounded-md border-2 transition-all">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                            Tidak
-                        </button>
-                    </div>
-
-                    <!-- Comment -->
-                    <label class="text-sm font-black text-neutral-900 uppercase tracking-wide mb-2 block border-l-4 border-black pl-2">Alasan & Komentar <span class="text-red-600 ml-1 text-xs">*wajib</span></label>
-                    <textarea x-model="comment" rows="3" placeholder="Mengapa Anda setuju/tidak setuju? Jelaskan secara detail..."
-                        class="mt-1 w-full rounded-md border-2 px-4 py-3 text-sm font-medium transition-colors focus:outline-none focus:border-neutral-900 focus:ring-0 placeholder-neutral-400"
-                        :class="comment.trim().length > 0 && comment.trim().length < 5 ? 'border-red-500' : 'border-neutral-400'"></textarea>
-                    <p class="mt-1.5 text-[11px] font-bold tracking-wide uppercase" :class="comment.trim().length > 0 && comment.trim().length < 5 ? 'text-red-600' : 'text-neutral-500'">
-                        Minimal 5 karakter.
-                    </p>
-
-                    <!-- Actions -->
-                    <div class="mt-8 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t-2 border-neutral-200">
-                        <button @click="modalOpen=false" type="button"
-                            class="inline-flex justify-center items-center px-6 h-11 text-sm font-bold uppercase tracking-wide rounded-md border-2 border-neutral-400 bg-white hover:bg-neutral-100 transition-colors">
-                            Batal
-                        </button>
-                        <button type="button" @click="submit()" :disabled="!valid() || submitting"
-                            :class="(!valid() || submitting) ? 'bg-neutral-300 text-neutral-500 border-neutral-400 cursor-not-allowed' : 'bg-blue-600 text-white border-neutral-900 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[4px_4px_0_#1e3a8a]'"
-                            class="inline-flex justify-center items-center px-8 h-11 text-sm font-black uppercase tracking-wide rounded-md border-2 transition-all w-full sm:w-auto">
-                            <span x-show="!submitting">Submit Vote</span>
-                            <span x-show="submitting" class="flex items-center gap-2">
-                                <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                Mengirim...
-                            </span>
-                        </button>
-                    </div>
+                            Mengirim...
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
-    </template>
+    </div>
 </div>
 
 @endsection

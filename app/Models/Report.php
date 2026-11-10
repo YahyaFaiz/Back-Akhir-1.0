@@ -25,6 +25,7 @@ class Report extends Model
             'lat' => 'decimal:8',
             'lng' => 'decimal:8',
             'voting' => 'integer',
+            'voting_radius' => 'integer',
         ];
     }
 

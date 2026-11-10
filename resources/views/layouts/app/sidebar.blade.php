@@ -18,10 +18,10 @@
 
                     <!-- Kelompok Fitur Tambahan (Expandable) -->
                     <flux:sidebar.group expandable heading="Kelola laporan & Spasial" class="grid">
-                        <!-- <flux:sidebar.item icon="map" :href="route('pemetaanwilayah')"
+                        <flux:sidebar.item icon="map" :href="route('pemetaanwilayah')"
                             :current="request()->routeIs('pemetaanwilayah')" wire:navigate>
                             {{ __('Pemetaan Wilayah') }}
-                        </flux:sidebar.item> -->
+                        </flux:sidebar.item>
 
                         <flux:sidebar.item icon="inbox" :href="route('laporanmasuk')"
                             :current="request()->routeIs('laporanmasuk')" wire:navigate>

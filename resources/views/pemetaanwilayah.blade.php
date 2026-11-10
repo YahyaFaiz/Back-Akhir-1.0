@@ -333,14 +333,26 @@
                             zoomControl: true,
                             doubleClickZoom: false,
                             attributionControl: false,
-                            minZoom: 15,
-                            maxZoom: 24, // Buka batas zoom sedalam mungkin
+                            minZoom: 12,
+                            maxZoom: 24,
                             maxBounds: [
-                                [-0.075, 109.320], // barat daya
-                                [-0.040, 109.360]  // timur laut
+                                [-0.100, 109.280], // Barat daya
+                                [-0.005, 109.420]  // Timur laut
                             ],
                             maxBoundsViscosity: 0.8
-                        }).setView([-0.0562, 109.3445], 16);
+                        }).setView([-0.0263, 109.3425], 12);
+                        // this.map = L.map('leaflet-map', {
+                        //     zoomControl: true,
+                        //     doubleClickZoom: false,
+                        //     attributionControl: false,
+                        //     minZoom: 15,
+                        //     maxZoom: 24, // Buka batas zoom sedalam mungkin
+                        //     maxBounds: [
+                        //         [-0.075, 109.320], // barat daya
+                        //         [-0.040, 109.360]  // timur laut
+                        //     ],
+                        //     maxBoundsViscosity: 0.8
+                        // }).setView([-0.0562, 109.3445], 16);
 
                         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                             maxZoom: 24, // Sama dengan maxZoom pada map

@@ -90,14 +90,103 @@
             </div>
         @endif
 
-        <!-- CARD -->
-        <form x-ref="form" method="POST" action="{{ route('lapor.store') }}" enctype="multipart/form-data"
+        <!-- GATE PEMERIKSAAN LOKASI SEBELUM MASUK HALAMAN BUAT LAPORAN -->
+        <div x-show="!entryGate.allowed" x-transition
+            class="mb-8 rounded-md border-2 bg-white p-6 sm:p-8 shadow-[6px_6px_0_#171717]"
+            :class="entryGate.checking ? 'border-neutral-900' : 'border-red-600 bg-red-50/40'">
+
+            <!-- State: Sedang Memeriksa GPS -->
+            <template x-if="entryGate.checking">
+                <div class="flex flex-col items-center text-center py-6 space-y-4">
+                    <div class="relative flex h-16 w-16 items-center justify-center rounded-md border-2 border-neutral-900 bg-amber-50 shadow-[4px_4px_0_#171717]">
+                        <span class="animate-ping absolute inline-flex h-10 w-10 rounded-full bg-amber-400 opacity-40"></span>
+                        <svg class="relative w-8 h-8 text-neutral-900 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.242-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5 max-w-lg">
+                        <span class="inline-block rounded-sm border-2 border-neutral-900 bg-amber-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-neutral-900">
+                            Verifikasi Zona Kampus UNTAN
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900" x-text="entryGate.title"></h2>
+                        <p class="text-sm font-medium text-neutral-600 leading-relaxed" x-text="entryGate.message"></p>
+                    </div>
+                </div>
+            </template>
+
+            <!-- State: Akses Ditolak (Di Luar Zona / GPS Ditolak / Akurasi Rendah / Polygon Kosong) -->
+            <template x-if="!entryGate.checking">
+                <div class="space-y-5">
+                    <div class="flex flex-col sm:flex-row items-start gap-4">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border-2 border-neutral-900 bg-red-600 text-white shadow-[3px_3px_0_#171717]">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <div class="space-y-2 flex-1">
+                            <span class="inline-block rounded-sm border-2 border-neutral-900 bg-red-600 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white">
+                                Akses Buat Laporan Dibatasi
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900" x-text="entryGate.title"></h2>
+                            <p class="text-sm font-semibold text-neutral-800 leading-relaxed" x-text="entryGate.message"></p>
+
+                            <template x-if="gps.lat && gps.lng">
+                                <div class="mt-3 rounded-sm border-2 border-neutral-400 bg-white p-3 text-xs font-mono text-neutral-700 space-y-1">
+                                    <div><span class="font-bold text-neutral-900">Koordinat Terdeteksi:</span> <span x-text="gps.lat + ', ' + gps.lng"></span></div>
+                                    <template x-if="gps.accuracy !== null">
+                                        <div><span class="font-bold text-neutral-900">Akurasi GPS:</span> ±<span x-text="Math.round(gps.accuracy)"></span> meter (Maksimal ±<span x-text="maxGpsAccuracy"></span> meter)</div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 border-t-2 border-neutral-300">
+                        <button type="button" @click="verifyEntryLocation()"
+                            class="inline-flex items-center justify-center gap-2 rounded-sm border-2 border-neutral-900 bg-neutral-900 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Periksa Ulang Lokasi
+                        </button>
+                        <a href="{{ route('home') }}"
+                            class="inline-flex items-center justify-center rounded-sm border-2 border-neutral-400 bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-neutral-900 shadow-[3px_3px_0_#9ca3af] hover:border-neutral-900 hover:bg-neutral-50 transition-all">
+                            Kembali ke Beranda
+                        </a>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- CARD FORM BUAT LAPORAN (HANYA AKTIF JIKA PENGGUNA DI DALAM ZONA UNTAN) -->
+        <form x-ref="form" x-show="entryGate.allowed" method="POST" action="{{ route('lapor.store') }}" enctype="multipart/form-data"
             @submit.prevent="if (validate()) $refs.form.submit()"
             class="bg-white rounded-xl border border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-6 md:p-8 space-y-8">
             @csrf
 
-            <!-- INFO STRIP -->
+            <!-- INFO STRIP & STATUS ZONA UNTAN -->
             @include('lapor.partials.buatLaporan.info')
+
+            <div class="rounded-md border-2 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                :class="captureCheck.blocked ? 'border-red-600 bg-red-50 text-red-900 shadow-[3px_3px_0_#171717]' : 'border-neutral-900 bg-emerald-50 text-emerald-950 shadow-[3px_3px_0_#171717]'">
+                <div class="flex items-start sm:items-center gap-2.5">
+                    <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 text-[11px] font-black text-white"
+                        :class="captureCheck.blocked ? 'bg-red-600' : 'bg-emerald-600'"
+                        x-text="captureCheck.blocked ? '!' : '✓'"></span>
+                    <div class="text-xs">
+                        <span class="font-black uppercase tracking-wider block"
+                            x-text="captureCheck.blocked ? captureCheck.title : (captureCheck.verified ? 'Lokasi Foto Terverifikasi di Dalam Zona UNTAN' : 'Lokasi Awal Terverifikasi di Dalam Zona UNTAN')"></span>
+                        <span class="font-medium text-neutral-700"
+                            x-text="captureCheck.blocked ? captureCheck.message : 'Pastikan Anda tetap berada di dalam area kampus UNTAN saat mengambil foto dan mengirim laporan.'"></span>
+                    </div>
+                </div>
+                <template x-if="gps.accuracy !== null">
+                    <span class="shrink-0 rounded-sm border border-neutral-900 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-neutral-900">
+                        Akurasi ±<span x-text="Math.round(gps.accuracy)"></span>m
+                    </span>
+                </template>
+            </div>
 
             <!-- JUDUL -->
             <div class="space-y-2">
@@ -167,7 +256,7 @@
                             </template>
                         </div>
                         
-                        <button type="button" @click="openMapModal()" :disabled="!gps.lat || !gps.lng"
+                        <button type="button" @click="openMapModal()" :disabled="!gps.lat || !gps.lng || captureCheck.blocked"
                             class="mt-4 w-full inline-flex justify-center items-center gap-2 rounded-md border border-neutral-400 bg-neutral-50 px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l9-4 9 4-9 4-9-4z" />
@@ -178,6 +267,26 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- PERINGATAN PEMERIKSAAN LOKASI KEDUA (SETELAH AMBIL FOTO) -->
+                <template x-if="captureCheck.checking">
+                    <div class="rounded-md border-2 border-neutral-900 bg-amber-50 p-3.5 text-amber-950 shadow-[3px_3px_0_#171717] flex items-center gap-3">
+                        <span class="h-3 w-3 rounded-full bg-amber-500 animate-ping shrink-0"></span>
+                        <p class="text-xs font-bold">Memperbarui dan memeriksa posisi GPS terkini setelah pengambilan foto...</p>
+                    </div>
+                </template>
+
+                <template x-if="captureCheck.blocked">
+                    <div class="rounded-md border-2 border-red-600 bg-red-50 p-4 text-red-900 shadow-[4px_4px_0_#171717] space-y-2">
+                        <div class="flex items-start gap-3">
+                            <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-red-600 text-white font-black text-xs">!</span>
+                            <div class="space-y-1">
+                                <p class="text-xs font-black uppercase tracking-wider text-red-900" x-text="captureCheck.title"></p>
+                                <p class="text-sm font-semibold text-red-800 leading-relaxed" x-text="captureCheck.message"></p>
+                            </div>
+                        </div>
+                    </div>
+                </template>
             </div>
 
             <!-- KATEGORI & SUBKATEGORI KERUSAKAN -->
@@ -194,6 +303,9 @@
             <input type="hidden" name="photo_data" :value="photoData">
             <input type="hidden" name="lat" :value="gps.lat">
             <input type="hidden" name="lng" :value="gps.lng">
+            <input type="hidden" name="initial_lat" :value="gps.initialLat">
+            <input type="hidden" name="initial_lng" :value="gps.initialLng">
+            <input type="hidden" name="accuracy" :value="gps.accuracy">
             <input type="hidden" name="faculty" :value="faculty">
             <input type="hidden" name="building" :value="building">
             <input type="hidden" name="category_group" :value="categoryGroup">
@@ -206,12 +318,52 @@
 
             <!-- ACTIONS -->
             <div class="pt-4">
-                <button type="submit"
-                    class="w-full px-6 py-3 text-sm font-extrabold rounded-lg text-white bg-black border border-neutral-800 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] transition-all">
-                    Kirim Laporan
+                <button type="submit" :disabled="isSubmissionBlocked"
+                    class="w-full px-6 py-3 text-sm font-extrabold rounded-lg text-white bg-black border border-neutral-800 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 transition-all">
+                    <span x-text="captureCheck.blocked ? 'Pengiriman Diblokir — Lokasi Tidak Valid' : (captureCheck.checking ? 'Memverifikasi Lokasi GPS...' : 'Kirim Laporan')"></span>
                 </button>
             </div>
         </form>
+
+        <!-- MODAL PERINGATAN LOKASI SETELAH AMBIL FOTO (DESKTOP & MOBILE) -->
+        <div x-show="captureCheck.showModal" x-transition.opacity x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+            <div @click.outside="captureCheck.showModal = false"
+                class="w-full max-w-md rounded-md border-2 border-neutral-900 bg-white p-6 shadow-[8px_8px_0_#171717] space-y-4">
+                <div class="flex items-start gap-3.5">
+                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-red-600 text-white font-black text-lg shadow-[2px_2px_0_#171717]">
+                        !
+                    </span>
+                    <div class="space-y-1.5">
+                        <span class="inline-block rounded-sm border border-neutral-900 bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-red-900">
+                            Pengiriman Laporan Diblokir
+                        </span>
+                        <h3 class="text-lg font-black uppercase tracking-tight text-neutral-900" x-text="captureCheck.title"></h3>
+                        <p class="text-sm font-medium text-neutral-700 leading-relaxed" x-text="captureCheck.message"></p>
+                    </div>
+                </div>
+
+                <template x-if="gps.lat && gps.lng">
+                    <div class="rounded-sm border-2 border-neutral-300 bg-neutral-50 p-3 font-mono text-xs text-neutral-700 space-y-1">
+                        <div><span class="font-bold text-neutral-900">Koordinat Saat Ini:</span> <span x-text="gps.lat + ', ' + gps.lng"></span></div>
+                        <template x-if="gps.accuracy !== null">
+                            <div><span class="font-bold text-neutral-900">Akurasi GPS:</span> ±<span x-text="Math.round(gps.accuracy)"></span> meter</div>
+                        </template>
+                    </div>
+                </template>
+
+                <div class="flex flex-col sm:flex-row justify-end gap-2.5 pt-2 border-t-2 border-neutral-200">
+                    <button type="button" @click="captureCheck.showModal = false; openCamera(true)"
+                        class="inline-flex items-center justify-center rounded-sm border-2 border-neutral-900 bg-neutral-900 px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-800 transition-all">
+                        Ambil Ulang Foto di Zona UNTAN
+                    </button>
+                    <button type="button" @click="captureCheck.showModal = false"
+                        class="inline-flex items-center justify-center rounded-sm border-2 border-neutral-400 bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-neutral-900 shadow-[2px_2px_0_#9ca3af] hover:border-neutral-900 transition-all">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
 
         <!-- CAMERA MODAL -->
         <div x-show="camera.open" x-transition.opacity class="fixed inset-0 z-50 bg-black">
@@ -234,14 +386,27 @@
             </div>
 
             <!-- BOTTOM CONTROLS: juga di atas layer video -->
-            <div class="absolute bottom-10 inset-x-0 flex items-center justify-center gap-8 z-20">
-                <button x-show="!camera.captured" @click="capturePhoto()"
+            <div class="absolute bottom-10 inset-x-0 flex flex-col items-center justify-center gap-4 z-20 px-4">
+                <template x-if="camera.captured && captureCheck.checking">
+                    <div class="rounded-sm border border-white/40 bg-black/80 px-3.5 py-1.5 text-xs font-bold text-amber-300">
+                        Memeriksa posisi GPS terkini terhadap zona kampus UNTAN...
+                    </div>
+                </template>
+                <template x-if="camera.captured && !captureCheck.checking && captureCheck.verified">
+                    <div class="rounded-sm border border-emerald-400 bg-emerald-950/90 px-3.5 py-1.5 text-xs font-bold text-emerald-200">
+                        ✓ Lokasi terverifikasi di dalam zona kampus UNTAN
+                    </div>
+                </template>
+
+                <button type="button" x-show="!camera.captured" @click="capturePhoto()"
                     class="w-20 h-20 rounded-full bg-white shadow-[0_0_0_8px_rgba(255,255,255,0.25)] active:scale-95 transition"></button>
                 <div x-show="camera.captured" class="flex items-center gap-4">
-                    <button @click="retake()"
+                    <button type="button" @click="retake()"
                         class="px-4 py-2 rounded-md border border-white/30 text-white/90 bg-white/10">Ulangi</button>
-                    <button @click="usePhoto()"
-                        class="px-4 py-2 rounded-md bg-white text-black font-semibold border border-neutral-600">Gunakan</button>
+                    <button type="button" @click="usePhoto()" :disabled="captureCheck.checking || captureCheck.blocked"
+                        class="px-4 py-2 rounded-md bg-white text-black font-semibold border border-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span x-text="captureCheck.checking ? 'Memverifikasi...' : 'Gunakan'"></span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -323,19 +488,51 @@
     <!-- JS: kamera, geolokasi, peta -->
     <script>
         const RESOLVE_ENDPOINT = '/api/geo/resolve';
+        const INITIAL_UNTAN_POLYGONS = @json($untanPolygons ?? []);
+        const INITIAL_GATE_STATE = @json($gateState ?? null);
+        const MAX_GPS_ACCURACY_METERS = {{ \App\Http\Controllers\PublicReportController::MAX_GPS_ACCURACY_METERS }};
 
         function pinesForm() {
             return {
                 impact: 'tidak',
                 photoData: '',
+                untanPolygons: Array.isArray(INITIAL_UNTAN_POLYGONS) ? INITIAL_UNTAN_POLYGONS : [],
+                maxGpsAccuracy: MAX_GPS_ACCURACY_METERS,
                 gps: {
-                    lat: '',
-                    lng: '',
-                    originLat: null,
-                    originLng: null
+                    lat: INITIAL_GATE_STATE?.lat || '',
+                    lng: INITIAL_GATE_STATE?.lng || '',
+                    initialLat: INITIAL_GATE_STATE?.lat || '',
+                    initialLng: INITIAL_GATE_STATE?.lng || '',
+                    accuracy: INITIAL_GATE_STATE?.accuracy ?? null,
+                    originLat: INITIAL_GATE_STATE?.lat ? Number(INITIAL_GATE_STATE.lat) : null,
+                    originLng: INITIAL_GATE_STATE?.lng ? Number(INITIAL_GATE_STATE.lng) : null
                 },
-                faculty: '',
-                building: '',
+                faculty: INITIAL_GATE_STATE?.faculty || '',
+                building: INITIAL_GATE_STATE?.building || '',
+
+                // Gate Pemeriksaan Lokasi 1: Sebelum Masuk Halaman Buat Laporan
+                entryGate: {
+                    checking: INITIAL_GATE_STATE ? !INITIAL_GATE_STATE.checked : true,
+                    allowed: INITIAL_GATE_STATE ? !!INITIAL_GATE_STATE.allowed : false,
+                    status: INITIAL_GATE_STATE?.status || 'checking',
+                    title: INITIAL_GATE_STATE?.title || 'Memeriksa Lokasi GPS Perangkat',
+                    message: INITIAL_GATE_STATE?.message || 'Sistem sedang memeriksa posisi GPS perangkat Anda untuk memastikan Anda berada di dalam zona kampus Universitas Tanjungpura (UNTAN)...'
+                },
+
+                // Pemeriksaan Lokasi 2: Setelah Pengambilan Foto (Capture)
+                captureCheck: {
+                    checking: false,
+                    verified: false,
+                    blocked: false,
+                    showModal: false,
+                    status: 'idle',
+                    title: '',
+                    message: ''
+                },
+
+                get isSubmissionBlocked() {
+                    return !this.entryGate.allowed || this.captureCheck.checking || this.captureCheck.blocked || (this.photoData && !this.captureCheck.verified);
+                },
 
                 // DB-driven (5 Tab Group + Kategori & Subkategori)
                 categoryOpen: false,
@@ -403,9 +600,18 @@
                     warningTimer: null
                 },
 
-
                 async init() {
-                    // load kategori dari backend
+                    this.loadCategories();
+
+                    if (INITIAL_GATE_STATE && INITIAL_GATE_STATE.checked) {
+                        this.entryGate.checking = false;
+                        return;
+                    }
+
+                    await this.verifyEntryLocation();
+                },
+
+                async loadCategories() {
                     try {
                         const res = await fetch('/api/categories', {
                             headers: {
@@ -460,7 +666,6 @@
                         this.categories = byGroup;
                         this.subs = subsMap;
 
-                        // Pilih tab group pertama yang memiliki kategori aktif
                         if (!(this.categories[this.categoryGroup] || []).length) {
                             const firstAvailable = this.groupTabs.find(g => (this.categories[g.key] || []).length > 0);
                             if (firstAvailable) {
@@ -469,8 +674,211 @@
                         }
                     } catch (e) {
                         console.error(e);
-                        alert('Kategori gagal dimuat dari server.');
                     }
+                },
+
+                // Point-in-Polygon (Ray-Casting + Vertex & Boundary Edge Inclusion)
+                isPointInPolygon(point, polygon) {
+                    if (!Array.isArray(polygon) || polygon.length < 3) return false;
+                    const x = Number(point[0]);
+                    const y = Number(point[1]);
+                    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+
+                    let inside = false;
+                    const epsilon = 1e-9;
+                    const n = polygon.length;
+
+                    for (let i = 0, j = n - 1; i < n; j = i++) {
+                        const xi = Number(polygon[i][0]);
+                        const yi = Number(polygon[i][1]);
+                        const xj = Number(polygon[j][0]);
+                        const yj = Number(polygon[j][1]);
+
+                        // 1. Check vertex coincidence
+                        if (Math.abs(x - xi) <= epsilon && Math.abs(y - yi) <= epsilon) {
+                            return true;
+                        }
+
+                        // 2. Check boundary segment inclusion
+                        const minX = Math.min(xi, xj) - epsilon;
+                        const maxX = Math.max(xi, xj) + epsilon;
+                        const minY = Math.min(yi, yj) - epsilon;
+                        const maxY = Math.max(yi, yj) + epsilon;
+
+                        if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+                            const dx = xj - xi;
+                            const dy = yj - yi;
+                            const segLenSq = dx * dx + dy * dy;
+                            if (segLenSq <= epsilon * epsilon) {
+                                return true;
+                            }
+                            const cross = Math.abs((x - xi) * dy - (y - yi) * dx);
+                            const perpDist = cross / Math.sqrt(segLenSq);
+                            if (perpDist <= epsilon) {
+                                return true;
+                            }
+                        }
+
+                        // 3. Ray-Casting intersection
+                        if ((yi > y) !== (yj > y)) {
+                            if (Math.abs(yj - yi) <= epsilon) continue;
+                            const intersect = x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+                            if (intersect) inside = !inside;
+                        }
+                    }
+
+                    return inside;
+                },
+
+                isPointInUntanZone(lat, lng) {
+                    if (!Array.isArray(this.untanPolygons) || this.untanPolygons.length === 0) {
+                        return false;
+                    }
+                    const pt = [Number(lat), Number(lng)];
+                    return this.untanPolygons.some(poly => this.isPointInPolygon(pt, poly));
+                },
+
+                // Pemeriksaan Lokasi 1: Sebelum Masuk Halaman Buat Laporan
+                async verifyEntryLocation() {
+                    this.entryGate.checking = true;
+                    this.entryGate.allowed = false;
+                    this.entryGate.status = 'checking';
+                    this.entryGate.title = 'Memeriksa Lokasi GPS Perangkat';
+                    this.entryGate.message = 'Sistem sedang memeriksa posisi GPS perangkat Anda untuk memastikan Anda berada di dalam zona kampus Universitas Tanjungpura (UNTAN)...';
+
+                    if (!Array.isArray(this.untanPolygons) || this.untanPolygons.length === 0) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'no_polygon';
+                        this.entryGate.title = 'Data Zona UNTAN Belum Tersedia';
+                        this.entryGate.message = 'Data polygon batas wilayah kampus Universitas Tanjungpura (UNTAN) belum tersedia atau tidak valid di database. Proses pelaporan tidak dapat dilanjutkan.';
+                        return false;
+                    }
+
+                    try {
+                        await this.getGPS();
+                    } catch (err) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = err.status || 'gps_error';
+                        this.entryGate.title = err.title || 'Gagal Memperoleh Lokasi GPS';
+                        this.entryGate.message = err.message || 'Lokasi GPS perangkat tidak dapat diperoleh. Pastikan izin lokasi dan fitur GPS perangkat Anda aktif.';
+                        return false;
+                    }
+
+                    if (!Number.isFinite(this.gps.accuracy) || this.gps.accuracy <= 0 || this.gps.accuracy > this.maxGpsAccuracy) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'low_accuracy';
+                        this.entryGate.title = 'Akurasi GPS Terlalu Rendah';
+                        this.entryGate.message = `Akurasi GPS perangkat Anda saat ini terlalu rendah (±${Math.round(this.gps.accuracy || 0)} meter). Silakan coba mendapatkan lokasi yang lebih akurat di area terbuka (maksimal ±${this.maxGpsAccuracy} meter) sebelum membuat laporan.`;
+                        return false;
+                    }
+
+                    const resolved = await this.resolveLocation();
+                    const hasPolygon = Array.isArray(this.untanPolygons) && this.untanPolygons.length > 0 && (resolved ? resolved.has_untan_polygon !== false : true);
+
+                    if (!hasPolygon) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'no_polygon';
+                        this.entryGate.title = 'Data Zona UNTAN Belum Tersedia';
+                        this.entryGate.message = 'Data polygon batas wilayah kampus Universitas Tanjungpura (UNTAN) belum tersedia atau tidak valid di database. Proses pelaporan tidak dapat dilanjutkan.';
+                        return false;
+                    }
+
+                    const insideLocal = this.isPointInUntanZone(this.gps.lat, this.gps.lng);
+                    const insideServer = resolved ? !!resolved.in_campus : insideLocal;
+
+                    if (!insideLocal || !insideServer) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'outside_zone';
+                        this.entryGate.title = 'Lokasi di Luar Zona UNTAN';
+                        this.entryGate.message = 'Posisi Anda terdeteksi berada di luar zona kampus Universitas Tanjungpura (UNTAN). Anda tidak dapat mengakses halaman Buat Laporan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.';
+                        return false;
+                    }
+
+                    this.gps.initialLat = this.gps.lat;
+                    this.gps.initialLng = this.gps.lng;
+                    this.entryGate.checking = false;
+                    this.entryGate.allowed = true;
+                    this.entryGate.status = 'inside_zone';
+                    this.entryGate.title = 'Lokasi di Dalam Zona UNTAN';
+                    this.entryGate.message = 'Posisi Anda berada di dalam zona kampus Universitas Tanjungpura (UNTAN).';
+                    return true;
+                },
+
+                // Pemeriksaan Lokasi 2: Setelah Pengambilan Foto (Capture)
+                async verifyPostCaptureLocation() {
+                    this.captureCheck.checking = true;
+                    this.captureCheck.verified = false;
+                    this.captureCheck.blocked = false;
+                    this.captureCheck.showModal = false;
+
+                    try {
+                        await this.getGPS();
+                    } catch (err) {
+                        this.captureCheck.checking = false;
+                        this.captureCheck.verified = false;
+                        this.captureCheck.blocked = true;
+                        this.captureCheck.status = err.status || 'gps_error';
+                        this.captureCheck.title = err.title || 'Lokasi GPS Gagal Diperoleh';
+                        this.captureCheck.message = err.message || 'Lokasi GPS tidak dapat diperbarui setelah pengambilan foto. Pengiriman laporan tidak dapat dilanjutkan.';
+                        this.closeCamera();
+                        this.captureCheck.showModal = true;
+                        return false;
+                    }
+
+                    if (!Number.isFinite(this.gps.accuracy) || this.gps.accuracy <= 0 || this.gps.accuracy > this.maxGpsAccuracy) {
+                        this.captureCheck.checking = false;
+                        this.captureCheck.verified = false;
+                        this.captureCheck.blocked = true;
+                        this.captureCheck.status = 'low_accuracy';
+                        this.captureCheck.title = 'Akurasi GPS Terlalu Rendah';
+                        this.captureCheck.message = `Akurasi GPS saat pengambilan foto terlalu rendah (±${Math.round(this.gps.accuracy || 0)} meter). Silakan coba mendapatkan lokasi yang lebih akurat (maksimal ±${this.maxGpsAccuracy} meter) lalu ambil ulang foto.`;
+                        this.closeCamera();
+                        this.captureCheck.showModal = true;
+                        return false;
+                    }
+
+                    const resolved = await this.resolveLocation();
+                    const hasPolygon = Array.isArray(this.untanPolygons) && this.untanPolygons.length > 0 && (resolved ? resolved.has_untan_polygon !== false : true);
+
+                    if (!hasPolygon) {
+                        this.captureCheck.checking = false;
+                        this.captureCheck.verified = false;
+                        this.captureCheck.blocked = true;
+                        this.captureCheck.status = 'no_polygon';
+                        this.captureCheck.title = 'Data Zona UNTAN Belum Tersedia';
+                        this.captureCheck.message = 'Data polygon batas wilayah kampus UNTAN belum tersedia atau tidak valid di database. Pengiriman laporan tidak dapat dilanjutkan.';
+                        this.closeCamera();
+                        this.captureCheck.showModal = true;
+                        return false;
+                    }
+
+                    const insideLocal = this.isPointInUntanZone(this.gps.lat, this.gps.lng);
+                    const insideServer = resolved ? !!resolved.in_campus : insideLocal;
+
+                    if (!insideLocal || !insideServer) {
+                        this.captureCheck.checking = false;
+                        this.captureCheck.verified = false;
+                        this.captureCheck.blocked = true;
+                        this.captureCheck.status = 'outside_zone';
+                        this.captureCheck.title = 'Lokasi di Luar Zona UNTAN';
+                        this.captureCheck.message = 'Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.';
+                        this.closeCamera();
+                        this.captureCheck.showModal = true;
+                        return false;
+                    }
+
+                    this.captureCheck.checking = false;
+                    this.captureCheck.verified = true;
+                    this.captureCheck.blocked = false;
+                    this.captureCheck.status = 'inside_zone';
+                    this.captureCheck.title = 'Lokasi di Dalam Zona UNTAN';
+                    this.captureCheck.message = 'Posisi Anda masih berada di dalam zona kampus Universitas Tanjungpura.';
+                    return true;
                 },
 
                 // Helpers kategori/subkategori
@@ -536,6 +944,11 @@
 
                 // CAMERA
                 async openCamera(isRetake = false) {
+                    if (!this.entryGate.allowed) {
+                        await this.verifyEntryLocation();
+                        if (!this.entryGate.allowed) return;
+                    }
+
                     // tutup map dulu biar gak ganggu kamera
                     this.map.open = false;
 
@@ -543,6 +956,8 @@
                         if (!isRetake) {
                             this.photoData = '';
                             this.camera.captured = false;
+                            this.captureCheck.verified = false;
+                            this.captureCheck.blocked = false;
                         }
                         this.camera.open = true;
 
@@ -563,7 +978,7 @@
                     }
                 },
 
-                capturePhoto() {
+                async capturePhoto() {
                     const v = this.$refs.video,
                         c = document.createElement('canvas');
                     const w = v.videoWidth || 1280,
@@ -573,13 +988,23 @@
                     c.getContext('2d').drawImage(v, 0, 0, w, h);
                     this.photoData = c.toDataURL('image/jpeg', 0.9);
                     this.camera.captured = true;
-                    this.getGPS().then(() => this.resolveLocation()).catch(() => {});
+
+                    // Pemeriksaan lokasi kedua wajib dilakukan setelah pengambilan foto
+                    await this.verifyPostCaptureLocation();
                 },
                 retake() {
                     this.camera.captured = false;
                     this.photoData = '';
+                    this.captureCheck.verified = false;
+                    this.captureCheck.blocked = false;
                 },
                 usePhoto() {
+                    if (this.captureCheck.checking) return;
+                    if (this.captureCheck.blocked || !this.captureCheck.verified) {
+                        this.closeCamera();
+                        this.captureCheck.showModal = true;
+                        return;
+                    }
                     this.closeCamera();
                     this.categoryOpen = true;
                     if (!this.category && (!this.categoryGroup || !(this.categories[this.categoryGroup] || []).length)) {
@@ -606,32 +1031,64 @@
 
                 async getGPS() {
                     return new Promise((resolve, reject) => {
-                        if (!('geolocation' in navigator)) return reject('GPS tidak didukung.');
+                        if (!('geolocation' in navigator)) {
+                            return reject({
+                                status: 'gps_unavailable',
+                                title: 'GPS Perangkat Tidak Tersedia',
+                                message: 'Peramban atau perangkat Anda tidak mendukung fitur geolokasi GPS. Proses pelaporan tidak dapat dilanjutkan.'
+                            });
+                        }
                         navigator.geolocation.getCurrentPosition(
                             pos => {
                                 this.gps.lat = pos.coords.latitude.toFixed(6);
                                 this.gps.lng = pos.coords.longitude.toFixed(6);
+                                this.gps.accuracy = Number(pos.coords.accuracy || 0);
                                 this.gps.originLat = Number(this.gps.lat);
                                 this.gps.originLng = Number(this.gps.lng);
-                                resolve();
+                                resolve(pos);
                             },
                             err => {
                                 console.warn(err);
-                                reject(err?.message || 'Gagal ambil GPS');
+                                if (err && err.code === 1) {
+                                    reject({
+                                        status: 'permission_denied',
+                                        title: 'Izin Akses Lokasi Ditolak',
+                                        message: 'Anda menolak permintaan izin lokasi GPS. Fitur Buat Laporan mewajibkan izin lokasi aktif untuk memastikan Anda berada di dalam zona kampus UNTAN.'
+                                    });
+                                } else if (err && err.code === 2) {
+                                    reject({
+                                        status: 'gps_unavailable',
+                                        title: 'GPS Perangkat Tidak Aktif',
+                                        message: 'Sinyal atau layanan GPS pada perangkat Anda tidak aktif atau tidak tersedia. Silakan aktifkan GPS perangkat Anda terlebih dahulu.'
+                                    });
+                                } else {
+                                    reject({
+                                        status: 'gps_timeout',
+                                        title: 'Lokasi GPS Gagal Diperoleh',
+                                        message: 'Waktu pengambilan lokasi GPS habis atau sinyal terlalu lemah. Silakan coba lagi di area terbuka.'
+                                    });
+                                }
                             }, {
                                 enableHighAccuracy: true,
-                                timeout: 10000,
+                                timeout: 12000,
                                 maximumAge: 0
                             }
                         );
                     });
                 },
 
-                // BACKEND RESOLVE (opsional)
+                // BACKEND RESOLVE (Sinkronisasi dengan database geofences scope UNTAN)
                 async resolveLocation() {
                     try {
-                        if (!this.gps.lat || !this.gps.lng) return;
-                        const res = await fetch(`${RESOLVE_ENDPOINT}?lat=${this.gps.lat}&lng=${this.gps.lng}`, {
+                        if (!this.gps.lat || !this.gps.lng) return null;
+                        const params = new URLSearchParams({
+                            lat: this.gps.lat,
+                            lng: this.gps.lng
+                        });
+                        if (this.gps.accuracy !== null && Number.isFinite(this.gps.accuracy)) {
+                            params.set('accuracy', String(this.gps.accuracy));
+                        }
+                        const res = await fetch(`${RESOLVE_ENDPOINT}?${params.toString()}`, {
                             headers: {
                                 'Accept': 'application/json'
                             }
@@ -640,13 +1097,18 @@
                         const data = await res.json();
                         this.faculty = data?.faculty || '';
                         this.building = data?.building || '';
+                        if (Array.isArray(data?.untan_polygons)) {
+                            this.untanPolygons = data.untan_polygons;
+                        }
+                        return data;
                     } catch (_) {
                         this.faculty = this.faculty || '';
                         this.building = this.building || '';
+                        return null;
                     }
                 },
 
-                // MAP MODAL (Leaflet)
+                // MAP MODAL (Leaflet dengan batas polygon zona UNTAN dari database, bukan maxBounds persegi panjang)
                 async openMapModal() {
                     if (!this.gps.lat || !this.gps.lng) {
                         try {
@@ -676,24 +1138,33 @@
                         const originLat = this.gps.originLat;
                         const originLng = this.gps.originLng;
 
-                        // kalau belum ada map (atau barusan di-remove) bikin baru
                         if (!this.map.instance) {
                             this.map.instance = L.map('mapPicker', {
                                 zoomControl: true,
                                 minZoom: 15,
-                                maxZoom: 24, // Buka batas zoom sedalam mungkin
-                                maxBounds: [
-                                    [-0.075, 109.320], // barat daya
-                                    [-0.040, 109.360]  // timur laut
-                                ],
-                                maxBoundsViscosity: 0.8
+                                maxZoom: 24
                             }).setView([lat, lng], 19);
 
                             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                                maxZoom: 24, // Sama dengan maxZoom pada map
-                                maxNativeZoom: 19, // PENTING: Leaflet akan men-stretch gambar dari level 19 untuk level 20, 21, dst. jadi tidak blank
+                                maxZoom: 24,
+                                maxNativeZoom: 19,
                                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             }).addTo(this.map.instance);
+
+                            // Gambar polygon batas UNTAN dari database
+                            if (Array.isArray(this.untanPolygons)) {
+                                this.untanPolygons.forEach(polyCoords => {
+                                    if (Array.isArray(polyCoords) && polyCoords.length >= 3) {
+                                        L.polygon(polyCoords, {
+                                            color: '#9333ea',
+                                            weight: 2.5,
+                                            dashArray: '8, 4',
+                                            fillColor: '#c084fc',
+                                            fillOpacity: 0.08
+                                        }).addTo(this.map.instance);
+                                    }
+                                });
+                            }
 
                             // Lingkaran batas radius 40 meter dari titik awal GPS
                             L.circle([originLat, originLng], {
@@ -707,13 +1178,13 @@
 
                             let isReverting = false;
 
-                            // update lat lng pas geser jika masih <= 40 meter
                             this.map.instance.on('move', () => {
                                 if (isReverting) return;
                                 const center = this.map.instance.getCenter();
                                 const dist = this.calculateDistance(originLat, originLng, center.lat, center.lng);
+                                const insideUntan = this.isPointInUntanZone(center.lat, center.lng);
 
-                                if (dist <= this.map.maxRadius) {
+                                if (dist <= this.map.maxRadius && insideUntan) {
                                     this.gps.lat = center.lat.toFixed(6);
                                     this.gps.lng = center.lng.toFixed(6);
                                     this.map.lastValidLat = center.lat;
@@ -722,7 +1193,6 @@
                                 }
                             });
 
-                            // tolak otomatis jika melebihi 40 meter saat selesai geser
                             let timer = null;
                             this.map.instance.on('moveend', () => {
                                 if (isReverting) {
@@ -732,8 +1202,9 @@
 
                                 const center = this.map.instance.getCenter();
                                 const dist = this.calculateDistance(originLat, originLng, center.lat, center.lng);
+                                const insideUntan = this.isPointInUntanZone(center.lat, center.lng);
 
-                                if (dist > this.map.maxRadius) {
+                                if (!insideUntan || dist > this.map.maxRadius) {
                                     isReverting = true;
                                     const revertLat = this.map.lastValidLat ?? originLat;
                                     const revertLng = this.map.lastValidLng ?? originLng;
@@ -744,7 +1215,9 @@
                                         this.calculateDistance(originLat, originLng, revertLat, revertLng)
                                     );
 
-                                    this.map.warning = `Perubahan ditolak otomatis: Jarak (${Math.round(dist)} m) melebihi batas maksimal 40 meter dari titik awal.`;
+                                    this.map.warning = !insideUntan
+                                        ? 'Perubahan ditolak otomatis: Titik lokasi berada di luar batas polygon zona kampus UNTAN.'
+                                        : `Perubahan ditolak otomatis: Jarak (${Math.round(dist)} m) melebihi batas maksimal 40 meter dari titik awal.`;
                                     clearTimeout(this.map.warningTimer);
                                     this.map.warningTimer = setTimeout(() => {
                                         this.map.warning = '';
@@ -758,11 +1231,9 @@
                                 timer = setTimeout(() => this.resolveLocation(), 400);
                             });
                         } else {
-                            // kalau entah gimana masih ada
                             this.map.instance.setView([lat, lng], 19);
                         }
 
-                        // biar gak gepeng
                         setTimeout(() => {
                             this.map.instance && this.map.instance.invalidateSize();
                         }, 100);
@@ -771,22 +1242,41 @@
 
                 closeMapModal() {
                     this.map.open = false;
-                    // penting: hancurkan map lama biar pas buka lagi bikin baru
                     if (this.map.instance) {
                         this.map.instance.remove();
                         this.map.instance = null;
                     }
                 },
 
-
-                // VALIDATION
+                // VALIDATION SEBELUM SUBMIT
                 validate() {
+                    if (!this.entryGate.allowed) {
+                        alert(this.entryGate.message || 'Anda berada di luar zona kampus UNTAN.');
+                        return false;
+                    }
                     if (!this.photoData) {
-                        alert('Ambil foto dulu.');
+                        alert('Ambil foto terlebih dahulu.');
+                        return false;
+                    }
+                    if (this.captureCheck.checking) {
+                        alert('Sistem masih memeriksa lokasi GPS Anda, mohon tunggu sebentar.');
+                        return false;
+                    }
+                    if (this.captureCheck.blocked || !this.captureCheck.verified) {
+                        this.captureCheck.showModal = true;
                         return false;
                     }
                     if (!this.gps.lat || !this.gps.lng) {
-                        alert('Lokasi belum ada.');
+                        alert('Lokasi GPS belum tersedia.');
+                        return false;
+                    }
+                    if (!this.isPointInUntanZone(this.gps.lat, this.gps.lng)) {
+                        this.captureCheck.blocked = true;
+                        this.captureCheck.verified = false;
+                        this.captureCheck.status = 'outside_zone';
+                        this.captureCheck.title = 'Lokasi di Luar Zona UNTAN';
+                        this.captureCheck.message = 'Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.';
+                        this.captureCheck.showModal = true;
                         return false;
                     }
                     if (!this.category) {

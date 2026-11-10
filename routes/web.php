@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\Route;
 
 // ── HALAMAN PUBLIK & PELAPOR ──────────────────────────────────────────
 Route::get('/', [PublicReportController::class, 'index'])->name('home');
-Route::get('lapor', [PublicReportController::class, 'create'])->name('lapor');
-Route::post('/lapor', [PublicReportController::class, 'store'])->name('lapor.store');
+Route::middleware('auth')->group(function () {
+    Route::get('lapor', [PublicReportController::class, 'create'])->name('lapor');
+    Route::post('/lapor', [PublicReportController::class, 'store'])->name('lapor.store');
+    Route::post('/validasi/{report}/vote', [PublicReportController::class, 'vote'])->name('validasi.vote');
+});
 Route::get('validasi', [PublicReportController::class, 'validasi'])->name('validasi');
-Route::post('/validasi/{report}/vote', [PublicReportController::class, 'vote'])->name('validasi.vote');
 Route::get('riwayat-laporan', [PublicReportController::class, 'riwayat'])->name('riwayat-laporan');
 Route::get('riwayat', [PublicReportController::class, 'riwayat'])->name('riwayat');
 Route::get('/api/categories', [PublicReportController::class, 'getCategories']);

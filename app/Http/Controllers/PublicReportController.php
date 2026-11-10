@@ -22,6 +22,9 @@ use Illuminate\View\View;
 class PublicReportController extends Controller
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    public const MAX_GPS_ACCURACY_METERS = 100.0;
+
     public function index()
     {
         $reports = Report::select('lat', 'lng', 'status', 'judul', 'lokasi_fisik')->get();
@@ -81,35 +84,165 @@ class PublicReportController extends Controller
         return view('welcome', compact('mappedReports', 'stats'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $untanZone = Geofence::where('scope', 'UNTAN')->first();
-        $fakultasZones = Geofence::where('scope', 'Fakultas')->get();
+        $untanZones = Geofence::where('scope', Geofence::SCOPE_UNTAN)
+            ->where('is_active', true)
+            ->get();
+        $untanZone = $untanZones->first();
+        $untanPolygons = $untanZones
+            ->map(fn (Geofence $z) => $this->extractPolygon($z->coordinates))
+            ->filter()
+            ->values()
+            ->all();
+
+        $fakultasZones = Geofence::where('scope', Geofence::SCOPE_FAKULTAS)
+            ->where('is_active', true)
+            ->get();
         $gedungs = Gedung::where('is_active', true)->get();
 
-        return view('lapor.pages.buatLaporan', compact('untanZone', 'fakultasZones', 'gedungs'));
+        $gateState = [
+            'checked' => false,
+            'allowed' => false,
+            'status' => empty($untanPolygons) ? 'no_polygon' : 'checking',
+            'title' => empty($untanPolygons) ? 'Data Zona UNTAN Belum Tersedia' : 'Memeriksa Lokasi GPS Perangkat',
+            'message' => empty($untanPolygons)
+                ? 'Data polygon batas wilayah kampus Universitas Tanjungpura (UNTAN) belum tersedia atau tidak valid di database. Pembuatan laporan tidak dapat dilakukan saat ini.'
+                : 'Sistem sedang memeriksa posisi GPS perangkat Anda untuk memastikan Anda berada di dalam zona kampus Universitas Tanjungpura (UNTAN)...',
+            'lat' => null,
+            'lng' => null,
+            'accuracy' => null,
+            'faculty' => '',
+            'building' => '',
+        ];
+
+        $httpStatus = 200;
+
+        if ($request->hasAny(['lat', 'lng', 'accuracy', 'gps_error'])) {
+            $gateState['checked'] = true;
+            $gpsError = (string) $request->query('gps_error', '');
+
+            if ($gpsError === 'permission_denied') {
+                $gateState['status'] = 'permission_denied';
+                $gateState['title'] = 'Izin Akses Lokasi Ditolak';
+                $gateState['message'] = 'Anda menolak permintaan izin lokasi GPS. Fitur Buat Laporan mewajibkan akses lokasi perangkat untuk memastikan Anda berada di dalam zona kampus UNTAN.';
+                $httpStatus = 403;
+            } elseif ($gpsError === 'position_unavailable') {
+                $gateState['status'] = 'gps_unavailable';
+                $gateState['title'] = 'GPS Perangkat Tidak Aktif';
+                $gateState['message'] = 'Layanan lokasi/GPS pada perangkat Anda tidak aktif atau tidak tersedia. Aktifkan GPS perangkat Anda untuk melanjutkan pelaporan.';
+                $httpStatus = 403;
+            } elseif ($gpsError !== '') {
+                $gateState['status'] = 'gps_timeout';
+                $gateState['title'] = 'Lokasi Gagal Diperoleh';
+                $gateState['message'] = 'Sistem gagal memperoleh koordinat GPS perangkat Anda. Pastikan sinyal GPS memadai dan coba lagi.';
+                $httpStatus = 403;
+            } elseif (empty($untanPolygons)) {
+                $gateState['status'] = 'no_polygon';
+                $gateState['title'] = 'Data Zona UNTAN Belum Tersedia';
+                $gateState['message'] = 'Data polygon batas wilayah kampus Universitas Tanjungpura (UNTAN) belum tersedia atau tidak valid di database. Pembuatan laporan tidak dapat dilanjutkan.';
+                $httpStatus = 403;
+            } elseif (! $request->filled('lat') || ! $request->filled('lng') || ! is_numeric($request->query('lat')) || ! is_numeric($request->query('lng'))) {
+                $gateState['status'] = 'invalid_coords';
+                $gateState['title'] = 'Koordinat Lokasi Tidak Valid';
+                $gateState['message'] = 'Koordinat GPS tidak tersedia atau tidak valid. Proses pelaporan tidak dapat dilanjutkan.';
+                $httpStatus = 403;
+            } else {
+                $lat = (float) $request->query('lat');
+                $lng = (float) $request->query('lng');
+                $accuracy = $request->filled('accuracy') && is_numeric($request->query('accuracy'))
+                    ? (float) $request->query('accuracy')
+                    : null;
+
+                if (! is_finite($lat) || ! is_finite($lng) || $lat < -90.0 || $lat > 90.0 || $lng < -180.0 || $lng > 180.0) {
+                    $gateState['status'] = 'invalid_coords';
+                    $gateState['title'] = 'Koordinat Lokasi Tidak Valid';
+                    $gateState['message'] = 'Rentang koordinat GPS tidak valid. Proses pelaporan tidak dapat dilanjutkan.';
+                    $httpStatus = 403;
+                } elseif ($accuracy !== null && (! is_finite($accuracy) || $accuracy <= 0 || $accuracy > self::MAX_GPS_ACCURACY_METERS)) {
+                    $gateState['status'] = 'low_accuracy';
+                    $gateState['title'] = 'Akurasi GPS Terlalu Rendah';
+                    $gateState['message'] = 'Akurasi GPS perangkat Anda saat ini terlalu rendah (±' . round(max(0, $accuracy)) . ' meter). Silakan coba mendapatkan lokasi yang lebih akurat di area terbuka (maksimal ±' . (int) self::MAX_GPS_ACCURACY_METERS . ' meter) sebelum membuat laporan.';
+                    $gateState['lat'] = number_format($lat, 6, '.', '');
+                    $gateState['lng'] = number_format($lng, 6, '.', '');
+                    $gateState['accuracy'] = round($accuracy, 1);
+                    $httpStatus = 403;
+                } else {
+                    $spatial = $this->detectSpatialLocation($lat, $lng);
+                    $gateState['lat'] = number_format($lat, 6, '.', '');
+                    $gateState['lng'] = number_format($lng, 6, '.', '');
+                    $gateState['accuracy'] = $accuracy !== null ? round($accuracy, 1) : null;
+                    $gateState['faculty'] = $spatial['faculty'] ?? '';
+                    $gateState['building'] = $spatial['building'] ?? '';
+
+                    if (! $spatial['in_campus']) {
+                        $gateState['status'] = 'outside_zone';
+                        $gateState['title'] = 'Lokasi di Luar Zona UNTAN';
+                        $gateState['message'] = 'Posisi Anda terdeteksi berada di luar zona kampus Universitas Tanjungpura (UNTAN). Anda tidak dapat mengakses halaman Buat Laporan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.';
+                        $httpStatus = 403;
+                    } else {
+                        $gateState['allowed'] = true;
+                        $gateState['status'] = 'inside_zone';
+                        $gateState['title'] = 'Lokasi di Dalam Zona UNTAN';
+                        $gateState['message'] = 'Posisi GPS Anda terverifikasi berada di dalam zona kampus Universitas Tanjungpura (UNTAN).';
+                        $httpStatus = 200;
+                    }
+                }
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json($gateState, $httpStatus);
+            }
+        }
+
+        return response()->view(
+            'lapor.pages.buatLaporan',
+            compact('untanZone', 'untanPolygons', 'fakultasZones', 'gedungs', 'gateState'),
+            $httpStatus
+        );
     }
 
     public function validasi()
     {
         $reports = Report::where('status', 'Voting')
+            ->whereNotNull('lat')
+            ->whereNotNull('lng')
+            ->withCount([
+                'votes as setuju_count' => fn ($q) => $q->where('vote', 'setuju'),
+                'votes as tidak_count' => fn ($q) => $q->where('vote', 'tidak'),
+            ])
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($r) {
+            ->map(function (Report $r) {
+                $setujuCount = max((int) $r->voting, (int) ($r->setuju_count ?? 0));
+                $tidakCount = (int) ($r->tidak_count ?? 0);
+                $votingRadius = (int) ($r->voting_radius ?: 20);
+
                 return [
                     'id' => $r->id,
+                    'kode' => $r->kode_laporan,
                     'title' => $r->judul,
-                    'lokasi' => $r->lokasi_fisik,
+                    'kategori' => $r->kategori ?: 'Umum',
+                    'detail_kategori' => $r->detail_kategori ?: null,
+                    'lokasi' => $r->lokasi_fisik ?: ($r->status_geofence ?: '-'),
                     'waktu' => $r->created_at ? $r->created_at->diffForHumans() : '-',
                     'status' => $r->status,
-                    'img' => asset($r->foto_url),
-                    'lat' => (float)$r->lat,
-                    'lng' => (float)$r->lng,
-                    'votingRadius' => 100,
+                    'img' => ! empty($r->foto_url) ? asset($r->foto_url) : null,
+                    'lat' => (float) $r->lat,
+                    'lng' => (float) $r->lng,
+                    'votingRadius' => $votingRadius,
+                    'voting' => $setujuCount,
+                    'setujuCount' => $setujuCount,
+                    'tidakCount' => $tidakCount,
                 ];
-            });
+            })
+            ->values();
 
-        return view('lapor.pages.validasi', compact('reports'));
+        $defaultVotingRadius = $reports->isNotEmpty()
+            ? (int) $reports->first()['votingRadius']
+            : 20;
+
+        return view('lapor.pages.validasi', compact('reports', 'defaultVotingRadius'));
     }
 
     public function riwayat(Request $request, ?Report $report = null): View|JsonResponse
@@ -260,40 +393,123 @@ class PublicReportController extends Controller
     public function resolveLocation(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'lat' => ['required', 'numeric'],
-            'lng' => ['required', 'numeric'],
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric'],
         ]);
 
-        $spatial = $this->detectSpatialLocation(
-            (float) $validated['lat'],
-            (float) $validated['lng']
-        );
+        $lat = (float) $validated['lat'];
+        $lng = (float) $validated['lng'];
+        $accuracy = $request->filled('accuracy') ? (float) $validated['accuracy'] : null;
+
+        $spatial = $this->detectSpatialLocation($lat, $lng);
+        $accuracyValid = $accuracy === null || (is_finite($accuracy) && $accuracy > 0 && $accuracy <= self::MAX_GPS_ACCURACY_METERS);
+
+        if (! $spatial['has_untan_polygon']) {
+            $status = 'no_polygon';
+            $message = 'Data polygon batas wilayah kampus UNTAN belum tersedia atau tidak valid di database.';
+            $canReport = false;
+        } elseif (! $accuracyValid) {
+            $status = 'low_accuracy';
+            $message = 'Akurasi GPS perangkat Anda terlalu rendah (±' . round(max(0, (float) $accuracy)) . ' meter). Silakan coba mendapatkan lokasi yang lebih akurat di area terbuka.';
+            $canReport = false;
+        } elseif (! $spatial['in_campus']) {
+            $status = 'outside_zone';
+            $message = 'Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.';
+            $canReport = false;
+        } else {
+            $status = 'inside_zone';
+            $message = 'Posisi Anda berada di dalam zona kampus Universitas Tanjungpura (UNTAN).';
+            $canReport = true;
+        }
 
         return response()->json([
             'faculty' => $spatial['faculty'],
             'building' => $spatial['building'],
             'in_campus' => $spatial['in_campus'],
             'geofence_name' => $spatial['geofence_name'],
+            'has_untan_polygon' => $spatial['has_untan_polygon'],
+            'accuracy_valid' => $accuracyValid,
+            'max_accuracy' => self::MAX_GPS_ACCURACY_METERS,
+            'can_report' => $canReport,
+            'status' => $status,
+            'message' => $message,
+            'untan_polygons' => $spatial['untan_polygons'],
         ]);
     }
 
     public function store(Request $request)
     {
+        if (! Auth::check()) {
+            return redirect()->guest(route('login'));
+        }
+
         $request->validate([
-            'judul' => 'required|string|max:60',
-            'photo_data' => 'required|string',
-            'lat' => 'required|numeric',
-            'lng' => 'required|numeric',
+            'judul' => ['required', 'string', 'max:60'],
+            'photo_data' => ['required', 'string'],
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+            'initial_lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'initial_lng' => ['nullable', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric'],
+        ], [
+            'lat.required' => 'Koordinat lokasi (latitude) wajib disertakan.',
+            'lat.numeric' => 'Koordinat lokasi (latitude) tidak valid.',
+            'lat.between' => 'Koordinat lokasi (latitude) berada di luar rentang yang valid.',
+            'lng.required' => 'Koordinat lokasi (longitude) wajib disertakan.',
+            'lng.numeric' => 'Koordinat lokasi (longitude) tidak valid.',
+            'lng.between' => 'Koordinat lokasi (longitude) berada di luar rentang yang valid.',
         ]);
 
         $lat = (float) $request->input('lat');
         $lng = (float) $request->input('lng');
 
+        if (! is_finite($lat) || ! is_finite($lng)) {
+            return back()
+                ->withInput()
+                ->with('error', 'Koordinat lokasi tidak valid atau tidak dapat diverifikasi. Pengiriman laporan ditolak.');
+        }
+
+        if ($request->filled('accuracy')) {
+            $accuracy = (float) $request->input('accuracy');
+            if (! is_finite($accuracy) || $accuracy <= 0 || $accuracy > self::MAX_GPS_ACCURACY_METERS) {
+                return back()
+                    ->withInput()
+                    ->with('error', 'Akurasi GPS terlalu rendah (±' . round(max(0, $accuracy)) . ' meter). Silakan coba mendapatkan lokasi yang lebih akurat sebelum mengirim laporan.');
+            }
+        }
+
+        if ($request->filled('initial_lat') && $request->filled('initial_lng')) {
+            $initialSpatial = $this->detectSpatialLocation(
+                (float) $request->input('initial_lat'),
+                (float) $request->input('initial_lng')
+            );
+
+            if (! $initialSpatial['has_untan_polygon']) {
+                return back()
+                    ->withInput()
+                    ->with('error', 'Data polygon batas wilayah kampus UNTAN belum tersedia atau tidak valid di database. Pengiriman laporan tidak dapat dilanjutkan.');
+            }
+
+            if (! $initialSpatial['in_campus']) {
+                return back()
+                    ->withInput()
+                    ->with('error', 'Lokasi di Luar Zona UNTAN. Posisi awal Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.');
+            }
+        }
+
         $spatial = $this->detectSpatialLocation($lat, $lng);
+
+        if (! $spatial['has_untan_polygon']) {
+            return back()
+                ->withInput()
+                ->with('error', 'Data polygon batas wilayah kampus UNTAN belum tersedia atau tidak valid di database. Pengiriman laporan tidak dapat dilanjutkan.');
+        }
+
         if (! $spatial['in_campus']) {
             return back()
                 ->withInput()
-                ->with('error', 'Anda berada di luar area kampus UNTAN. Laporan hanya dapat dibuat dari dalam area kampus UNTAN.');
+                ->with('error', 'Lokasi di Luar Zona UNTAN. Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.');
         }
 
         // Process base64 image
@@ -364,28 +580,29 @@ class PublicReportController extends Controller
     /**
      * Resolve point (lat, lng) against UNTAN campus boundary, Fakultas/Prodi geofences, and Gedung polygons.
      *
-     * @return array{faculty: ?string, building: ?string, in_campus: bool, geofence_name: ?string, scope_geofence: ?string}
+     * @return array{faculty: ?string, building: ?string, in_campus: bool, geofence_name: ?string, scope_geofence: ?string, has_untan_polygon: bool, untan_polygons: array<int, array<int, array{0: float, 1: float}>>}
      */
     private function detectSpatialLocation(float $lat, float $lng): array
     {
         $point = [$lat, $lng];
 
-        // 1. Check Campus Boundary (scope = UNTAN)
+        // 1. Check Campus Boundary (scope = UNTAN) from database
         $untanZones = Geofence::where('scope', Geofence::SCOPE_UNTAN)
             ->where('is_active', true)
             ->get();
 
-        $inCampus = true;
+        $inCampus = false;
         $matchedUntanName = null;
         $hasValidUntanPolygon = false;
+        $untanPolygons = [];
 
         foreach ($untanZones as $zone) {
             $polygon = $this->extractPolygon($zone->coordinates);
             if ($polygon) {
                 $hasValidUntanPolygon = true;
-                if ($this->pointInPolygon($point, $polygon)) {
+                $untanPolygons[] = $polygon;
+                if ($matchedUntanName === null && $this->pointInPolygon($point, $polygon)) {
                     $matchedUntanName = $zone->nama;
-                    break;
                 }
             }
         }
@@ -466,12 +683,7 @@ class PublicReportController extends Controller
             }
         }
 
-        // If a faculty/prodi/building inside campus matched when no UNTAN polygon prevented it
-        if (! $hasValidUntanPolygon && ($scopeGeofence || $buildingName)) {
-            $inCampus = true;
-        }
-
-        $geofenceName = $scopeGeofence ?? ($inCampus ? $matchedUntanName : null);
+        $geofenceName = $inCampus ? ($scopeGeofence ?? $matchedUntanName) : null;
 
         return [
             'faculty' => $matchedFacultyName,
@@ -479,41 +691,124 @@ class PublicReportController extends Controller
             'in_campus' => $inCampus,
             'geofence_name' => $geofenceName,
             'scope_geofence' => $scopeGeofence,
+            'has_untan_polygon' => $hasValidUntanPolygon,
+            'untan_polygons' => $untanPolygons,
         ];
     }
 
     private function extractPolygon($coordinates): ?array
     {
-        $polygon = is_array($coordinates) ? $coordinates : json_decode((string) $coordinates, true);
+        $raw = is_array($coordinates) ? $coordinates : json_decode((string) $coordinates, true);
+        if (! is_array($raw) || count($raw) < 3) {
+            return null;
+        }
 
-        return (is_array($polygon) && count($polygon) >= 3) ? $polygon : null;
+        $validPoints = [];
+        foreach ($raw as $pt) {
+            if (! is_array($pt) || count($pt) < 2 || ! is_numeric($pt[0]) || ! is_numeric($pt[1])) {
+                return null;
+            }
+
+            $lat = (float) $pt[0];
+            $lng = (float) $pt[1];
+
+            if (! is_finite($lat) || ! is_finite($lng) || $lat < -90.0 || $lat > 90.0 || $lng < -180.0 || $lng > 180.0) {
+                return null;
+            }
+
+            $validPoints[] = [$lat, $lng];
+        }
+
+        $n = count($validPoints);
+        if ($n < 3) {
+            return null;
+        }
+
+        // Ensure polygon is not degenerate (collinear points / zero area)
+        $twiceArea = 0.0;
+        for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
+            $twiceArea += ($validPoints[$j][0] * $validPoints[$i][1]) - ($validPoints[$i][0] * $validPoints[$j][1]);
+        }
+
+        if (abs($twiceArea) <= 1e-12) {
+            return null;
+        }
+
+        return $validPoints;
     }
 
-    private function pointInPolygon($point, $polygon)
+    private function pointInPolygon($point, $polygon): bool
     {
-        $x = $point[0];
-        $y = $point[1];
+        $x = (float) $point[0];
+        $y = (float) $point[1];
         $inside = false;
-        
+        $epsilon = 1e-9;
+
         $n = count($polygon);
         for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
-            $xi = $polygon[$i][0];
-            $yi = $polygon[$i][1];
-            $xj = $polygon[$j][0];
-            $yj = $polygon[$j][1];
-            
-            if (($yi > $y) != ($yj > $y)) {
-                if ($yj - $yi == 0) continue;
+            $xi = (float) $polygon[$i][0];
+            $yi = (float) $polygon[$i][1];
+            $xj = (float) $polygon[$j][0];
+            $yj = (float) $polygon[$j][1];
+
+            // 1. Point coincides with a polygon vertex
+            if (abs($x - $xi) <= $epsilon && abs($y - $yi) <= $epsilon) {
+                return true;
+            }
+
+            // 2. Point lies directly on a polygon boundary segment
+            $minX = min($xi, $xj) - $epsilon;
+            $maxX = max($xi, $xj) + $epsilon;
+            $minY = min($yi, $yj) - $epsilon;
+            $maxY = max($yi, $yj) + $epsilon;
+
+            if ($x >= $minX && $x <= $maxX && $y >= $minY && $y <= $maxY) {
+                $dx = $xj - $xi;
+                $dy = $yj - $yi;
+                $segmentLengthSq = ($dx * $dx) + ($dy * $dy);
+                if ($segmentLengthSq <= ($epsilon * $epsilon)) {
+                    return true;
+                }
+
+                $cross = abs(($x - $xi) * $dy - ($y - $yi) * $dx);
+                $perpDist = $cross / sqrt($segmentLengthSq);
+                if ($perpDist <= $epsilon) {
+                    return true;
+                }
+            }
+
+            // 3. Ray-Casting intersection for interior points
+            if (($yi > $y) !== ($yj > $y)) {
+                if (abs($yj - $yi) <= $epsilon) {
+                    continue;
+                }
                 $intersect = $x < ($xj - $xi) * ($y - $yi) / ($yj - $yi) + $xi;
-                if ($intersect) $inside = !$inside;
+                if ($intersect) {
+                    $inside = ! $inside;
+                }
             }
         }
-        
+
         return $inside;
     }
 
-    public function vote(Request $request, Report $report): JsonResponse
+    public function vote(Request $request, Report $report): JsonResponse|RedirectResponse
     {
+        if (! Auth::check()) {
+            if ($request->hasSession()) {
+                $request->session()->put('url.intended', route('validasi'));
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Silakan login terlebih dahulu untuk memberikan suara.',
+                    'redirect' => route('login', ['redirect' => route('validasi', [], false)]),
+                ], 401);
+            }
+
+            return redirect()->guest(route('login'));
+        }
+
         $validated = $request->validate([
             'vote' => 'required|in:setuju,tidak',
             'comment' => 'nullable|string|max:1000',
@@ -538,10 +833,13 @@ class PublicReportController extends Controller
             (float) $report->lng
         );
 
-        if ($distance > 100.0) {
+        $maxRadius = (float) ($report->voting_radius ?: 20);
+
+        if ($distance > $maxRadius) {
             return response()->json([
-                'message' => 'Anda harus berada dalam radius maksimal 100 meter dari lokasi kerusakan untuk memberikan suara.',
+                'message' => 'Anda harus berada dalam radius maksimal ' . (int) $maxRadius . ' meter dari lokasi kerusakan untuk memberikan suara.',
                 'distance' => round($distance, 1),
+                'voting_radius' => (int) $maxRadius,
             ], 422);
         }
 
@@ -586,9 +884,18 @@ class PublicReportController extends Controller
             $report->increment('voting');
         }
 
+        $freshReport = $report->fresh();
+        $setujuCount = max(
+            (int) $freshReport->voting,
+            ReportVote::where('report_id', $report->id)->where('vote', 'setuju')->count()
+        );
+        $tidakCount = ReportVote::where('report_id', $report->id)->where('vote', 'tidak')->count();
+
         return response()->json([
             'message' => 'Voting berhasil disimpan.',
-            'voting' => $report->fresh()->voting,
+            'voting' => $setujuCount,
+            'setuju_count' => $setujuCount,
+            'tidak_count' => $tidakCount,
         ]);
     }
 

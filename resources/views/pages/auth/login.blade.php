@@ -9,6 +9,9 @@
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf
+            @if (request()->filled('redirect'))
+                <input type="hidden" name="redirect" value="{{ request()->query('redirect') }}">
+            @endif
 
             <!-- Email Address -->
             <flux:input
