@@ -3,7 +3,6 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\GedungController;
 use App\Http\Controllers\GeofenceController;
 use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\ReportController;
@@ -35,10 +34,6 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::get('rekapitulasi', [ReportController::class, 'rekapitulasi'])->name('rekapitulasi');
 
-    Route::get('keloladatagedung', [GedungController::class, 'index'])->name('keloladatagedung');
-    Route::post('gedung', [\App\Http\Controllers\GedungController::class, 'store'])->name('gedung.store');
-    Route::put('gedung/{gedung}', [\App\Http\Controllers\GedungController::class, 'update'])->name('gedung.update');
-    Route::delete('gedung/{gedung}', [\App\Http\Controllers\GedungController::class, 'destroy'])->name('gedung.destroy');
     // Laporan Masuk (Admin)
     Route::get('laporanmasuk', [ReportController::class, 'index'])->name('laporanmasuk');
     Route::post('laporanmasuk/{report}/moderate', [ReportController::class, 'moderate'])->name('laporanmasuk.moderate');

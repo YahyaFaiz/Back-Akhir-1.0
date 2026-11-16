@@ -415,7 +415,6 @@ class UserHistoryAndSettingsTest extends TestCase
         $this->actingAs($pelapor)->get(route('kelolaadmin'))->assertRedirect(route('lapor'));
         $this->actingAs($pelapor)->get(route('kelolaketegori'))->assertRedirect(route('lapor'));
         $this->actingAs($pelapor)->get(route('pemetaanwilayah'))->assertRedirect(route('lapor'));
-        $this->actingAs($pelapor)->get(route('keloladatagedung'))->assertRedirect(route('lapor'));
         $this->actingAs($pelapor)->get(route('rekapitulasi'))->assertRedirect(route('lapor'));
         $this->actingAs($pelapor)->get(route('profile.edit'))->assertRedirect(route('lapor'));
         $this->actingAs($pelapor)->get(route('appearance.edit'))->assertRedirect(route('lapor'));

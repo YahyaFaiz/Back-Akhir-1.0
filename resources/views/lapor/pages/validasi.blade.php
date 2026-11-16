@@ -30,8 +30,8 @@
             flash: '',
             mapInstance: null,
             reportMarkers: {},
+            reportRadars: {},
             userMarker: null,
-            radarCircles: [],
             watchId: null,
             selectReportHandler: null,
             userLat: null,
@@ -78,7 +78,7 @@
                 if (this.userLat === null || this.userLng === null || !report.lat || !report.lng) {
                     return null;
                 }
-                return this.calculateDistance(this.userLat, this.userLng, Number(report.lat), Number(report.lng));
+                return this.calculateDistance(Number(report.lat), Number(report.lng), this.userLat, this.userLng);
             },
 
             isReportWithinRadius(report) {
@@ -105,7 +105,7 @@
                     const radius = this.getReportRadius(report);
                     report._radius = radius;
                     if (hasGps && report.lat && report.lng) {
-                        const dist = this.calculateDistance(this.userLat, this.userLng, Number(report.lat), Number(report.lng));
+                        const dist = this.calculateDistance(Number(report.lat), Number(report.lng), this.userLat, this.userLng);
                         report._distance = dist;
                         report._distanceText = this.formatDistance(dist);
                         report._withinRadius = dist <= radius;
@@ -249,8 +249,8 @@
                     this.mapInstance = null;
                 }
                 this.reportMarkers = {};
+                this.reportRadars = {};
                 this.userMarker = null;
-                this.radarCircles = [];
 
                 this.mapInstance = L.map('map', {
                     zoomControl: true,
@@ -282,16 +282,70 @@
                 }, 250);
             },
 
+            upsertReportRadar(report) {
+                if (!this.mapInstance || typeof L === 'undefined' || !report || !report.lat || !report.lng) return;
+
+                const reportLatLng = [Number(report.lat), Number(report.lng)];
+                const radius = this.getReportRadius(report);
+
+                if (this.reportRadars[report.id] && this.reportRadars[report.id].length === 3) {
+                    this.reportRadars[report.id].forEach(circle => {
+                        circle.setLatLng(reportLatLng);
+                        if (circle.getRadius() !== radius) {
+                            circle.setRadius(radius);
+                        }
+                    });
+                    return;
+                }
+
+                const boundaryCircle = L.circle(reportLatLng, {
+                    radius: radius,
+                    color: '#0284c7',
+                    weight: 2,
+                    dashArray: '6 6',
+                    fillColor: '#38bdf8',
+                    fillOpacity: 0.08,
+                    interactive: false,
+                    className: 'validasi-radar-boundary'
+                }).addTo(this.mapInstance);
+
+                const waveCircle1 = L.circle(reportLatLng, {
+                    radius: radius,
+                    color: '#0284c7',
+                    weight: 2,
+                    fillColor: '#0ea5e9',
+                    fillOpacity: 0.22,
+                    interactive: false,
+                    className: 'validasi-radar-wave validasi-radar-wave-1'
+                }).addTo(this.mapInstance);
+
+                const waveCircle2 = L.circle(reportLatLng, {
+                    radius: radius,
+                    color: '#0284c7',
+                    weight: 1.5,
+                    fillColor: '#38bdf8',
+                    fillOpacity: 0.16,
+                    interactive: false,
+                    className: 'validasi-radar-wave validasi-radar-wave-2'
+                }).addTo(this.mapInstance);
+
+                this.reportRadars[report.id] = [boundaryCircle, waveCircle1, waveCircle2];
+            },
+
             renderReportMarkers(fitInitialBounds = false) {
                 if (!this.mapInstance || typeof L === 'undefined') return;
 
+                const activeIds = new Set();
                 let bounds = [];
                 this.reports.forEach(report => {
                     if (report.status !== 'Voting' || !report.lat || !report.lng) return;
 
+                    activeIds.add(String(report.id));
                     const latLng = [Number(report.lat), Number(report.lng)];
                     bounds.push(latLng);
                     const nextState = this.getMarkerIconState(report);
+
+                    this.upsertReportRadar(report);
 
                     if (this.reportMarkers[report.id]) {
                         const existingMarker = this.reportMarkers[report.id];
@@ -314,7 +368,6 @@
                         marker.on('click', () => {
                             if (!this.focusedReport || this.focusedReport.id !== report.id) {
                                 this.focusedReport = report;
-                                this.updateUserMarkerAndRadar();
                                 this.renderReportMarkers(false);
                             }
                         });
@@ -323,21 +376,28 @@
                     }
                 });
 
+                Object.keys(this.reportRadars).forEach(id => {
+                    if (!activeIds.has(String(id))) {
+                        this.reportRadars[id].forEach(circle => this.mapInstance.removeLayer(circle));
+                        delete this.reportRadars[id];
+                    }
+                });
+
                 if (fitInitialBounds && bounds.length > 0) {
                     this.mapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
                 }
             },
 
-            updateUserMarkerAndRadar() {
+            updateUserMarker() {
                 if (!this.mapInstance || typeof L === 'undefined' || this.userLat === null || this.userLng === null) return;
 
                 const latLng = [this.userLat, this.userLng];
-                const radius = this.getActiveRadarRadius();
+                const accuracyInfo = this.userAccuracy ? `<p class="text-[11px] text-neutral-600 mt-0.5">Akurasi GPS: <b>±${this.userAccuracy} meter</b></p>` : '';
                 const popupText = `
                     <div class="font-sans text-xs text-neutral-900">
                         <p class="font-black uppercase mb-0.5">Posisi GPS Anda</p>
                         <p class="font-mono text-[11px]">${this.userLat.toFixed(6)}, ${this.userLng.toFixed(6)}</p>
-                        <p class="text-[11px] text-neutral-600 mt-0.5">Radius Validasi Aktif: <b>${radius} meter</b></p>
+                        ${accuracyInfo}
                     </div>
                 `;
 
@@ -352,51 +412,6 @@
                         this.userMarker.setPopupContent(popupText);
                     }
                 }
-
-                // Gunakan kembali layer lingkaran radar jika sudah ada untuk mencegah pembuatan ulang SVG berulang
-                if (this.radarCircles.length === 3) {
-                    this.radarCircles.forEach(circle => {
-                        circle.setLatLng(latLng);
-                        if (circle.getRadius() !== radius) {
-                            circle.setRadius(radius);
-                        }
-                    });
-                    return;
-                }
-
-                // Buat layer radar satu kali saat inisialisasi GPS pertama
-                const boundaryCircle = L.circle(latLng, {
-                    radius: radius,
-                    color: '#0284c7',
-                    weight: 2,
-                    dashArray: '6 6',
-                    fillColor: '#38bdf8',
-                    fillOpacity: 0.08,
-                    interactive: false,
-                    className: 'validasi-radar-boundary'
-                }).addTo(this.mapInstance);
-
-                const waveCircle1 = L.circle(latLng, {
-                    radius: radius,
-                    color: '#0284c7',
-                    weight: 2,
-                    fillColor: '#0ea5e9',
-                    fillOpacity: 0.22,
-                    interactive: false,
-                    className: 'validasi-radar-wave validasi-radar-wave-1'
-                }).addTo(this.mapInstance);
-
-                const waveCircle2 = L.circle(latLng, {
-                    radius: radius,
-                    color: '#0284c7',
-                    weight: 1.5,
-                    fillColor: '#38bdf8',
-                    fillOpacity: 0.16,
-                    interactive: false,
-                    className: 'validasi-radar-wave validasi-radar-wave-2'
-                }).addTo(this.mapInstance);
-
-                this.radarCircles = [boundaryCircle, waveCircle1, waveCircle2];
             },
 
             startGpsTracking() {
@@ -426,13 +441,13 @@
                     this.userLng = nextLng;
                     this.userAccuracy = nextAcc;
                     this.gpsStatus = 'ready';
-                    this.gpsMessage = `Posisi GPS aktif (±${this.userAccuracy}m). Radius validasi: ${this.getActiveRadarRadius()}m.`;
+                    this.gpsMessage = `Posisi GPS aktif (±${this.userAccuracy}m). Masuk ke dalam radar titik laporan untuk melakukan voting.`;
 
                     this.refreshReportMetrics();
 
                     // Hindari memanipulasi ulang DOM peta saat modal voting sedang terbuka
                     if (!this.modalOpen) {
-                        this.updateUserMarkerAndRadar();
+                        this.updateUserMarker();
                         this.renderReportMarkers(false);
                     }
 
@@ -497,7 +512,6 @@
             focusReportOnMap(report) {
                 if (!report) return;
                 this.focusedReport = report;
-                this.updateUserMarkerAndRadar();
                 this.renderReportMarkers(false);
                 if (this.mapInstance && report.lat && report.lng) {
                     this.mapInstance.setView([Number(report.lat), Number(report.lng)], 18, { animate: true });
@@ -579,7 +593,7 @@
                     this.gpsStatus = 'ready';
                     this.refreshReportMetrics();
 
-                    const distance = this.calculateDistance(userLat, userLng, Number(this.selected.lat), Number(this.selected.lng));
+                    const distance = this.calculateDistance(Number(this.selected.lat), Number(this.selected.lng), userLat, userLng);
                     const maxRadius = this.getReportRadius(this.selected);
 
                     if (distance > maxRadius) {
@@ -624,7 +638,7 @@
                         }
                         this.modalOpen = false;
                         this.$nextTick(() => {
-                            this.updateUserMarkerAndRadar();
+                            this.updateUserMarker();
                             this.renderReportMarkers(false);
                         });
                     } else {
@@ -778,7 +792,11 @@
         <div class="flex flex-wrap items-center gap-4">
             <span class="inline-flex items-center gap-1.5">
                 <span class="w-3.5 h-3.5 rounded-full bg-sky-600 border border-neutral-900 inline-block"></span>
-                <span>Posisi Anda + Radar Radius Validasi</span>
+                <span>Posisi Anda</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-sky-200 border-2 border-dashed border-sky-600 inline-block"></span>
+                <span>Radar Radius Validasi Laporan</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
                 <span class="w-3.5 h-3.5 rounded-sm bg-emerald-600 border border-neutral-900 inline-block"></span>
@@ -800,7 +818,7 @@
                 <span class="text-xs font-black uppercase tracking-wider">Informasi Marker Laporan Terpilih</span>
                 <span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-amber-400 text-neutral-900 rounded" x-text="focusedReport?.kode || ('#' + focusedReport?.id)"></span>
             </div>
-            <button type="button" @click="focusedReport = null; updateUserMarkerAndRadar(); renderReportMarkers(false);"
+            <button type="button" @click="focusedReport = null; renderReportMarkers(false);"
                 class="text-xs font-bold uppercase text-neutral-300 hover:text-white">
                 Tutup ✕
             </button>

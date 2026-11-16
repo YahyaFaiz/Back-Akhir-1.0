@@ -27,10 +27,8 @@ Aplikasi memiliki dua kelompok modul utama yang didefinisikan pada [`routes/web.
 | `POST /report/{report}/update-bmn` | `report.update-bmn` | [`ReportController@updateBmn`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/ReportController.php#L106) | Redirect `back()` | Pembaruan progres BMN (`Perbaikan` / `Selesai`), nomor SPK, & unggah foto selesai |
 | `DELETE /report/{report}` | `report.destroy` | [`ReportController@destroy`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/ReportController.php#L148) | Redirect `back()` | Menghapus laporan beserta file fotonya dari *storage* |
 | `GET /rekapitulasi` | `rekapitulasi` | [`ReportController@rekapitulasi`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/ReportController.php#L172) | `rekapitulasi.blade.php` | Rekap laporan tahap `Perbaikan`/`Selesai` & cetak SPK |
-| `GET /pemetaanwilayah` | `pemetaanwilayah` | [`GeofenceController@index`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/GeofenceController.php#L16) | `pemetaanwilayah.blade.php` | Peta manajemen poligon *geofence* (`batas_kampus`, `fakultas`, `eksklusif`) |
-| `POST / PUT / DELETE /geofence/*` | `geofence.*` | `GeofenceController` | Redirect `back()` | Tambah, ubah, dan hapus poligon *geofence* |
-| `GET /keloladatagedung` | `keloladatagedung` | [`GedungController@index`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/GedungController.php#L15) | `keloladatagedung.blade.php` | Manajemen data gedung & poligon bangunan |
-| `POST / PUT / DELETE /gedung/*` | `gedung.*` | `GedungController` | Redirect `back()` | Tambah, ubah, dan hapus data gedung |
+| `GET /pemetaanwilayah` | `pemetaanwilayah` | [`GeofenceController@index`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/GeofenceController.php#L21) | `pemetaanwilayah.blade.php` | Peta manajemen poligon 4 layer wilayah (`UNTAN`, `Fakultas`, `Prodi`, `Gedung`) |
+| `POST / PUT / DELETE /geofence/*` | `geofence.*` | `GeofenceController` | Respons JSON | Tambah, ubah, dan hapus poligon wilayah & gedung |
 | `GET /kelolaketegori` | `kelolaketegori` | [`CategoryController@index`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/CategoryController.php#L16) | `kelolaketegori.blade.php` | Manajemen grup kategori & kategori kerusakan |
 | `POST / PUT / DELETE /category*` | `category.*` | `CategoryController` | Redirect `back()` | CRUD grup kategori, kategori, dan *toggle* aktif |
 | `GET /kelolaadmin` | `kelolaadmin` | [`AdminController@index`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Http/Controllers/AdminController.php#L21) | `kelolaadmin.blade.php` | Manajemen akun admin, *scope* wilayah, & *audit log* |
@@ -110,9 +108,8 @@ Sistem mendefinisikan tiga peran administrator pada [`app/Models/User.php`](file
 | Membuat Laporan & Memberi Vote | Ya | Ya | Ya | Ya |
 | Melihat Semua Laporan Seluruh Kampus | **Ya** | Tidak (Hanya Scope Fakultas & Prodi di bawahnya) | Tidak (Hanya Scope Prodi) | Ya (di Peta Beranda & halaman Validasi) |
 | Moderasi Laporan (Triage, Update BMN, Hapus) | **Ya (Semua)** | Hanya dalam Scope Fakultasnya* | Hanya dalam Scope Prodinya* | Tidak |
-| Mengelola Geofence `batas_kampus` | **Ya** | Tidak (`403`) | Tidak (`403`) | Tidak |
-| Mengelola Geofence `fakultas` / `eksklusif` | **Ya (Semua)** | Hanya nama zona yang sesuai Scope | Hanya nama zona yang sesuai Scope | Tidak |
-| Mengelola Data Gedung (`/keloladatagedung`) | **Ya (Semua)** | Hanya gedung pada Geofence Scope-nya | Hanya gedung pada Geofence Scope-nya | Tidak |
+| Mengelola Geofence `UNTAN` | **Ya** | Tidak (`403`) | Tidak (`403`) | Tidak |
+| Mengelola Geofence `Fakultas` / `Prodi` / `Gedung` (`/pemetaanwilayah`) | **Ya (Semua)** | Hanya nama zona & gedung yang sesuai Scope | Hanya nama zona & gedung yang sesuai Scope | Tidak |
 | Mengelola Akun Admin (`/kelolaadmin`) | **Ya (Semua Peran)** | Hanya `admin_prodi` di Fakultasnya (`UserPolicy`) | Tidak (`403`) | Tidak |
 | Mengelola Kategori (`/kelolaketegori`) | **Ya** | *Saat ini terbuka (perlu dibatasi)* | *Saat ini terbuka (perlu dibatasi)* | Tidak |
 

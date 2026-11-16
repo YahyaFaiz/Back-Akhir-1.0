@@ -30,32 +30,29 @@
                     </flux:sidebar.group>
 
                     <!-- Kelompok Fitur Tambahan (Expandable) -->
-                    <flux:sidebar.group expandable heading="Kelola Fasilitas & Akun" class="grid">
-                        <!-- @if (auth()->user()?->isSuperAdmin())
-                            <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
-                                :current="request()->routeIs('kelolaketegori')" wire:navigate>
-                                {{ __('Kategori & Subkategori') }}
-                            </flux:sidebar.item>
-                        @endif
+                    @if (auth()->user()?->isSuperAdmin() || auth()->user()?->can('viewAny', \App\Models\User::class))
+                        <flux:sidebar.group expandable heading="Kelola Fasilitas & Akun" class="grid">
+                            @if (auth()->user()?->isSuperAdmin())
+                                <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
+                                    :current="request()->routeIs('kelolaketegori')" wire:navigate>
+                                    {{ __('Kategori & Subkategori') }}
+                                </flux:sidebar.item>
+                            @endif
 
-                        <flux:sidebar.item icon="building-office-2" :href="route('keloladatagedung')"
-                            :current="request()->routeIs('keloladatagedung')" wire:navigate>
-                            {{ __('Data Gedung & Scope') }}
-                        </flux:sidebar.item> -->
+                            <!-- Kelola Admin ganti pakai users atau shield-check -->
+                            @can('viewAny', \App\Models\User::class)
+                                <flux:sidebar.item icon="shield-check" :href="route('kelolaadmin')"
+                                    :current="request()->routeIs('kelolaadmin')" wire:navigate>
+                                    {{ __('Kelola Admin') }}
+                                </flux:sidebar.item>
+                            @endcan
+                        </flux:sidebar.group>
+                    @endif
 
-                        <!-- Kelola Admin ganti pakai users atau shield-check -->
-                        @can('viewAny', \App\Models\User::class)
-                            <flux:sidebar.item icon="shield-check" :href="route('kelolaadmin')"
-                                :current="request()->routeIs('kelolaadmin')" wire:navigate>
-                                {{ __('Kelola Admin') }}
-                            </flux:sidebar.item>
-                        @endcan
-                    </flux:sidebar.group>
-
-                    <!-- <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
+                    <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
                         :current="request()->routeIs('rekapitulasi')" wire:navigate>
                         {{ __('Rekap') }}
-                    </flux:sidebar.item> -->
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
@@ -137,6 +134,7 @@
             </flux:toast.group>
         @endpersist
 
+        @stack('scripts')
         @fluxScripts
     </body>
 </html>

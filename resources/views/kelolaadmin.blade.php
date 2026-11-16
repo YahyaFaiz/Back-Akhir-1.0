@@ -1,4 +1,330 @@
 <x-layouts::app :title="__('Kelola Admin')">
+    <!-- ================= LOGIKA STATE ALPINE.JS ================= -->
+    <script>
+        window.adminManager = function(initialAdmins, faculties, allStudyPrograms, currentUser, assignableRoles, initialLogs) {
+            return {
+                // ─── State ──────────────────────────────────────────────────
+                openModal: false,
+                isEditMode: false,
+                editingAdminId: null,
+                editingAdmin: null,
+                errors: {},
+                globalError: '',
+                isSubmitting: false,
+
+                searchAdmin: '',
+                searchLog: '',
+                perPage: 10,
+                currentPage: 1,
+
+                form: {
+                    name: '',
+                    email: '',
+                    password: '',
+                    password_confirmation: '',
+                    role: '',
+                    faculty_id: '',
+                    study_program_id: '',
+                    is_active: true
+                },
+
+                admins: initialAdmins || [],
+                faculties: faculties || [],
+                allStudyPrograms: allStudyPrograms || [],
+                currentUser: currentUser || {},
+                assignableRoles: assignableRoles || {},
+                logs: initialLogs || [],
+
+                // ─── Computed Properties ────────────────────────────────────
+
+                get onlineCount() {
+                    return this.admins.filter(a => a.isOnline).length;
+                },
+
+                get filteredAdmins() {
+                    if (!this.searchAdmin.trim()) return this.admins;
+                    const q = this.searchAdmin.toLowerCase();
+                    return this.admins.filter(a =>
+                        (a.nama || '').toLowerCase().includes(q) ||
+                        (a.email || '').toLowerCase().includes(q) ||
+                        (a.instansi || '').toLowerCase().includes(q) ||
+                        (a.role || '').toLowerCase().includes(q)
+                    );
+                },
+
+                get paginatedAdmins() {
+                    const start = (this.currentPage - 1) * this.perPage;
+                    return this.filteredAdmins.slice(start, start + this.perPage);
+                },
+
+                get maxPage() {
+                    return Math.ceil(this.filteredAdmins.length / this.perPage) || 1;
+                },
+
+                get startData() {
+                    return this.filteredAdmins.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+                },
+
+                get endData() {
+                    return Math.min(this.currentPage * this.perPage, this.filteredAdmins.length);
+                },
+
+                get filteredLogs() {
+                    if (!this.searchLog.trim()) return this.logs;
+                    const q = this.searchLog.toLowerCase();
+                    return this.logs.filter(l =>
+                        (l.user || '').toLowerCase().includes(q) ||
+                        (l.aksi || '').toLowerCase().includes(q)
+                    );
+                },
+
+                get filteredStudyPrograms() {
+                    if (!this.form.faculty_id) return [];
+                    const fid = parseInt(this.form.faculty_id);
+                    return this.allStudyPrograms.filter(sp => sp.faculty_id === fid);
+                },
+
+                get showFacultyField() {
+                    return this.form.role === 'admin_fakultas' || this.form.role === 'admin_prodi';
+                },
+
+                get showStudyProgramField() {
+                    return this.form.role === 'admin_prodi';
+                },
+
+                get canCreate() {
+                    return Object.keys(this.assignableRoles).length > 0;
+                },
+
+                // ─── Permission Helpers ─────────────────────────────────────
+
+                roleHierarchy: { 'super_admin': 3, 'admin_fakultas': 2, 'admin_prodi': 1 },
+
+                canEdit(admin) {
+                    if (admin.id === this.currentUser.id) return false;
+                    const myLevel = this.roleHierarchy[this.currentUser.role] || 0;
+                    const theirLevel = this.roleHierarchy[admin.roleKey] || 0;
+                    if (this.currentUser.role === 'super_admin') return true;
+                    return myLevel > theirLevel;
+                },
+
+                canDelete(admin) {
+                    return this.canEdit(admin);
+                },
+
+                // ─── UI Helpers ─────────────────────────────────────────────
+
+                getRoleBadgeClass(roleKey) {
+                    switch (roleKey) {
+                        case 'super_admin':
+                            return 'bg-purple-50 text-purple-700 ring-purple-700/10 dark:bg-purple-400/10 dark:text-purple-400';
+                        case 'admin_fakultas':
+                            return 'bg-blue-50 text-blue-700 ring-blue-700/10 dark:bg-blue-400/10 dark:text-blue-400';
+                        case 'admin_prodi':
+                            return 'bg-emerald-50 text-emerald-700 ring-emerald-700/10 dark:bg-emerald-400/10 dark:text-emerald-400';
+                        default:
+                            return 'bg-neutral-50 text-neutral-700 ring-neutral-700/10';
+                    }
+                },
+
+                // ─── Form Handlers ──────────────────────────────────────────
+
+                onRoleChange() {
+                    if (this.form.role === 'super_admin') {
+                        this.form.faculty_id = '';
+                        this.form.study_program_id = '';
+                    } else if (this.form.role === 'admin_fakultas') {
+                        this.form.study_program_id = '';
+                        if (this.currentUser.role === 'admin_fakultas') {
+                            this.form.faculty_id = this.currentUser.faculty_id || '';
+                        }
+                    } else if (this.form.role === 'admin_prodi') {
+                        if (this.currentUser.role === 'admin_fakultas') {
+                            this.form.faculty_id = this.currentUser.faculty_id || '';
+                        }
+                    }
+                },
+
+                onFacultyChange() {
+                    this.form.study_program_id = '';
+                },
+
+                openAddModal() {
+                    this.isEditMode = false;
+                    this.editingAdminId = null;
+                    this.editingAdmin = null;
+                    this.errors = {};
+                    this.globalError = '';
+
+                    const firstRole = Object.keys(this.assignableRoles)[0] || '';
+                    this.form = {
+                        name: '',
+                        email: '',
+                        password: '',
+                        password_confirmation: '',
+                        role: firstRole,
+                        faculty_id: this.currentUser.role === 'admin_fakultas' ? (this.currentUser.faculty_id || '') : '',
+                        study_program_id: '',
+                        is_active: true
+                    };
+                    this.openModal = true;
+                },
+
+                openEditModal(admin) {
+                    this.isEditMode = true;
+                    this.editingAdminId = admin.id;
+                    this.editingAdmin = admin;
+                    this.errors = {};
+                    this.globalError = '';
+
+                    this.form = {
+                        name: admin.nama,
+                        email: admin.email,
+                        password: '',
+                        password_confirmation: '',
+                        role: admin.roleKey,
+                        faculty_id: admin.faculty_id || '',
+                        study_program_id: admin.study_program_id || '',
+                        is_active: admin.is_active
+                    };
+                    this.openModal = true;
+                },
+
+                // ─── CRUD Operations ────────────────────────────────────────
+
+                async saveAdmin() {
+                    if (this.isSubmitting) return;
+                    this.isSubmitting = true;
+                    this.errors = {};
+                    this.globalError = '';
+
+                    const url = this.isEditMode
+                        ? `/admin/${this.editingAdminId}`
+                        : '/admin';
+                    const method = this.isEditMode ? 'PUT' : 'POST';
+
+                    const payload = {
+                        name: this.form.name,
+                        email: this.form.email,
+                        role: this.form.role,
+                        faculty_id: this.showFacultyField ? (this.form.faculty_id || null) : null,
+                        study_program_id: this.showStudyProgramField ? (this.form.study_program_id || null) : null,
+                        is_active: this.form.is_active,
+                    };
+
+                    if (this.form.password) {
+                        payload.password = this.form.password;
+                        payload.password_confirmation = this.form.password_confirmation;
+                    }
+
+                    try {
+                        const response = await fetch(url, {
+                            method: method,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify(payload),
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            if (response.status === 422 && data.errors) {
+                                this.errors = data.errors;
+                            } else {
+                                this.globalError = data.message || 'Terjadi kesalahan.';
+                            }
+                            return;
+                        }
+
+                        if (this.isEditMode) {
+                            const index = this.admins.findIndex(a => a.id === this.editingAdminId);
+                            if (index !== -1) {
+                                this.admins[index] = data.admin;
+                            }
+                        } else {
+                            this.admins.unshift(data.admin);
+                        }
+
+                        this.openModal = false;
+                    } catch (error) {
+                        this.globalError = 'Terjadi kesalahan jaringan. Silakan coba lagi.';
+                        console.error(error);
+                    } finally {
+                        this.isSubmitting = false;
+                    }
+                },
+
+                async deleteAdmin(admin) {
+                    if (!confirm(`Apakah Anda yakin ingin menghapus akun ${admin.nama}?\n\nTindakan ini tidak dapat dibatalkan.`)) return;
+
+                    try {
+                        const response = await fetch(`/admin/${admin.id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                'Accept': 'application/json',
+                            },
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal menghapus admin.');
+                            return;
+                        }
+
+                        this.admins = this.admins.filter(a => a.id !== admin.id);
+                        if (this.openModal && this.editingAdminId === admin.id) {
+                            this.openModal = false;
+                        }
+                    } catch (error) {
+                        alert('Terjadi kesalahan jaringan.');
+                        console.error(error);
+                    }
+                },
+
+                deleteAdminFromModal() {
+                    if (this.editingAdminId) {
+                        const target = this.admins.find(a => a.id === this.editingAdminId);
+                        if (target) {
+                            this.deleteAdmin(target);
+                        }
+                    }
+                },
+
+                async toggleStatus(admin) {
+                    const statusText = admin.is_active ? 'menonaktifkan' : 'mengaktifkan';
+                    if (!confirm(`Apakah Anda yakin ingin ${statusText} akun ${admin.nama}?`)) return;
+
+                    try {
+                        const response = await fetch(`/admin/${admin.id}/toggle-status`, {
+                            method: 'PATCH',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                'Accept': 'application/json',
+                            },
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal mengubah status.');
+                            return;
+                        }
+
+                        admin.is_active = data.is_active;
+                    } catch (error) {
+                        alert('Terjadi kesalahan jaringan.');
+                        console.error(error);
+                    }
+                },
+            };
+        };
+    </script>
+
     <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl"
         x-data="adminManager(
             {{ Js::from($adminsData) }},
@@ -443,333 +769,3 @@
         </div>
     </div>
 </x-layouts::app>
-
-<!-- ================= LOGIKA STATE ALPINE.JS ================= -->
-<script>
-    function adminManager(initialAdmins, faculties, allStudyPrograms, currentUser, assignableRoles, initialLogs) {
-        return {
-            // ─── State ──────────────────────────────────────────────────
-            openModal: false,
-            isEditMode: false,
-            editingAdminId: null,
-            editingAdmin: null,
-            errors: {},
-            globalError: '',
-            isSubmitting: false,
-
-            searchAdmin: '',
-            searchLog: '',
-            perPage: 10,
-            currentPage: 1,
-
-            form: {
-                name: '',
-                email: '',
-                password: '',
-                password_confirmation: '',
-                role: '',
-                faculty_id: '',
-                study_program_id: '',
-                is_active: true
-            },
-
-            admins: initialAdmins,
-            faculties: faculties,
-            allStudyPrograms: allStudyPrograms,
-            currentUser: currentUser,
-            assignableRoles: assignableRoles,
-            logs: initialLogs,
-
-            // ─── Computed Properties ────────────────────────────────────
-
-            get onlineCount() {
-                return this.admins.filter(a => a.isOnline).length;
-            },
-
-            get filteredAdmins() {
-                if (!this.searchAdmin.trim()) return this.admins;
-                const q = this.searchAdmin.toLowerCase();
-                return this.admins.filter(a =>
-                    a.nama.toLowerCase().includes(q) ||
-                    a.email.toLowerCase().includes(q) ||
-                    a.instansi.toLowerCase().includes(q) ||
-                    a.role.toLowerCase().includes(q)
-                );
-            },
-
-            get paginatedAdmins() {
-                const start = (this.currentPage - 1) * this.perPage;
-                return this.filteredAdmins.slice(start, start + this.perPage);
-            },
-
-            get maxPage() {
-                return Math.ceil(this.filteredAdmins.length / this.perPage) || 1;
-            },
-
-            get startData() {
-                return this.filteredAdmins.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
-            },
-
-            get endData() {
-                return Math.min(this.currentPage * this.perPage, this.filteredAdmins.length);
-            },
-
-            get filteredLogs() {
-                if (!this.searchLog.trim()) return this.logs;
-                const q = this.searchLog.toLowerCase();
-                return this.logs.filter(l =>
-                    l.user.toLowerCase().includes(q) ||
-                    l.aksi.toLowerCase().includes(q)
-                );
-            },
-
-            get filteredStudyPrograms() {
-                if (!this.form.faculty_id) return [];
-                const fid = parseInt(this.form.faculty_id);
-                return this.allStudyPrograms.filter(sp => sp.faculty_id === fid);
-            },
-
-            get showFacultyField() {
-                return this.form.role === 'admin_fakultas' || this.form.role === 'admin_prodi';
-            },
-
-            get showStudyProgramField() {
-                return this.form.role === 'admin_prodi';
-            },
-
-            get canCreate() {
-                return Object.keys(this.assignableRoles).length > 0;
-            },
-
-            // ─── Permission Helpers ─────────────────────────────────────
-
-            roleHierarchy: { 'super_admin': 3, 'admin_fakultas': 2, 'admin_prodi': 1 },
-
-            canEdit(admin) {
-                if (admin.id === this.currentUser.id) return false;
-                const myLevel = this.roleHierarchy[this.currentUser.role] || 0;
-                const theirLevel = this.roleHierarchy[admin.roleKey] || 0;
-                if (this.currentUser.role === 'super_admin') return true;
-                return myLevel > theirLevel;
-            },
-
-            canDelete(admin) {
-                return this.canEdit(admin);
-            },
-
-            // ─── UI Helpers ─────────────────────────────────────────────
-
-            getRoleBadgeClass(roleKey) {
-                switch (roleKey) {
-                    case 'super_admin':
-                        return 'bg-purple-50 text-purple-700 ring-purple-700/10 dark:bg-purple-400/10 dark:text-purple-400';
-                    case 'admin_fakultas':
-                        return 'bg-blue-50 text-blue-700 ring-blue-700/10 dark:bg-blue-400/10 dark:text-blue-400';
-                    case 'admin_prodi':
-                        return 'bg-emerald-50 text-emerald-700 ring-emerald-700/10 dark:bg-emerald-400/10 dark:text-emerald-400';
-                    default:
-                        return 'bg-neutral-50 text-neutral-700 ring-neutral-700/10';
-                }
-            },
-
-            // ─── Form Handlers ──────────────────────────────────────────
-
-            onRoleChange() {
-                // Reset scope fields when role changes
-                if (this.form.role === 'super_admin') {
-                    this.form.faculty_id = '';
-                    this.form.study_program_id = '';
-                } else if (this.form.role === 'admin_fakultas') {
-                    this.form.study_program_id = '';
-                    // Pre-fill faculty for admin_fakultas users
-                    if (this.currentUser.role === 'admin_fakultas') {
-                        this.form.faculty_id = this.currentUser.faculty_id || '';
-                    }
-                } else if (this.form.role === 'admin_prodi') {
-                    if (this.currentUser.role === 'admin_fakultas') {
-                        this.form.faculty_id = this.currentUser.faculty_id || '';
-                    }
-                }
-            },
-
-            onFacultyChange() {
-                // Reset study program when faculty changes
-                this.form.study_program_id = '';
-            },
-
-            openAddModal() {
-                this.isEditMode = false;
-                this.editingAdminId = null;
-                this.editingAdmin = null;
-                this.errors = {};
-                this.globalError = '';
-
-                const firstRole = Object.keys(this.assignableRoles)[0] || '';
-                this.form = {
-                    name: '',
-                    email: '',
-                    password: '',
-                    password_confirmation: '',
-                    role: firstRole,
-                    faculty_id: this.currentUser.role === 'admin_fakultas' ? (this.currentUser.faculty_id || '') : '',
-                    study_program_id: '',
-                    is_active: true
-                };
-                this.openModal = true;
-            },
-
-            openEditModal(admin) {
-                this.isEditMode = true;
-                this.editingAdminId = admin.id;
-                this.editingAdmin = admin;
-                this.errors = {};
-                this.globalError = '';
-
-                this.form = {
-                    name: admin.nama,
-                    email: admin.email,
-                    password: '',
-                    password_confirmation: '',
-                    role: admin.roleKey,
-                    faculty_id: admin.faculty_id || '',
-                    study_program_id: admin.study_program_id || '',
-                    is_active: admin.is_active
-                };
-                this.openModal = true;
-            },
-
-            // ─── CRUD Operations ────────────────────────────────────────
-
-            async saveAdmin() {
-                if (this.isSubmitting) return;
-                this.isSubmitting = true;
-                this.errors = {};
-                this.globalError = '';
-
-                const url = this.isEditMode
-                    ? `/admin/${this.editingAdminId}`
-                    : '/admin';
-                const method = this.isEditMode ? 'PUT' : 'POST';
-
-                const payload = {
-                    name: this.form.name,
-                    email: this.form.email,
-                    role: this.form.role,
-                    faculty_id: this.showFacultyField ? (this.form.faculty_id || null) : null,
-                    study_program_id: this.showStudyProgramField ? (this.form.study_program_id || null) : null,
-                    is_active: this.form.is_active,
-                };
-
-                // Only include password if provided
-                if (this.form.password) {
-                    payload.password = this.form.password;
-                    payload.password_confirmation = this.form.password_confirmation;
-                }
-
-                try {
-                    const response = await fetch(url, {
-                        method: method,
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify(payload),
-                    });
-
-                    const data = await response.json();
-
-                    if (!response.ok) {
-                        if (response.status === 422 && data.errors) {
-                            this.errors = data.errors;
-                        } else {
-                            this.globalError = data.message || 'Terjadi kesalahan.';
-                        }
-                        return;
-                    }
-
-                    if (this.isEditMode) {
-                        const index = this.admins.findIndex(a => a.id === this.editingAdminId);
-                        if (index !== -1) {
-                            this.admins[index] = data.admin;
-                        }
-                    } else {
-                        this.admins.unshift(data.admin);
-                    }
-
-                    this.openModal = false;
-                } catch (error) {
-                    this.globalError = 'Terjadi kesalahan jaringan. Silakan coba lagi.';
-                    console.error(error);
-                } finally {
-                    this.isSubmitting = false;
-                }
-            },
-
-            async deleteAdmin(admin) {
-                if (!confirm(`Apakah Anda yakin ingin menghapus akun ${admin.nama}?\n\nTindakan ini tidak dapat dibatalkan.`)) return;
-
-                try {
-                    const response = await fetch(`/admin/${admin.id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json',
-                        },
-                    });
-
-                    const data = await response.json();
-
-                    if (!response.ok) {
-                        alert(data.message || 'Gagal menghapus admin.');
-                        return;
-                    }
-
-                    this.admins = this.admins.filter(a => a.id !== admin.id);
-                    if (this.openModal && this.editingAdminId === admin.id) {
-                        this.openModal = false;
-                    }
-                } catch (error) {
-                    alert('Terjadi kesalahan jaringan.');
-                    console.error(error);
-                }
-            },
-
-            deleteAdminFromModal() {
-                if (this.editingAdminId) {
-                    const target = this.admins.find(a => a.id === this.editingAdminId);
-                    if (target) {
-                        this.deleteAdmin(target);
-                    }
-                }
-            },
-
-            async toggleStatus(admin) {
-                const statusText = admin.is_active ? 'menonaktifkan' : 'mengaktifkan';
-                if (!confirm(`Apakah Anda yakin ingin ${statusText} akun ${admin.nama}?`)) return;
-
-                try {
-                    const response = await fetch(`/admin/${admin.id}/toggle-status`, {
-                        method: 'PATCH',
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json',
-                        },
-                    });
-
-                    const data = await response.json();
-
-                    if (!response.ok) {
-                        alert(data.message || 'Gagal mengubah status.');
-                        return;
-                    }
-
-                    admin.is_active = data.is_active;
-                } catch (error) {
-                    alert('Terjadi kesalahan jaringan.');
-                    console.error(error);
-                }
-            },
-        };
-    }
-</script>

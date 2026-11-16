@@ -23,7 +23,7 @@ class PublicReportController extends Controller
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    public const MAX_GPS_ACCURACY_METERS = 100.0;
+    public const MAX_GPS_ACCURACY_METERS = 200.0;
 
     public function index()
     {
@@ -827,10 +827,10 @@ class PublicReportController extends Controller
         $voterLat = (float) $validated['lat'];
         $voterLng = (float) $validated['lng'];
         $distance = $this->calculateHaversineDistance(
-            $voterLat,
-            $voterLng,
             (float) $report->lat,
-            (float) $report->lng
+            (float) $report->lng,
+            $voterLat,
+            $voterLng
         );
 
         $maxRadius = (float) ($report->voting_radius ?: 20);

@@ -1,4 +1,282 @@
 <x-layouts::app :title="__('Kelola Kategori & Subkategori')">
+    <!-- ================= LOGIKA ALPINE.JS ================= -->
+    <script>
+        window.categoryManager = function() {
+            return {
+                activeGroup: 'Semua',
+                searchQuery: '',
+                perPage: 5,
+                currentPage: 1,
+
+                showModal: false,
+                showGroupModal: false,
+                isEditMode: false,
+                selectedCatId: null,
+
+                newGroupName: '',
+
+                groups: {{ \Illuminate\Support\Js::from($groupsData ?? []) }},
+                categories: {{ \Illuminate\Support\Js::from($categoriesData ?? []) }},
+
+                csrfToken: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+
+                form: {
+                    icon: '',
+                    nama: '',
+                    group: '',
+                    hint: '',
+                    subkategori: []
+                },
+
+                countGroup(grp) {
+                    return this.categories.filter(c => c.group === grp).length;
+                },
+
+                get filteredCategories() {
+                    return this.categories.filter(c => {
+                        const matchGrp = this.activeGroup === 'Semua' || c.group === this.activeGroup;
+                        const q = this.searchQuery.toLowerCase().trim();
+
+                        let matchQuery = true;
+                        if (q) {
+                            const namaMatch = c.nama && c.nama.toLowerCase().includes(q);
+                            const hintMatch = c.hint && c.hint.toLowerCase().includes(q);
+                            const subMatch = c.subkategori && c.subkategori.some(s => (s.nama || '').toLowerCase().includes(q));
+                            matchQuery = namaMatch || hintMatch || subMatch;
+                        }
+
+                        return matchGrp && matchQuery;
+                    });
+                },
+
+                get paginatedCategories() {
+                    const start = (this.currentPage - 1) * this.perPage;
+                    return this.filteredCategories.slice(start, start + this.perPage);
+                },
+
+                get maxPage() {
+                    return Math.ceil(this.filteredCategories.length / this.perPage) || 1;
+                },
+
+                // --- FUNGSI TAMBAH & HAPUS GROUP ---
+                async addNewGroup() {
+                    const name = this.newGroupName.trim();
+                    if (!name) return;
+
+                    if (this.groups.includes(name)) {
+                        alert(`Group "${name}" sudah ada!`);
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('/category-group', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || this.csrfToken,
+                            },
+                            body: JSON.stringify({ name }),
+                        });
+
+                        const data = await response.json();
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal menambahkan group.');
+                            return;
+                        }
+
+                        this.groups.push(name);
+                        this.newGroupName = '';
+                        this.showNotification(data.message || 'Berhasil ditambahkan!', 'success');
+                    } catch (error) {
+                        console.error(error);
+                        alert('Terjadi kesalahan jaringan.');
+                    }
+                },
+
+                async deleteGroup(grp) {
+                    if (confirm(`Apakah Anda yakin ingin menghapus kelompok group "${grp}"?`)) {
+                        try {
+                            const response = await fetch(`/category-group/${encodeURIComponent(grp)}`, {
+                                method: 'DELETE',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || this.csrfToken,
+                                },
+                            });
+
+                            const data = await response.json();
+                            if (!response.ok) {
+                                alert(data.message || 'Gagal menghapus group.');
+                                return;
+                            }
+
+                            this.groups = this.groups.filter(g => g !== grp);
+
+                            if (this.activeGroup === grp) {
+                                this.activeGroup = 'Semua';
+                            }
+
+                            if (this.form.group === grp) {
+                                this.form.group = this.groups[0] || '';
+                            }
+
+                            this.showNotification(data.message || 'Berhasil dihapus!', 'success');
+                        } catch (error) {
+                            console.error(error);
+                            alert('Terjadi kesalahan jaringan.');
+                        }
+                    }
+                },
+
+                // --- FUNGSI KATEGORI & SUBKATEGORI ---
+                openAddModal() {
+                    this.isEditMode = false;
+                    this.selectedCatId = null;
+                    this.form = {
+                        icon: '',
+                        nama: '',
+                        group: this.groups[0] || '',
+                        hint: '',
+                        subkategori: [
+                            { nama: '', allowManual: false, petunjuk: '' },
+                            { nama: 'Lainnya (Sebutkan)', allowManual: true, petunjuk: '' }
+                        ]
+                    };
+                    this.showModal = true;
+                },
+
+                openEditModal(cat) {
+                    this.isEditMode = true;
+                    this.selectedCatId = cat.id;
+                    this.form = {
+                        icon: cat.icon || '',
+                        nama: cat.nama,
+                        group: cat.group,
+                        hint: cat.hint,
+                        subkategori: JSON.parse(JSON.stringify(cat.subkategori || []))
+                    };
+                    this.showModal = true;
+                },
+
+                openQuickAddSubModal(cat) {
+                    this.openEditModal(cat);
+                    this.addSubRow();
+                },
+
+                closeModal() {
+                    this.showModal = false;
+                },
+
+                addSubRow() {
+                    this.form.subkategori.push({
+                        nama: '',
+                        allowManual: false,
+                        petunjuk: ''
+                    });
+                },
+
+                removeSubRow(idx) {
+                    this.form.subkategori.splice(idx, 1);
+                },
+
+                async saveCategory() {
+                    if (!this.form.nama.trim()) return;
+
+                    try {
+                        const payload = {
+                            icon: this.form.icon || '',
+                            nama: this.form.nama,
+                            group: this.form.group,
+                            hint: this.form.hint,
+                            subkategori: this.form.subkategori
+                        };
+
+                        let url = '/category';
+                        let method = 'POST';
+
+                        if (this.isEditMode) {
+                            url = `/category/${this.selectedCatId}`;
+                            method = 'PUT';
+                        }
+
+                        const response = await fetch(url, {
+                            method: method,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || this.csrfToken,
+                            },
+                            body: JSON.stringify(payload),
+                        });
+
+                        const data = await response.json();
+                        if (!response.ok) {
+                            alert(data.message || 'Validasi gagal.');
+                            return;
+                        }
+
+                        if (this.isEditMode) {
+                            const targetIdx = this.categories.findIndex(c => c.id === this.selectedCatId);
+                            if (targetIdx !== -1) {
+                                this.categories[targetIdx] = data.category;
+                            }
+                        } else {
+                            this.categories.unshift(data.category);
+                        }
+
+                        this.closeModal();
+                        this.showNotification(data.message || 'Berhasil disimpan!', 'success');
+                    } catch (error) {
+                        console.error(error);
+                        alert('Terjadi kesalahan jaringan.');
+                    }
+                },
+
+                async deleteCategory(cat) {
+                    if (confirm(`Apakah Anda yakin ingin menghapus kategori "${cat.nama}"?`)) {
+                        try {
+                            const response = await fetch(`/category/${cat.id}`, {
+                                method: 'DELETE',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || this.csrfToken,
+                                },
+                            });
+
+                            const data = await response.json();
+                            if (!response.ok) {
+                                alert(data.message || 'Gagal menghapus kategori.');
+                                return;
+                            }
+
+                            this.categories = this.categories.filter(c => c.id !== cat.id);
+                            this.showNotification(data.message || 'Berhasil dihapus!', 'success');
+                        } catch (error) {
+                            console.error(error);
+                            alert('Terjadi kesalahan jaringan.');
+                        }
+                    }
+                },
+
+                showNotification(message, type = 'success') {
+                    const toast = document.createElement('div');
+                    toast.className = `fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-500 ${
+                        type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
+                    }`;
+                    toast.textContent = message;
+                    document.body.appendChild(toast);
+
+                    setTimeout(() => {
+                        toast.style.opacity = '0';
+                        toast.style.transform = 'translateY(20px)';
+                        setTimeout(() => toast.remove(), 500);
+                    }, 3000);
+                }
+            };
+        };
+    </script>
+
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl" x-data="categoryManager()">
 
         <!-- ================= 1. HEADER & BARIS AKSI UTAMA ================= -->
@@ -359,283 +637,4 @@
             </div>
         </div>
     </div>
-
-    <!-- ================= LOGIKA ALPINE.JS ================= -->
-    <script>
-        function categoryManager() {
-            return {
-                activeGroup: 'Semua',
-                searchQuery: '',
-                perPage: 5,
-                currentPage: 1,
-
-                showModal: false,
-                showGroupModal: false,
-                isEditMode: false,
-                selectedCatId: null,
-
-                newGroupName: '',
-
-                // Data injected by blade
-                groups: @json($groupsData ?? []),
-                categories: @json($categoriesData ?? []),
-
-                csrfToken: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-
-                form: {
-                    icon: '',
-                    nama: '',
-                    group: '',
-                    hint: '',
-                    subkategori: []
-                },
-
-                countGroup(grp) {
-                    return this.categories.filter(c => c.group === grp).length;
-                },
-
-                get filteredCategories() {
-                    return this.categories.filter(c => {
-                        const matchGrp = this.activeGroup === 'Semua' || c.group === this.activeGroup;
-                        const q = this.searchQuery.toLowerCase().trim();
-                        
-                        let matchQuery = true;
-                        if (q) {
-                            const namaMatch = c.nama && c.nama.toLowerCase().includes(q);
-                            const hintMatch = c.hint && c.hint.toLowerCase().includes(q);
-                            const subMatch = c.subkategori && c.subkategori.some(s => s.nama.toLowerCase().includes(q));
-                            matchQuery = namaMatch || hintMatch || subMatch;
-                        }
-                        
-                        return matchGrp && matchQuery;
-                    });
-                },
-
-                get paginatedCategories() {
-                    const start = (this.currentPage - 1) * this.perPage;
-                    return this.filteredCategories.slice(start, start + this.perPage);
-                },
-
-                get maxPage() {
-                    return Math.ceil(this.filteredCategories.length / this.perPage) || 1;
-                },
-
-                // --- FUNGSI TAMBAH & HAPUS GROUP ---
-                async addNewGroup() {
-                    const name = this.newGroupName.trim();
-                    if (!name) return;
-
-                    if (this.groups.includes(name)) {
-                        alert(`Group "${name}" sudah ada!`);
-                        return;
-                    }
-
-                    try {
-                        const response = await fetch('/category-group', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': this.csrfToken,
-                            },
-                            body: JSON.stringify({ name }),
-                        });
-
-                        const data = await response.json();
-                        if (!response.ok) {
-                            alert(data.message || 'Gagal menambahkan group.');
-                            return;
-                        }
-
-                        this.groups.push(name);
-                        this.newGroupName = '';
-                        this.showNotification(data.message || 'Berhasil ditambahkan!', 'success');
-                    } catch (error) {
-                        console.error(error);
-                        alert('Terjadi kesalahan jaringan.');
-                    }
-                },
-
-                async deleteGroup(grp) {
-                    if (confirm(`Apakah Anda yakin ingin menghapus kelompok group "${grp}"?`)) {
-                        try {
-                            const response = await fetch(`/category-group/${encodeURIComponent(grp)}`, {
-                                method: 'DELETE',
-                                headers: {
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': this.csrfToken,
-                                },
-                            });
-
-                            const data = await response.json();
-                            if (!response.ok) {
-                                alert(data.message || 'Gagal menghapus group.');
-                                return;
-                            }
-
-                            this.groups = this.groups.filter(g => g !== grp);
-
-                            if (this.activeGroup === grp) {
-                                this.activeGroup = 'Semua';
-                            }
-
-                            if (this.form.group === grp) {
-                                this.form.group = this.groups[0] || '';
-                            }
-
-                            this.showNotification(data.message || 'Berhasil dihapus!', 'success');
-                        } catch (error) {
-                            console.error(error);
-                            alert('Terjadi kesalahan jaringan.');
-                        }
-                    }
-                },
-
-                // --- FUNGSI KATEGORI & SUBKATEGORI ---
-                openAddModal() {
-                    this.isEditMode = false;
-                    this.selectedCatId = null;
-                    this.form = {
-                        icon: '',
-                        nama: '',
-                        group: this.groups[0] || '',
-                        hint: '',
-                        subkategori: [
-                            { nama: '', allowManual: false, petunjuk: '' },
-                            { nama: 'Lainnya (Sebutkan)', allowManual: true, petunjuk: '' }
-                        ]
-                    };
-                    this.showModal = true;
-                },
-
-                openEditModal(cat) {
-                    this.isEditMode = true;
-                    this.selectedCatId = cat.id;
-                    this.form = {
-                        icon: cat.icon || '',
-                        nama: cat.nama,
-                        group: cat.group,
-                        hint: cat.hint,
-                        subkategori: JSON.parse(JSON.stringify(cat.subkategori || []))
-                    };
-                    this.showModal = true;
-                },
-
-                openQuickAddSubModal(cat) {
-                    this.openEditModal(cat);
-                    this.addSubRow();
-                },
-
-                closeModal() {
-                    this.showModal = false;
-                },
-
-                addSubRow() {
-                    this.form.subkategori.push({
-                        nama: '',
-                        allowManual: false,
-                        petunjuk: ''
-                    });
-                },
-
-                removeSubRow(idx) {
-                    this.form.subkategori.splice(idx, 1);
-                },
-
-                async saveCategory() {
-                    if (!this.form.nama.trim()) return;
-
-                    try {
-                        const payload = {
-                            icon: this.form.icon || '',
-                            nama: this.form.nama,
-                            group: this.form.group,
-                            hint: this.form.hint,
-                            subkategori: this.form.subkategori
-                        };
-
-                        let url = '/category';
-                        let method = 'POST';
-
-                        if (this.isEditMode) {
-                            url = `/category/${this.selectedCatId}`;
-                            method = 'PUT';
-                        }
-
-                        const response = await fetch(url, {
-                            method: method,
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': this.csrfToken,
-                            },
-                            body: JSON.stringify(payload),
-                        });
-
-                        const data = await response.json();
-                        if (!response.ok) {
-                            alert(data.message || 'Validasi gagal.');
-                            return;
-                        }
-
-                        if (this.isEditMode) {
-                            const targetIdx = this.categories.findIndex(c => c.id === this.selectedCatId);
-                            if (targetIdx !== -1) {
-                                this.categories[targetIdx] = data.category;
-                            }
-                        } else {
-                            this.categories.unshift(data.category);
-                        }
-
-                        this.closeModal();
-                        this.showNotification(data.message || 'Berhasil disimpan!', 'success');
-                    } catch (error) {
-                        console.error(error);
-                        alert('Terjadi kesalahan jaringan.');
-                    }
-                },
-
-                async deleteCategory(cat) {
-                    if (confirm(`Apakah Anda yakin ingin menghapus kategori "${cat.nama}"?`)) {
-                        try {
-                            const response = await fetch(`/category/${cat.id}`, {
-                                method: 'DELETE',
-                                headers: {
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': this.csrfToken,
-                                },
-                            });
-
-                            const data = await response.json();
-                            if (!response.ok) {
-                                alert(data.message || 'Gagal menghapus kategori.');
-                                return;
-                            }
-
-                            this.categories = this.categories.filter(c => c.id !== cat.id);
-                            this.showNotification(data.message || 'Berhasil dihapus!', 'success');
-                        } catch (error) {
-                            console.error(error);
-                            alert('Terjadi kesalahan jaringan.');
-                        }
-                    }
-                },
-
-                showNotification(message, type = 'success') {
-                    const toast = document.createElement('div');
-                    toast.className = `fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-500 ${
-                        type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
-                    }`;
-                    toast.textContent = message;
-                    document.body.appendChild(toast);
-
-                    setTimeout(() => {
-                        toast.style.opacity = '0';
-                        toast.style.transform = 'translateY(20px)';
-                        setTimeout(() => toast.remove(), 500);
-                    }, 3000);
-                }
-            }
-        }
-    </script>
 </x-layouts::app>

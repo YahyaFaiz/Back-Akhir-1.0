@@ -1,8 +1,181 @@
 <x-layouts::app :title="__('Dashboard Utama')">
 
-<!-- ================= CSS & JS LEAFLET CDN ================= -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<!-- ================= SCRIPT ALPINE.JS & LEAFLET ================= -->
+<script>
+    window.dashboardManager = function(initialStats = null, initialReports = null, initialLogs = null) {
+        return {
+            activeFilter: 'Semua',
+            searchBuilding: '',
+            searchLog: '',
+
+            mapInstance: null,
+            markersGroup: null,
+
+            stats: initialStats || {
+                totalAdmin: 0,
+                totalLaporan: 0,
+                pendingCount: 0,
+                onlineCount: 0,
+                geofenceCount: 0
+            },
+
+            reports: initialReports || [],
+
+            logs: initialLogs || [],
+
+            countStatus(st) {
+                return this.reports.filter(r => r.status === st).length;
+            },
+
+            get filteredLogs() {
+                const q = this.searchLog.toLowerCase().trim();
+                if (!q) return this.logs;
+                return this.logs.filter(l =>
+                    (l.user || '').toLowerCase().includes(q) ||
+                    (l.aksi || '').toLowerCase().includes(q) ||
+                    (l.kategori || '').toLowerCase().includes(q)
+                );
+            },
+
+            untanPolygon: {{ \Illuminate\Support\Js::from($untanPolygon ?? null) }},
+
+            // --- PETA LEAFLET JS DASHBOARD ---
+            initDashboardMap() {
+                this.$nextTick(() => {
+                    const mapEl = document.getElementById('dashboard-map');
+                    if (!mapEl || typeof L === 'undefined') return;
+
+                    if (this.mapInstance) {
+                        try {
+                            this.mapInstance.remove();
+                        } catch (e) {}
+                        this.mapInstance = null;
+                    }
+                    if (mapEl._leaflet_id) {
+                        mapEl._leaflet_id = null;
+                        mapEl.innerHTML = '';
+                    }
+
+                    this.mapInstance = L.map('dashboard-map', {
+                        zoomControl: true,
+                        attributionControl: false
+                    }).setView([-0.0562, 109.3448], 15);
+
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 20,
+                        maxNativeZoom: 19
+                    }).addTo(this.mapInstance);
+
+                    // Layer Poligon Geofence Kampus
+                    if (this.untanPolygon && this.untanPolygon.length >= 3) {
+                        const poly = L.polygon(this.untanPolygon, {
+                            color: '#6366f1',
+                            fillColor: '#818cf8',
+                            fillOpacity: 0.08,
+                            weight: 1.5,
+                            dashArray: '4, 4',
+                            pmIgnore: true
+                        }).addTo(this.mapInstance);
+
+                        if (this.reports.length === 0) {
+                            this.mapInstance.fitBounds(poly.getBounds(), { padding: [20, 20] });
+                        }
+                    }
+
+                    this.markersGroup = new L.FeatureGroup().addTo(this.mapInstance);
+                    this.renderMarkers();
+
+                    if (this.markersGroup.getLayers().length > 0) {
+                        this.fitMapBounds();
+                    }
+
+                    setTimeout(() => {
+                        if (this.mapInstance) this.mapInstance.invalidateSize();
+                    }, 150);
+                });
+            },
+
+            renderMarkers() {
+                if (!this.mapInstance || !this.markersGroup) return;
+
+                this.markersGroup.clearLayers();
+
+                const q = this.searchBuilding.toLowerCase().trim();
+
+                const filtered = this.reports.filter(r => {
+                    const matchSt = this.activeFilter === 'Semua' || r.status === this.activeFilter;
+                    const matchQ = !q ||
+                        (r.judul || '').toLowerCase().includes(q) ||
+                        (r.lokasi || '').toLowerCase().includes(q);
+                    return matchSt && matchQ;
+                });
+
+                filtered.forEach(r => {
+                    if (typeof r.lat !== 'number' || typeof r.lng !== 'number' || isNaN(r.lat) || isNaN(r.lng)) {
+                        return;
+                    }
+
+                    const colorMap = {
+                        'Menunggu': '#d97706',  // Kuning / Amber
+                        'Pending': '#d97706',   // Fallback old data
+                        'Voting': '#2563eb',    // Biru
+                        'Perbaikan': '#6366f1', // Indigo
+                        'Selesai': '#059669',   // Hijau
+                        'Ditolak': '#dc2626'    // Merah
+                    };
+
+                    const markerColor = colorMap[r.status] || '#6366f1';
+
+                    const marker = L.circleMarker([r.lat, r.lng], {
+                        radius: 8,
+                        color: markerColor,
+                        fillColor: markerColor,
+                        fillOpacity: 0.85,
+                        weight: 2,
+                        pmIgnore: true
+                    }).addTo(this.markersGroup);
+
+                    marker.bindPopup(`
+                        <div class="p-1 space-y-1 text-xs">
+                            <div class="font-bold text-neutral-900">${r.judul}</div>
+                            <div class="text-neutral-500">${r.lokasi}</div>
+                            <div class="text-[10px] font-mono text-neutral-400">Lat: ${Number(r.lat).toFixed(4)}, Lng: ${Number(r.lng).toFixed(4)}</div>
+                            <div class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold text-white mt-1" style="background-color: ${markerColor}">
+                                Status: ${r.status}
+                            </div>
+                        </div>
+                    `);
+                });
+            },
+
+            filterMarkers() {
+                this.renderMarkers();
+            },
+
+            fitMapBounds() {
+                if (this.mapInstance && this.markersGroup && this.markersGroup.getLayers().length > 0) {
+                    this.mapInstance.fitBounds(this.markersGroup.getBounds(), { padding: [30, 30], maxZoom: 18 });
+                }
+            },
+
+            refreshDashboard() {
+                if (this.mapInstance) {
+                    this.mapInstance.invalidateSize();
+                    this.renderMarkers();
+                    this.fitMapBounds();
+                }
+                const toast = document.createElement('div');
+                toast.className = 'fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl text-xs font-bold text-white bg-emerald-600 transition-all duration-500';
+                toast.textContent = 'Sistem & peta spasial berhasil diperbarui!';
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 400);
+                }, 2500);
+            }
+        };
+    };
+</script>
 
 <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl"
      x-data="dashboardManager(
@@ -93,7 +266,7 @@
 
         <!-- SEKTOR KIRI (2/3): PETA SEBARAN SPASIAL & MARKER LAPORAN -->
         <div class="lg:col-span-2 flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 space-y-4">
-            
+
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-100 pb-4 dark:border-neutral-700/60">
                 <div>
                     <h2 class="text-base font-bold text-neutral-900 dark:text-neutral-100">
@@ -139,13 +312,13 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 block">
                     🎨 LEGENDA & TOTAL MARKER KESELURUHAN:
                 </span>
-                
+
                 <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
                     <div class="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
                         <span>🟡</span> <span x-text="countStatus('Menunggu') + ' Pending (Kuning)'"></span>
                     </div>
                     <span class="text-neutral-300">|</span>
-                    
+
                     <div class="flex items-center gap-1.5 text-blue-700 dark:text-blue-400">
                         <span>🔵</span> <span x-text="countStatus('Voting') + ' Voting (Biru)'"></span>
                     </div>
@@ -198,7 +371,7 @@
                     <template x-for="log in filteredLogs" :key="log.id">
                         <li class="ms-4 transition-all">
                             <div class="absolute -inset-s-1.5 mt-1.5 h-3 w-3 rounded-full border border-white bg-indigo-500 dark:border-neutral-800"></div>
-                            
+
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[10px] font-mono text-neutral-400 dark:text-neutral-500" x-text="log.waktu"></span>
                                 <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[9px] font-bold ring-1 ring-inset"
@@ -216,152 +389,4 @@
     </div>
 </div>
 
-<!-- ================= SCRIPT ALPINE.JS & LEAFLET ================= -->
-<script>
-    window.dashboardManager = function(initialStats = null, initialReports = null, initialLogs = null) {
-        return {
-            activeFilter: 'Semua',
-            searchBuilding: '',
-            searchLog: '',
-
-            mapInstance: null,
-            markersGroup: null,
-
-            // DUMMY JSON STATS METRICS
-            stats: initialStats || {
-                totalAdmin: 12,
-                totalLaporan: 24,
-                pendingCount: 5,
-                onlineCount: 3,
-                geofenceCount: 9
-            },
-
-            // DUMMY JSON SEBARAN MARKER LAPORAN SPASIAL
-            reports: initialReports || [
-                { id: 101, judul: 'AC Bocor Di R. A201', lokasi: 'Gedung A FT (Ruang A201)', status: 'Pending', lat: -0.056200, lng: 109.345000, kategori: 'AC / Pendingin' },
-                { id: 102, judul: 'Lampu Lab Komputer Mati', lokasi: 'Lab Komputer (Gedung D FT)', status: 'Voting', lat: -0.055800, lng: 109.345200, kategori: 'Lampu Kelas' },
-                { id: 103, judul: 'Kran Air Bocor Toilet GKU', lokasi: 'Toilet Lt.2 GKU UNTAN', status: 'Perbaikan', lat: -0.057000, lng: 109.344800, kategori: 'Sanitasi' },
-                { id: 104, judul: 'Proyektor Buram R. B102', lokasi: 'Gedung B FMIPA', status: 'Selesai', lat: -0.056400, lng: 109.343900, kategori: 'Proyektor' },
-                { id: 105, judul: 'Foto Gelap Di Luar Area', lokasi: 'Samping Parkiran FT', status: 'Ditolak', lat: -0.057300, lng: 109.345800, kategori: 'Fasilitas' },
-                { id: 106, judul: 'Sakelar Listrik Longgar', lokasi: 'Gedung A FT (A101)', status: 'Pending', lat: -0.056120, lng: 109.344920, kategori: 'Pencahayaan' },
-                { id: 107, judul: 'Pintu Toilet Patah', lokasi: 'Gedung H FT', status: 'Voting', lat: -0.056500, lng: 109.345500, kategori: 'Sanitasi' }
-            ],
-
-            // DUMMY JSON AUDIT TRAIL LOGS
-            logs: initialLogs || [
-                { id: 1, waktu: '09:15', kategori: '[MODERASI]', katClass: 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/40 dark:text-amber-400', user: 'Admin BMN Teknik', aksi: 'Menyetujui Laporan #LAP-101 untuk diterbitkan ke daftar voting publik.' },
-                { id: 2, waktu: '08:30', kategori: '[GEOFENCE]', katClass: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-950/40 dark:text-indigo-400', user: 'Super Admin UNTAN', aksi: 'Memperbarui koordinat poligon zona Geofence FT Main Zone.' },
-                { id: 3, waktu: '07:45', kategori: '[LOGIN]', katClass: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/40 dark:text-emerald-400', user: 'Admin Prodi Informatika', aksi: 'Berhasil login ke dalam portal administrasi.' },
-                { id: 4, waktu: 'Yesterday', kategori: '[SPK BMN]', katClass: 'bg-purple-50 text-purple-700 ring-purple-600/20 dark:bg-purple-950/40 dark:text-purple-400', user: 'Admin BMN Teknik', aksi: 'Menerbitkan SPK No: SPK/BMN/FT/012 untuk perbaikan kran air.' }
-            ],
-
-            countStatus(st) {
-                return this.reports.filter(r => r.status === st).length;
-            },
-
-            get filteredLogs() {
-                const q = this.searchLog.toLowerCase().trim();
-                if (!q) return this.logs;
-                return this.logs.filter(l => 
-                    l.user.toLowerCase().includes(q) || 
-                    l.aksi.toLowerCase().includes(q) || 
-                    l.kategori.toLowerCase().includes(q)
-                );
-            },
-
-            untanPolygon: @json($untanPolygon ?? null),
-
-            // --- PETA LEAFLET JS DASHBOARD ---
-            initDashboardMap() {
-                this.$nextTick(() => {
-                    const mapEl = document.getElementById('dashboard-map');
-                    if (!mapEl || typeof L === 'undefined') return;
-
-                    if (this.mapInstance) return;
-
-                    this.mapInstance = L.map('dashboard-map', {
-                        zoomControl: true,
-                        attributionControl: false
-                    }).setView([-0.0562, 109.3448], 16);
-
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(this.mapInstance);
-
-                    // Layer Poligon Geofence Kampus
-                    if (this.untanPolygon && this.untanPolygon.length > 0) {
-                        L.polygon(this.untanPolygon, { 
-                            color: '#6366f1', 
-                            fillColor: '#818cf8', 
-                            fillOpacity: 0.08, 
-                            weight: 1.5, 
-                            dashArray: '4, 4' 
-                        }).addTo(this.mapInstance);
-                    }
-
-                    this.markersGroup = new L.FeatureGroup().addTo(this.mapInstance);
-                    this.renderMarkers();
-                });
-            },
-
-            renderMarkers() {
-                if (!this.mapInstance || !this.markersGroup) return;
-
-                this.markersGroup.clearLayers();
-
-                const q = this.searchBuilding.toLowerCase().trim();
-
-                const filtered = this.reports.filter(r => {
-                    const matchSt = this.activeFilter === 'Semua' || r.status === this.activeFilter;
-                    const matchQ = !q || r.judul.toLowerCase().includes(q) || r.lokasi.toLowerCase().includes(q);
-                    return matchSt && matchQ;
-                });
-
-                filtered.forEach(r => {
-                    const colorMap = {
-                        'Menunggu': '#d97706',  // Kuning / Amber
-                        'Pending': '#d97706',   // Fallback old data
-                        'Voting': '#2563eb',    // Biru
-                        'Perbaikan': '#6366f1', // Indigo
-                        'Selesai': '#059669',   // Hijau
-                        'Ditolak': '#dc2626'    // Merah
-                    };
-
-                    const markerColor = colorMap[r.status] || '#6366f1';
-
-                    const marker = L.circleMarker([r.lat, r.lng], {
-                        radius: 8,
-                        color: markerColor,
-                        fillColor: markerColor,
-                        fillOpacity: 0.85,
-                        weight: 2
-                    }).addTo(this.markersGroup);
-
-                    marker.bindPopup(`
-                        <div class="p-1 space-y-1 text-xs">
-                            <div class="font-bold text-neutral-900">${r.judul}</div>
-                            <div class="text-neutral-500">${r.lokasi}</div>
-                            <div class="text-[10px] font-mono text-neutral-400">Lat: ${r.lat.toFixed(4)}, Lng: ${r.lng.toFixed(4)}</div>
-                            <div class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold text-white mt-1" style="background-color: ${markerColor}">
-                                Status: ${r.status}
-                            </div>
-                        </div>
-                    `);
-                });
-            },
-
-            filterMarkers() {
-                this.renderMarkers();
-            },
-
-            fitMapBounds() {
-                if (this.mapInstance && this.markersGroup && this.markersGroup.getLayers().length > 0) {
-                    this.mapInstance.fitBounds(this.markersGroup.getBounds(), { padding: [20, 20] });
-                }
-            },
-
-            refreshDashboard() {
-                alert('Sistem & peta spasial berhasil diperbarui!');
-            }
-        };
-    };
-</script>
 </x-layouts::app>

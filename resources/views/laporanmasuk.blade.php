@@ -1,4 +1,261 @@
-<x-layouts::app :title="__('Laporan Masuk')"> 
+<x-layouts::app :title="__('Laporan Masuk')">
+<!-- ================= LOGIKA ALPINE.JS & LEAFLET ================= -->
+<script>
+    window.laporanManager = function() {
+        return {
+            activeTab: {{ \Illuminate\Support\Js::from($activeTab ?? 'Semua') }},
+            activeRegion: {{ \Illuminate\Support\Js::from($activeRegion ?? 'Semua Area') }},
+            searchQuery: {{ \Illuminate\Support\Js::from($searchQuery ?? '') }},
+            currentPage: 1,
+            perPage: 10,
+
+            showModerasiModal: false,
+            showDetailModal: false,
+            selectedReport: null,
+
+            // State Modal 1 (Moderasi Awal)
+            keputusanModerasi: 'publish',
+            catatanModerasi: '',
+            votingRadius: 20,
+            moderasiMapInstance: null,
+            moderasiMarker: null,
+
+            // State Modal 2 (Kelola BMN)
+            bmnStatus: 'Voting',
+            nomorSPK: '',
+            catatanTeknisi: '',
+
+            laporan: {{ \Illuminate\Support\Js::from($reports ?? []) }},
+
+            countStatus(st) {
+                return this.laporan.filter(l => l.status === st).length;
+            },
+
+            applyFilter() {
+                this.currentPage = 1;
+            },
+
+            get filteredLaporan() {
+                return this.laporan.filter(l => {
+                    const matchTab = this.activeTab === 'Semua' || l.status === this.activeTab;
+
+                    let matchRegion = true;
+                    if (this.activeRegion !== 'Semua Area') {
+                        matchRegion = l.statusGeofence === this.activeRegion;
+                    }
+
+                    const q = (this.searchQuery || '').toLowerCase().trim();
+                    const matchQuery = !q ||
+                        (l.judul && l.judul.toLowerCase().includes(q)) ||
+                        (l.lokasiFisik && l.lokasiFisik.toLowerCase().includes(q)) ||
+                        (l.emailPelapor && l.emailPelapor.toLowerCase().includes(q));
+
+                    return matchTab && matchRegion && matchQuery;
+                });
+            },
+
+            get paginatedLaporan() {
+                const start = (this.currentPage - 1) * this.perPage;
+                return this.filteredLaporan.slice(start, start + this.perPage);
+            },
+
+            get maxPage() {
+                return Math.ceil(this.filteredLaporan.length / this.perPage) || 1;
+            },
+
+            get startData() {
+                return this.filteredLaporan.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+            },
+
+            get endData() {
+                return Math.min(this.currentPage * this.perPage, this.filteredLaporan.length);
+            },
+
+            // --- MODAL 1: MODERASI AWAL ---
+            openModerasiModal(item) {
+                this.selectedReport = item;
+                this.keputusanModerasi = 'publish';
+                this.catatanModerasi = '';
+                this.votingRadius = item.votingRadius || 20;
+                this.showModerasiModal = true;
+
+                this.$nextTick(() => {
+                    setTimeout(() => {
+                        this.initModerasiMap();
+                    }, 80);
+                });
+            },
+
+            closeModerasiModal() {
+                this.showModerasiModal = false;
+            },
+
+            initModerasiMap() {
+                const mapEl = document.getElementById('modal-moderasi-map');
+                if (!mapEl || typeof L === 'undefined' || !this.selectedReport) return;
+
+                const coords = [Number(this.selectedReport.lat), Number(this.selectedReport.lng)];
+
+                if (this.moderasiMapInstance && this.moderasiMapInstance.getContainer() !== mapEl) {
+                    try {
+                        this.moderasiMapInstance.remove();
+                    } catch (e) {}
+                    this.moderasiMapInstance = null;
+                    this.moderasiMarker = null;
+                }
+
+                if (!this.moderasiMapInstance) {
+                    if (mapEl._leaflet_id) {
+                        mapEl._leaflet_id = null;
+                        mapEl.innerHTML = '';
+                    }
+                    this.moderasiMapInstance = L.map('modal-moderasi-map', {
+                        zoomControl: true,
+                        attributionControl: false
+                    }).setView(coords, 17);
+
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 20,
+                        maxNativeZoom: 19
+                    }).addTo(this.moderasiMapInstance);
+
+                    this.moderasiMarker = L.marker(coords).addTo(this.moderasiMapInstance);
+                } else {
+                    this.moderasiMapInstance.setView(coords, 17);
+                    if (this.moderasiMarker) {
+                        this.moderasiMarker.setLatLng(coords);
+                    } else {
+                        this.moderasiMarker = L.marker(coords).addTo(this.moderasiMapInstance);
+                    }
+                }
+
+                this.moderasiMarker.bindPopup(`<b>${this.selectedReport.judul}</b><br>Geotag Kamera Pelapor`).openPopup();
+
+                setTimeout(() => {
+                    if (this.moderasiMapInstance) this.moderasiMapInstance.invalidateSize();
+                }, 200);
+            },
+
+            async eksekusiModerasi(keputusan) {
+                if (!this.selectedReport) return;
+
+                try {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const payload = {
+                        keputusan: keputusan,
+                        catatan: this.catatanModerasi
+                    };
+
+                    if (keputusan === 'publish') {
+                        payload.voting_radius = this.votingRadius;
+                    }
+
+                    const response = await fetch(`/laporanmasuk/${this.selectedReport.id}/moderate`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        this.showNotification(data.message || 'Gagal memproses moderasi.', 'error');
+                        return;
+                    }
+
+                    const idx = this.laporan.findIndex(l => l.id === this.selectedReport.id);
+                    if (idx !== -1) {
+                        this.laporan[idx] = data.report;
+                    }
+
+                    this.showNotification(data.message, keputusan === 'reject' ? 'error' : 'success');
+                    this.closeModerasiModal();
+                } catch (error) {
+                    console.error(error);
+                    this.showNotification('Terjadi kesalahan jaringan.', 'error');
+                }
+            },
+
+            // --- MODAL 2: KELOLA STATUS BMN ---
+            openDetailModal(item) {
+                this.selectedReport = item;
+                this.bmnStatus = item.status;
+                this.nomorSPK = item.nomorSPK || '';
+                this.catatanTeknisi = item.catatanTeknisi || '';
+                this.showDetailModal = true;
+            },
+
+            closeDetailModal() {
+                this.showDetailModal = false;
+            },
+
+            async simpanPerubahanBMN() {
+                if (!this.selectedReport) return;
+
+                try {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const response = await fetch(`/laporanmasuk/${this.selectedReport.id}/bmn`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            status: this.bmnStatus,
+                            nomor_spk: this.nomorSPK,
+                            catatan_teknisi: this.catatanTeknisi
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        this.showNotification(data.message || 'Gagal memperbarui status BMN.', 'error');
+                        return;
+                    }
+
+                    const idx = this.laporan.findIndex(l => l.id === this.selectedReport.id);
+                    if (idx !== -1) {
+                        this.laporan[idx] = data.report;
+                    }
+
+                    this.showNotification(data.message, 'success');
+                    this.closeDetailModal();
+                } catch (error) {
+                    console.error(error);
+                    this.showNotification('Terjadi kesalahan jaringan.', 'error');
+                }
+            },
+
+            showNotification(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = `fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-500 ${
+                    type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
+                }`;
+                toast.textContent = message;
+                document.body.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(20px)';
+                    setTimeout(() => toast.remove(), 500);
+                }, 3000);
+            },
+
+            refreshData() {
+                window.location.reload();
+            },
+
+            printRekap() {
+                window.print();
+            }
+        };
+    };
+</script>
+
 <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl" x-data="laporanManager()">
 
     <!-- ================= 1. HEADER & BARIS AKSI UTAMA ================= -->
@@ -640,239 +897,4 @@
         </div>
     </div>
 </div>
-
-<!-- ================= LOGIKA ALPINE.JS & LEAFLET MOCKUP ================= -->
-<script>
-    function laporanManager() {
-        return {
-            activeTab: '{{ $activeTab }}',
-            activeRegion: '{{ $activeRegion }}',
-            searchQuery: '{{ $searchQuery }}',
-            currentPage: 1,
-            perPage: 10,
-
-            showModerasiModal: false,
-            showDetailModal: false,
-            selectedReport: null,
-
-            // State Modal 1 (Moderasi Awal)
-            keputusanModerasi: 'publish',
-            catatanModerasi: '',
-            votingRadius: 20,
-            moderasiMapInstance: null,
-
-            // State Modal 2 (Kelola BMN)
-            bmnStatus: 'Voting',
-            nomorSPK: '',
-            catatanTeknisi: '',
-
-            laporan: @json($reports ?? []),
-
-            countStatus(st) {
-                return this.laporan.filter(l => l.status === st).length;
-            },
-
-            applyFilter() {
-                this.currentPage = 1;
-            },
-
-            get filteredLaporan() {
-                return this.laporan.filter(l => {
-                    const matchTab = this.activeTab === 'Semua' || l.status === this.activeTab;
-                    
-                    let matchRegion = true;
-                    if (this.activeRegion !== 'Semua Area') {
-                        matchRegion = l.statusGeofence === this.activeRegion;
-                    }
-
-                    const q = this.searchQuery.toLowerCase().trim();
-                    const matchQuery = !q || (l.judul && l.judul.toLowerCase().includes(q)) || (l.lokasiFisik && l.lokasiFisik.toLowerCase().includes(q)) || (l.emailPelapor && l.emailPelapor.toLowerCase().includes(q));
-                    
-                    return matchTab && matchRegion && matchQuery;
-                });
-            },
-
-            get paginatedLaporan() {
-                const start = (this.currentPage - 1) * this.perPage;
-                return this.filteredLaporan.slice(start, start + this.perPage);
-            },
-
-            get maxPage() {
-                return Math.ceil(this.filteredLaporan.length / this.perPage) || 1;
-            },
-
-            get startData() {
-                return this.filteredLaporan.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
-            },
-
-            get endData() {
-                return Math.min(this.currentPage * this.perPage, this.filteredLaporan.length);
-            },
-
-            // --- MODAL 1: MODERASI AWAL ---
-            openModerasiModal(item) {
-                this.selectedReport = item;
-                this.keputusanModerasi = 'publish';
-                this.catatanModerasi = '';
-                this.votingRadius = item.votingRadius || 20;
-                this.showModerasiModal = true;
-
-                this.$nextTick(() => {
-                    this.initModerasiMap();
-                });
-            },
-
-            closeModerasiModal() {
-                this.showModerasiModal = false;
-            },
-
-            initModerasiMap() {
-                const mapEl = document.getElementById('modal-moderasi-map');
-                if (!mapEl || typeof L === 'undefined' || !this.selectedReport) return;
-
-                const coords = [this.selectedReport.lat, this.selectedReport.lng];
-
-                if (!this.moderasiMapInstance) {
-                    this.moderasiMapInstance = L.map('modal-moderasi-map', {
-                        zoomControl: false,
-                        attributionControl: false
-                    }).setView(coords, 17);
-                    
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(this.moderasiMapInstance);
-                    
-                    this.moderasiMarker = L.marker(coords).addTo(this.moderasiMapInstance);
-                } else {
-                    this.moderasiMapInstance.setView(coords, 17);
-                    if (this.moderasiMarker) {
-                        this.moderasiMarker.setLatLng(coords);
-                    } else {
-                        this.moderasiMarker = L.marker(coords).addTo(this.moderasiMapInstance);
-                    }
-                }
-                
-                this.moderasiMarker.bindPopup(`<b>${this.selectedReport.judul}</b><br>Geotag Kamera Pelapor`).openPopup();
-
-                setTimeout(() => {
-                    if (this.moderasiMapInstance) this.moderasiMapInstance.invalidateSize();
-                }, 300);
-            },
-
-            async eksekusiModerasi(keputusan) {
-                if (!this.selectedReport) return;
-                
-                try {
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                    const payload = {
-                        keputusan: keputusan,
-                        catatan: this.catatanModerasi
-                    };
-                    
-                    if (keputusan === 'publish') {
-                        payload.voting_radius = this.votingRadius;
-                    }
-
-                    const response = await fetch(`/laporanmasuk/${this.selectedReport.id}/moderate`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify(payload)
-                    });
-
-                    const data = await response.json();
-                    if (!response.ok) {
-                        alert(data.message || 'Gagal memproses moderasi.');
-                        return;
-                    }
-
-                    // Update local data
-                    const idx = this.laporan.findIndex(l => l.id === this.selectedReport.id);
-                    if (idx !== -1) {
-                        this.laporan[idx] = data.report;
-                    }
-
-                    this.showNotification(data.message, keputusan === 'reject' ? 'error' : 'success');
-                    this.closeModerasiModal();
-                } catch (error) {
-                    console.error(error);
-                    alert('Terjadi kesalahan jaringan.');
-                }
-            },
-
-            // --- MODAL 2: KELOLA STATUS BMN ---
-            openDetailModal(item) {
-                this.selectedReport = item;
-                this.bmnStatus = item.status;
-                this.showDetailModal = true;
-            },
-
-            closeDetailModal() {
-                this.showDetailModal = false;
-            },
-
-            async simpanPerubahanBMN() {
-                if (!this.selectedReport) return;
-                
-                try {
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                    const response = await fetch(`/laporanmasuk/${this.selectedReport.id}/bmn`, {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify({
-                            status: this.bmnStatus,
-                            nomor_spk: this.nomorSPK,
-                            catatan_teknisi: this.catatanTeknisi
-                        })
-                    });
-
-                    const data = await response.json();
-                    if (!response.ok) {
-                        alert(data.message || 'Gagal memperbarui status BMN.');
-                        return;
-                    }
-
-                    const idx = this.laporan.findIndex(l => l.id === this.selectedReport.id);
-                    if (idx !== -1) {
-                        this.laporan[idx] = data.report;
-                    }
-
-                    this.showNotification(data.message, 'success');
-                    this.closeDetailModal();
-                } catch (error) {
-                    console.error(error);
-                    alert('Terjadi kesalahan jaringan.');
-                }
-            },
-
-            showNotification(message, type = 'success') {
-                const toast = document.createElement('div');
-                toast.className = `fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-500 ${
-                    type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
-                }`;
-                toast.textContent = message;
-                document.body.appendChild(toast);
-
-                setTimeout(() => {
-                    toast.style.opacity = '0';
-                    toast.style.transform = 'translateY(20px)';
-                    setTimeout(() => toast.remove(), 500);
-                }, 3000);
-            },
-
-            refreshData() {
-                window.location.reload();
-            },
-
-            printRekap() {
-                alert('Mencetak Rekapitulasi Laporan Masuk...');
-            }
-        }
-    }
-</script>
 </x-layouts::app>

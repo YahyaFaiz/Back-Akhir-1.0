@@ -30,11 +30,13 @@ class Geofence extends Model
     public const SCOPE_UNTAN = 'UNTAN';
     public const SCOPE_FAKULTAS = 'Fakultas';
     public const SCOPE_PRODI = 'Prodi';
+    public const SCOPE_GEDUNG = 'Gedung';
 
     public const SCOPES = [
         self::SCOPE_UNTAN,
         self::SCOPE_FAKULTAS,
         self::SCOPE_PRODI,
+        self::SCOPE_GEDUNG,
     ];
 
     // ─── Casts ──────────────────────────────────────────────────────────

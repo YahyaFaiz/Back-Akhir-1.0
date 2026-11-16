@@ -1037,7 +1037,10 @@ class ReportWorkflowTest extends TestCase
         $response->assertSee($votingReport->fresh()->kode_laporan);
         $response->assertSee('Koridor Fakultas Teknik Lt.2');
         $response->assertSee('validasi-radar-wave', false);
+        $response->assertSee('upsertReportRadar', false);
         $response->assertSee('createUserIcon', false);
+        $response->assertSee('validasi-user-ping', false);
+        $response->assertDontSee('updateUserMarkerAndRadar', false);
 
         $response->assertDontSee('Laporan Masih Pending Belum Disetujui');
         $response->assertDontSee('Laporan Sedang Dalam Perbaikan Teknisi');
@@ -1149,5 +1152,299 @@ class ReportWorkflowTest extends TestCase
             'report_id' => $report->id,
             'user_id' => $voterOutside->id,
         ]);
+    }
+
+    public function test_pemetaanwilayah_crud_four_layers_untan_fakultas_prodi_gedung_and_non_destructive_delete(): void
+    {
+        $this->seed([
+            FacultyStudyProgramSeeder::class,
+            GeofenceSeeder::class,
+        ]);
+
+        $superAdmin = User::factory()->create([
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+
+        // 1. READ: Pemetaanwilayah page loads all seeded layers and exposes all 4 scope options
+        $indexResponse = $this->actingAs($superAdmin)->get(route('pemetaanwilayah'));
+        $indexResponse->assertOk();
+        $indexResponse->assertSee('leaflet-geoman', false);
+        $allowedScopes = $indexResponse->viewData('allowedScopesData');
+        $this->assertArrayHasKey('UNTAN', $allowedScopes);
+        $this->assertArrayHasKey('Fakultas', $allowedScopes);
+        $this->assertArrayHasKey('Prodi', $allowedScopes);
+        $this->assertArrayHasKey('Gedung', $allowedScopes);
+
+        // 2. CREATE (Fakultas layer inside UNTAN boundary - use Fakultas Hukum which is not yet seeded in GeofenceSeeder)
+        $createFakultas = $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Fakultas Hukum',
+            'scope' => Geofence::SCOPE_FAKULTAS,
+            'luas' => '18.500 m²',
+            'coordinates' => [
+                [-0.0575, 109.3425],
+                [-0.0575, 109.3435],
+                [-0.0579, 109.3435],
+                [-0.0579, 109.3425],
+            ],
+        ]);
+        $createFakultas->assertCreated()
+            ->assertJsonPath('geofence.nama', 'Fakultas Hukum')
+            ->assertJsonPath('geofence.scope', 'Fakultas')
+            ->assertJsonPath('geofence.parent_nama', 'Kawasan Universitas Tanjungpura (UNTAN)');
+
+        $fakultasGeofenceId = $createFakultas->json('geofence.id');
+
+        // 3. CREATE (Prodi layer linked to parent Faculty)
+        $createProdi = $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Sistem Informasi',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '4.200 m²',
+            'coordinates' => [
+                [-0.0561, 109.3454],
+                [-0.0561, 109.3458],
+                [-0.0564, 109.3458],
+                [-0.0564, 109.3454],
+            ],
+        ]);
+        $createProdi->assertCreated()
+            ->assertJsonPath('geofence.nama', 'Sistem Informasi')
+            ->assertJsonPath('geofence.scope', 'Prodi')
+            ->assertJsonPath('geofence.parent_nama', 'Fakultas Teknik');
+
+        $prodiGeofenceId = $createProdi->json('geofence.id');
+
+        // 4. CREATE (Gedung layer inside UNTAN & linked to parent territory)
+        $createGedung = $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Gedung Laboratorium Terpadu FT',
+            'scope' => Geofence::SCOPE_GEDUNG,
+            'parent_nama' => 'Fakultas Teknik',
+            'kode' => 'LAB-FT',
+            'deskripsi' => 'Gedung Laboratorium Utama Fakultas Teknik',
+            'luas' => '1.250 m²',
+            'coordinates' => [
+                [-0.0558, 109.3455],
+                [-0.0558, 109.3457],
+                [-0.0560, 109.3457],
+                [-0.0560, 109.3455],
+            ],
+        ]);
+        $createGedung->assertCreated()
+            ->assertJsonPath('geofence.nama', 'Gedung Laboratorium Terpadu FT')
+            ->assertJsonPath('geofence.scope', 'Gedung')
+            ->assertJsonPath('geofence.parent_nama', 'Fakultas Teknik')
+            ->assertJsonPath('geofence.kode', 'LAB-FT');
+
+        $gedungGeofenceId = $createGedung->json('geofence.id');
+
+        $this->assertDatabaseHas('gedungs', [
+            'nama' => 'Gedung Laboratorium Terpadu FT',
+            'kode' => 'LAB-FT',
+            'scope' => 'Fakultas Teknik',
+        ]);
+
+        // 5. UPDATE (Modify Gedung polygon coordinates via Leaflet-Geoman edit)
+        $updatedCoords = [
+            [-0.05575, 109.34545],
+            [-0.05575, 109.34575],
+            [-0.05602, 109.34575],
+            [-0.05602, 109.34545],
+        ];
+        $updateGedung = $this->actingAs($superAdmin)->putJson(route('geofence.update', $gedungGeofenceId), [
+            'nama' => 'Gedung Laboratorium Terpadu FT',
+            'scope' => Geofence::SCOPE_GEDUNG,
+            'parent_nama' => 'Fakultas Teknik',
+            'kode' => 'LAB-FT',
+            'luas' => '1.500 m²',
+            'coordinates' => $updatedCoords,
+        ]);
+        $updateGedung->assertOk()
+            ->assertJsonPath('geofence.luas', '1.500 m²');
+
+        $this->assertSame($updatedCoords, Geofence::findOrFail($gedungGeofenceId)->coordinates);
+
+        // 6. DELETE: Deleting polygons must NOT delete master records in faculties, study_programs, or gedungs
+        $this->actingAs($superAdmin)->deleteJson(route('geofence.destroy', $gedungGeofenceId))->assertOk();
+        $this->actingAs($superAdmin)->deleteJson(route('geofence.destroy', $prodiGeofenceId))->assertOk();
+        $this->actingAs($superAdmin)->deleteJson(route('geofence.destroy', $fakultasGeofenceId))->assertOk();
+
+        $this->assertDatabaseMissing('geofences', ['id' => $gedungGeofenceId]);
+        $this->assertDatabaseMissing('geofences', ['id' => $prodiGeofenceId]);
+        $this->assertDatabaseMissing('geofences', ['id' => $fakultasGeofenceId]);
+
+        // Master records in faculties, study_programs, and gedungs remain intact!
+        $this->assertDatabaseHas('faculties', ['name' => 'Fakultas Hukum']);
+        $this->assertDatabaseHas('study_programs', ['name' => 'Sistem Informasi']);
+        $this->assertDatabaseHas('gedungs', ['nama' => 'Gedung Laboratorium Terpadu FT', 'kode' => 'LAB-FT']);
+    }
+
+    public function test_pemetaanwilayah_backend_validates_polygon_geometry_self_intersection_overlap_duplicates_and_parent_bounds(): void
+    {
+        $this->seed([
+            FacultyStudyProgramSeeder::class,
+            GeofenceSeeder::class,
+        ]);
+
+        $superAdmin = User::factory()->create([
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+
+        // 1. Reject polygon with fewer than 3 unique vertices (e.g. duplicate vertices)
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Sistem Informasi',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '100 m²',
+            'coordinates' => [
+                [-0.0561, 109.3454],
+                [-0.0561, 109.3454],
+                [-0.0562, 109.3455],
+            ],
+        ])->assertStatus(422);
+
+        // 2. Reject self-intersecting (bowtie) polygon
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Sistem Informasi',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '500 m²',
+            'coordinates' => [
+                [-0.0561, 109.3454],
+                [-0.0564, 109.3458],
+                [-0.0561, 109.3458],
+                [-0.0564, 109.3454],
+            ],
+        ])->assertStatus(422)
+          ->assertJsonValidationErrors(['coordinates']);
+
+        // 3. Reject duplicate polygon for 'Informatika' on Prodi layer (already seeded)
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Informatika',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '900 m²',
+            'coordinates' => [
+                [-0.0561, 109.3454],
+                [-0.0561, 109.3457],
+                [-0.0563, 109.3457],
+                [-0.0563, 109.3454],
+            ],
+        ])->assertStatus(422)
+          ->assertJsonValidationErrors(['nama']);
+
+        // 4. Reject child polygon (Prodi / Fakultas / Gedung) outside UNTAN boundary
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Sistem Informasi',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '1.200 m²',
+            'coordinates' => [
+                [-0.0850, 109.3800],
+                [-0.0850, 109.3810],
+                [-0.0860, 109.3810],
+                [-0.0860, 109.3800],
+            ],
+        ])->assertStatus(422)
+          ->assertJsonValidationErrors(['coordinates']);
+
+        // 5. Reject same-layer overlap: 'Sistem Informasi' (Prodi) overlapping seeded 'Informatika' (Prodi) [-0.0557..-0.0560, 109.3450..109.3453]
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Sistem Informasi',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '1.200 m²',
+            'coordinates' => [
+                [-0.0558, 109.3451],
+                [-0.0558, 109.3455],
+                [-0.0561, 109.3455],
+                [-0.0561, 109.3451],
+            ],
+        ])->assertStatus(422)
+          ->assertJsonValidationErrors(['coordinates']);
+
+        // 6. Allow adjacent polygon in the same layer that shares a snapped border with 'Informatika' without interior overlap
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'Sistem Informasi',
+            'scope' => Geofence::SCOPE_PRODI,
+            'luas' => '1.100 m²',
+            'coordinates' => [
+                [-0.0557, 109.3453],
+                [-0.0557, 109.3456],
+                [-0.0560, 109.3456],
+                [-0.0560, 109.3453],
+            ],
+        ])->assertCreated();
+
+        // 7. Allow multiple UNTAN global polygons with manual names (e.g. 'UNTAN 1', 'UNTAN 2')
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'UNTAN 1',
+            'scope' => Geofence::SCOPE_UNTAN,
+            'luas' => '15.000 m²',
+            'coordinates' => [
+                [-0.0620, 109.3400],
+                [-0.0620, 109.3420],
+                [-0.0640, 109.3420],
+                [-0.0640, 109.3400],
+            ],
+        ])->assertCreated()
+          ->assertJsonPath('geofence.nama', 'UNTAN 1')
+          ->assertJsonPath('geofence.scope', Geofence::SCOPE_UNTAN);
+
+        $this->actingAs($superAdmin)->postJson(route('geofence.store'), [
+            'nama' => 'UNTAN 2',
+            'scope' => Geofence::SCOPE_UNTAN,
+            'luas' => '18.000 m²',
+            'coordinates' => [
+                [-0.0645, 109.3400],
+                [-0.0645, 109.3420],
+                [-0.0665, 109.3420],
+                [-0.0665, 109.3400],
+            ],
+        ])->assertCreated()
+          ->assertJsonPath('geofence.nama', 'UNTAN 2')
+          ->assertJsonPath('geofence.scope', Geofence::SCOPE_UNTAN);
+    }
+
+    public function test_all_admin_dashboard_pages_load_head_gis_scripts_and_define_alpine_managers_before_xdata(): void
+    {
+        $this->seed([
+            FacultyStudyProgramSeeder::class,
+            GeofenceSeeder::class,
+            CategorySeeder::class,
+        ]);
+
+        $superAdmin = User::factory()->create([
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+
+        $pagesToVerify = [
+            ['route' => 'dashboard', 'manager' => 'window.dashboardManager', 'xdata' => 'x-data="dashboardManager('],
+            ['route' => 'pemetaanwilayah', 'manager' => 'window.pemetaanMap', 'xdata' => 'x-data="pemetaanMap()"'],
+            ['route' => 'laporanmasuk', 'manager' => 'window.laporanManager', 'xdata' => 'x-data="laporanManager()"'],
+            ['route' => 'kelolaadmin', 'manager' => 'window.adminManager', 'xdata' => 'x-data="adminManager('],
+            ['route' => 'kelolaketegori', 'manager' => 'window.categoryManager', 'xdata' => 'x-data="categoryManager()"'],
+            ['route' => 'rekapitulasi', 'manager' => 'window.recapManager', 'xdata' => 'x-data="recapManager()"'],
+        ];
+
+        foreach ($pagesToVerify as $page) {
+            $response = $this->actingAs($superAdmin)->get(route($page['route']));
+            $response->assertOk();
+
+            $html = $response->getContent();
+
+            // Verify global GIS libraries are loaded in <head> with data-navigate-once
+            $this->assertStringContainsString('leaflet.js" data-navigate-once', $html, "Missing head leaflet.js on {$page['route']}");
+            $this->assertStringContainsString('leaflet-geoman.min.js" data-navigate-once', $html, "Missing head leaflet-geoman on {$page['route']}");
+            $this->assertStringContainsString('turf.min.js" data-navigate-once', $html, "Missing head turf.js on {$page['route']}");
+
+            // Verify Alpine component factory is defined BEFORE x-data and BEFORE </html>
+            $managerPos = strpos($html, $page['manager']);
+            $xdataPos = strpos($html, $page['xdata']);
+            $htmlClosePos = strpos($html, '</html>');
+
+            $this->assertNotFalse($managerPos, "Missing {$page['manager']} on {$page['route']}");
+            $this->assertNotFalse($xdataPos, "Missing {$page['xdata']} on {$page['route']}");
+            $this->assertLessThan($xdataPos, $managerPos, "{$page['manager']} must be declared before {$page['xdata']} on {$page['route']}");
+            $this->assertLessThan($htmlClosePos, $managerPos, "{$page['manager']} must be inside <html> on {$page['route']}");
+        }
+
+        // Also check Account Settings pages
+        $this->actingAs($superAdmin)->get(route('profile.edit'))->assertOk();
+        $this->actingAs($superAdmin)->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('appearance.edit'))->assertOk();
     }
 }

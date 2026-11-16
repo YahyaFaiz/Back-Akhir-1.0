@@ -1,5 +1,173 @@
 <x-layouts::app :title="__('Rekapitulasi & Ekspor Data BMN')">
 
+    <!-- ================= LOGIKA ALPINE.JS REKAPITULASI ================= -->
+    <script>
+        window.recapManager = function() {
+            return {
+                searchQuery: '',
+                perPage: 5,
+                currentPage: 1,
+
+                showSpkModal: false,
+                selectedSpk: null,
+
+                filter: {
+                    startDate: '',
+                    endDate: '',
+                    scope: 'Semua',
+                    category: 'Semua',
+                    status: 'Semua'
+                },
+
+                // DATA AUDIT SAMPLING BMN (Sinkronisasi Database)
+                records: ({{ \Illuminate\Support\Js::from($reports ?? []) }}).map(r => {
+                    let st = r.status;
+                    if (st === 'Perbaikan') st = 'In Progress';
+                    else if (st === 'Selesai') st = 'Completed';
+                    else if (st === 'Voting' || st === 'Menunggu') st = 'Menunggu';
+
+                    return {
+                        id: '#LAP-' + r.id,
+                        tanggal: r.tanggal,
+                        judul: r.judul,
+                        kategori: r.kategori + (r.detailKategori ? ' / ' + r.detailKategori : ''),
+                        gedung: r.statusGeofence,
+                        lokasiDetail: r.lokasiFisik,
+                        scope: r.statusGeofence,
+                        noSpk: r.nomorSPK,
+                        tglSpk: r.nomorSPK ? r.tglSpk : null,
+                        status: st,
+                        raw: r
+                    };
+                }),
+
+                getStatusLabel(st) {
+                    const map = {
+                        'In Progress': 'In Progress (Diperbaiki)',
+                        'Completed': 'Completed (Selesai)',
+                        'Ditolak': 'Ditolak',
+                        'Menunggu': 'Menunggu / Voting'
+                    };
+                    return map[st] || st;
+                },
+
+                get filteredRecords() {
+                    const q = this.searchQuery.toLowerCase().trim();
+                    return this.records.filter(r => {
+                        const matchScope = this.filter.scope === 'Semua' || r.scope === this.filter.scope;
+                        const matchCategory = this.filter.category === 'Semua' || (r.kategori && r.kategori.includes(this.filter.category));
+                        const matchStatus = this.filter.status === 'Semua' || r.status === this.filter.status;
+
+                        let matchDate = true;
+                        if (this.filter.startDate && this.filter.endDate) {
+                            const parts = (r.tanggal || '').split('/');
+                            if (parts.length === 3) {
+                                const reportDate = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+                                const start = new Date(this.filter.startDate);
+                                const end = new Date(this.filter.endDate);
+                                reportDate.setHours(0,0,0,0); start.setHours(0,0,0,0); end.setHours(0,0,0,0);
+                                matchDate = reportDate >= start && reportDate <= end;
+                            }
+                        }
+
+                        const matchQ = !q ||
+                            (r.id || '').toLowerCase().includes(q) ||
+                            (r.judul || '').toLowerCase().includes(q) ||
+                            (r.gedung && r.gedung.toLowerCase().includes(q)) ||
+                            (r.noSpk && r.noSpk.toLowerCase().includes(q));
+
+                        return matchScope && matchCategory && matchStatus && matchDate && matchQ;
+                    });
+                },
+
+                get paginatedRecords() {
+                    const start = (this.currentPage - 1) * this.perPage;
+                    return this.filteredRecords.slice(start, start + this.perPage);
+                },
+
+                get maxPage() {
+                    return Math.ceil(this.filteredRecords.length / this.perPage) || 1;
+                },
+
+                get summary() {
+                    const total = this.filteredRecords.length;
+                    const completed = this.filteredRecords.filter(r => r.status === 'Completed').length;
+                    const inProgress = this.filteredRecords.filter(r => r.status === 'In Progress').length;
+                    const rejected = this.filteredRecords.filter(r => r.status === 'Ditolak').length;
+                    const totalSpk = this.filteredRecords.filter(r => r.noSpk !== null).length;
+
+                    return {
+                        total,
+                        completed,
+                        inProgress,
+                        rejected,
+                        totalSpk
+                    };
+                },
+
+                applyFilter() {
+                    this.currentPage = 1;
+                },
+
+                resetFilter() {
+                    this.filter = {
+                        startDate: '',
+                        endDate: '',
+                        scope: 'Semua',
+                        category: 'Semua',
+                        status: 'Semua'
+                    };
+                    this.searchQuery = '';
+                    this.currentPage = 1;
+                },
+
+                exportPDF() {
+                    window.print();
+                },
+
+                exportExcel() {
+                    const headers = ['ID Laporan', 'Tanggal', 'Judul', 'Kategori', 'Wilayah/Gedung', 'Lokasi Detail', 'No SPK', 'Tanggal SPK', 'Status'];
+                    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+                    const rows = this.filteredRecords.map(r => [
+                        r.id,
+                        r.tanggal,
+                        r.judul,
+                        r.kategori,
+                        r.gedung,
+                        r.lokasiDetail,
+                        r.noSpk || '-',
+                        r.tglSpk || '-',
+                        this.getStatusLabel(r.status)
+                    ].map(escapeCsv).join(','));
+
+                    const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.setAttribute('download', `rekapitulasi-bmn-${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                },
+
+                printAllSPK() {
+                    window.print();
+                },
+
+                printSingleSPK(item) {
+                    this.selectedSpk = item;
+                    this.showSpkModal = true;
+                },
+
+                executePrintWindow() {
+                    window.print();
+                }
+            };
+        };
+    </script>
+
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl" x-data="recapManager()">
 
         <!-- ================= 1. HEADER & DESKRIPSI HALAMAN ================= -->
@@ -350,175 +518,4 @@
             </div>
         </div>
     </div>
-
-    <!-- ================= LOGIKA ALPINE.JS REKAPITULASI ================= -->
-    <script>
-        window.recapManager = function() {
-            return {
-                searchQuery: '',
-                perPage: 5,
-                currentPage: 1,
-
-                showSpkModal: false,
-                selectedSpk: null,
-
-                filter: {
-                    startDate: '',
-                    endDate: '',
-                    scope: 'Semua',
-                    category: 'Semua',
-                    status: 'Semua'
-                },
-
-                // DATA AUDIT SAMPLING BMN
-                // DATA AUDIT SAMPLING BMN (Sinkronisasi Database)
-                records: @json($reports ?? []).map(r => {
-                    let st = r.status;
-                    if (st === 'Perbaikan') st = 'In Progress';
-                    else if (st === 'Selesai') st = 'Completed';
-                    else if (st === 'Voting' || st === 'Menunggu') st = 'Menunggu';
-
-                    return {
-                        id: '#LAP-' + r.id,
-                        tanggal: r.tanggal,
-                        judul: r.judul,
-                        kategori: r.kategori + (r.detailKategori ? ' / ' + r.detailKategori : ''),
-                        gedung: r.statusGeofence,
-                        lokasiDetail: r.lokasiFisik,
-                        scope: r.statusGeofence,
-                        noSpk: r.nomorSPK,
-                        tglSpk: r.nomorSPK ? r.tglSpk : null, // hanya set tgl SPK jika nomor ada
-                        status: st,
-                        raw: r
-                    };
-                }),
-
-                getStatusLabel(st) {
-                    const map = {
-                        'In Progress': 'In Progress (Diperbaiki)',
-                        'Completed': 'Completed (Selesai)',
-                        'Ditolak': 'Ditolak',
-                        'Menunggu': 'Menunggu / Voting'
-                    };
-                    return map[st] || st;
-                },
-
-                get filteredRecords() {
-                    const q = this.searchQuery.toLowerCase().trim();
-                    return this.records.filter(r => {
-                        const matchScope = this.filter.scope === 'Semua' || r.scope === this.filter.scope;
-                        const matchCategory = this.filter.category === 'Semua' || (r.kategori && r.kategori.includes(this.filter.category));
-                        const matchStatus = this.filter.status === 'Semua' || r.status === this.filter.status;
-                        
-                        // Date filter
-                        let matchDate = true;
-                        if (this.filter.startDate && this.filter.endDate) {
-                            // r.tanggal format: d/m/Y. Convert to Date.
-                            const parts = r.tanggal.split('/');
-                            if (parts.length === 3) {
-                                const reportDate = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
-                                const start = new Date(this.filter.startDate);
-                                const end = new Date(this.filter.endDate);
-                                // Set time to midnight for accurate comparison
-                                reportDate.setHours(0,0,0,0); start.setHours(0,0,0,0); end.setHours(0,0,0,0);
-                                matchDate = reportDate >= start && reportDate <= end;
-                            }
-                        }
-
-                        const matchQ = !q || r.id.toLowerCase().includes(q) ||
-                            r.judul.toLowerCase().includes(q) ||
-                            (r.gedung && r.gedung.toLowerCase().includes(q)) ||
-                            (r.noSpk && r.noSpk.toLowerCase().includes(q));
-
-                        return matchScope && matchCategory && matchStatus && matchDate && matchQ;
-                    });
-                },
-
-                get paginatedRecords() {
-                    const start = (this.currentPage - 1) * this.perPage;
-                    return this.filteredRecords.slice(start, start + this.perPage);
-                },
-
-                get maxPage() {
-                    return Math.ceil(this.filteredRecords.length / this.perPage) || 1;
-                },
-
-                get summary() {
-                    const total = this.filteredRecords.length;
-                    const completed = this.filteredRecords.filter(r => r.status === 'Completed').length;
-                    const inProgress = this.filteredRecords.filter(r => r.status === 'In Progress').length;
-                    const rejected = this.filteredRecords.filter(r => r.status === 'Ditolak').length;
-                    const totalSpk = this.filteredRecords.filter(r => r.noSpk !== null).length;
-
-                    return {
-                        total,
-                        completed,
-                        inProgress,
-                        rejected,
-                        totalSpk
-                    };
-                },
-
-                applyFilter() {
-                    this.currentPage = 1;
-                },
-
-                resetFilter() {
-                    this.filter = {
-                        startDate: '',
-                        endDate: '',
-                        scope: 'Semua',
-                        category: 'Semua',
-                        status: 'Semua'
-                    };
-                    this.searchQuery = '';
-                    this.currentPage = 1;
-                },
-
-                exportPDF() {
-                    window.print();
-                },
-
-                exportExcel() {
-                    const headers = ['ID Laporan', 'Tanggal', 'Judul', 'Kategori', 'Wilayah/Gedung', 'Lokasi Detail', 'No SPK', 'Tanggal SPK', 'Status'];
-                    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-                    const rows = this.filteredRecords.map(r => [
-                        r.id,
-                        r.tanggal,
-                        r.judul,
-                        r.kategori,
-                        r.gedung,
-                        r.lokasiDetail,
-                        r.noSpk || '-',
-                        r.tglSpk || '-',
-                        this.getStatusLabel(r.status)
-                    ].map(escapeCsv).join(','));
-
-                    const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
-                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.setAttribute('download', `rekapitulasi-bmn-${new Date().toISOString().slice(0, 10)}.csv`);
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(url);
-                },
-
-                printAllSPK() {
-                    window.print();
-                },
-
-                printSingleSPK(item) {
-                    this.selectedSpk = item;
-                    this.showSpkModal = true;
-                },
-
-                executePrintWindow() {
-                    window.print();
-                }
-            };
-        };
-    </script>
 </x-layouts::app>
