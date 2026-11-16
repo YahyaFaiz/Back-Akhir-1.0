@@ -1446,5 +1446,16 @@ class ReportWorkflowTest extends TestCase
         $this->actingAs($superAdmin)->get(route('profile.edit'))->assertOk();
         $this->actingAs($superAdmin)->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
         $this->actingAs($superAdmin)->get(route('appearance.edit'))->assertOk();
+
+        // Verify Laporan Masuk renders the Leaflet map & marker symbol legend without radar banner, radius animation, or selected marker info panel
+        $laporanMasukHtml = $this->actingAs($superAdmin)->get(route('laporanmasuk'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="laporan-masuk-map"', $laporanMasukHtml);
+        $this->assertStringContainsString('createReportIcon', $laporanMasukHtml);
+        $this->assertStringContainsString('Menunggu Moderasi', $laporanMasukHtml);
+        $this->assertStringNotContainsString('Peta & Radar Spasial Laporan Masuk', $laporanMasukHtml);
+        $this->assertStringNotContainsString('Informasi Marker Laporan Terpilih', $laporanMasukHtml);
+        $this->assertStringNotContainsString('validasi-radar-wave', $laporanMasukHtml);
+        $this->assertStringNotContainsString('createUserIcon', $laporanMasukHtml);
+        $this->assertStringNotContainsString('userMarker', $laporanMasukHtml);
     }
 }

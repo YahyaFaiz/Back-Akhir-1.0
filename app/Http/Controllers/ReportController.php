@@ -48,31 +48,11 @@ class ReportController extends Controller
             $baseQuery->where('status', $activeTab);
         }
 
-        $reports = $baseQuery->get()->map(function ($report) {
-            return [
-                'id' => $report->id,
-                'judul' => $report->judul,
-                'subJudul' => 'Di ' . $report->lokasi_fisik,
-                'kategori' => $report->kategori,
-                'detailKategori' => $report->detail_kategori,
-                'lokasiFisik' => $report->lokasi_fisik,
-                'lat' => (float)$report->lat,
-                'lng' => (float)$report->lng,
-                'emailPelapor' => $report->email_pelapor,
-                'namaPelapor' => $report->nama_pelapor,
-                'nimPelapor' => $report->nim_pelapor,
-                'rolePelapor' => $report->role_pelapor,
-                'voting' => $report->voting,
-                'status' => $report->status,
-                'statusGeofence' => $report->status_geofence,
-                'catatanPelapor' => $report->catatan_pelapor,
-                'fotoUrl' => asset($report->foto_url),
-                'nomorSPK' => $report->nomor_spk,
-                'catatanTeknisi' => $report->catatan_teknisi,
-                'votingRadius' => $report->voting_radius ?? 20,
-                'tanggal' => $report->created_at->format('d/m/Y'),
-                'tglSpk' => $report->updated_at->format('d/m/Y'),
-            ];
+        $reports = $baseQuery->withCount([
+            'votes as setuju_count' => fn ($q) => $q->where('vote', 'setuju'),
+            'votes as tidak_count' => fn ($q) => $q->where('vote', 'tidak'),
+        ])->get()->map(function ($report) {
+            return $this->formatReport($report);
         });
 
         // Filter the region list if they are restricted
@@ -231,8 +211,19 @@ class ReportController extends Controller
 
     private function formatReport(Report $report)
     {
+        if ($report->setuju_count === null || $report->tidak_count === null) {
+            $report->loadCount([
+                'votes as setuju_count' => fn ($q) => $q->where('vote', 'setuju'),
+                'votes as tidak_count' => fn ($q) => $q->where('vote', 'tidak'),
+            ]);
+        }
+
+        $setujuCount = max((int) $report->voting, (int) ($report->setuju_count ?? 0));
+        $tidakCount = (int) ($report->tidak_count ?? 0);
+
         return [
             'id' => $report->id,
+            'kode' => $report->kode_laporan,
             'judul' => $report->judul,
             'subJudul' => 'Di ' . $report->lokasi_fisik,
             'kategori' => $report->kategori,
@@ -244,16 +235,18 @@ class ReportController extends Controller
             'namaPelapor' => $report->nama_pelapor,
             'nimPelapor' => $report->nim_pelapor,
             'rolePelapor' => $report->role_pelapor,
-            'voting' => $report->voting,
+            'voting' => $setujuCount,
+            'setujuCount' => $setujuCount,
+            'tidakCount' => $tidakCount,
             'status' => $report->status,
             'statusGeofence' => $report->status_geofence,
             'catatanPelapor' => $report->catatan_pelapor,
             'fotoUrl' => asset($report->foto_url),
             'nomorSPK' => $report->nomor_spk,
             'catatanTeknisi' => $report->catatan_teknisi,
-            'votingRadius' => $report->voting_radius ?? 20,
-            'tanggal' => $report->created_at->format('d/m/Y'),
-            'tglSpk' => $report->updated_at->format('d/m/Y'),
+            'votingRadius' => (int) ($report->voting_radius ?? 20),
+            'tanggal' => $report->created_at ? $report->created_at->format('d/m/Y') : '-',
+            'tglSpk' => $report->updated_at ? $report->updated_at->format('d/m/Y') : '-',
         ];
     }
 }

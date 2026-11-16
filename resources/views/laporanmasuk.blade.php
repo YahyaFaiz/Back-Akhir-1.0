@@ -12,6 +12,13 @@
             showModerasiModal: false,
             showDetailModal: false,
             selectedReport: null,
+            focusedReport: null,
+            defaultVotingRadius: 20,
+
+            // State Peta Utama Laporan Masuk (Tanpa Marker Posisi Admin & Tanpa Animasi Radius)
+            mainMapInstance: null,
+            reportMarkers: {},
+            selectReportHandler: null,
 
             // State Modal 1 (Moderasi Awal)
             keputusanModerasi: 'publish',
@@ -27,12 +34,40 @@
 
             laporan: {{ \Illuminate\Support\Js::from($reports ?? []) }},
 
+            tag(s) {
+                return ({
+                    'Menunggu': 'bg-amber-50 text-amber-800 border-amber-300',
+                    'Voting': 'bg-blue-50 text-blue-700 border-blue-200',
+                    'Perbaikan': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                    'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    'Ditolak': 'bg-red-50 text-red-700 border-red-200'
+                })[s] || 'bg-neutral-50 text-neutral-800 border-neutral-300';
+            },
+
+            init() {
+                this.$nextTick(() => {
+                    this.initMainMap();
+                });
+            },
+
             countStatus(st) {
                 return this.laporan.filter(l => l.status === st).length;
             },
 
+            getReportRadius(report) {
+                return (report && Number(report.votingRadius) > 0)
+                    ? Number(report.votingRadius)
+                    : this.defaultVotingRadius;
+            },
+
             applyFilter() {
                 this.currentPage = 1;
+                if (this.focusedReport && !this.filteredLaporan.some(r => r.id === this.focusedReport.id)) {
+                    this.focusedReport = null;
+                }
+                this.$nextTick(() => {
+                    this.renderReportMarkers(true);
+                });
             },
 
             get filteredLaporan() {
@@ -69,6 +104,234 @@
 
             get endData() {
                 return Math.min(this.currentPage * this.perPage, this.filteredLaporan.length);
+            },
+
+            // --- PETA UTAMA LAPORAN MASUK (GAYA VALIDASI TANPA MARKER POSISI ADMIN) ---
+            getMarkerIconState(report) {
+                const isSelected = Boolean(this.focusedReport && this.focusedReport.id === report.id);
+                return `${report.status || 'Menunggu'}_${isSelected ? 1 : 0}`;
+            },
+
+            createReportIcon(report, forceHighlight = false) {
+                const isSelected = forceHighlight || (this.focusedReport && this.focusedReport.id === report.id);
+                const status = report ? (report.status || 'Menunggu') : 'Menunggu';
+
+                let bgClass = 'bg-emerald-600 text-white';
+                let statusBadge = '✓';
+
+                if (status === 'Menunggu') {
+                    bgClass = 'bg-amber-500 text-neutral-900';
+                    statusBadge = '!';
+                } else if (status === 'Voting') {
+                    bgClass = 'bg-emerald-600 text-white';
+                    statusBadge = '✓';
+                } else if (status === 'Perbaikan') {
+                    bgClass = 'bg-indigo-600 text-white';
+                    statusBadge = '⚙';
+                } else if (status === 'Selesai') {
+                    bgClass = 'bg-emerald-600 text-white';
+                    statusBadge = '✓';
+                } else if (status === 'Ditolak') {
+                    bgClass = 'bg-red-600 text-white';
+                    statusBadge = '✕';
+                }
+
+                const ringClass = isSelected ? 'ring-4 ring-amber-300 scale-110' : '';
+
+                return L.divIcon({
+                    className: 'validasi-report-marker-wrapper',
+                    html: `
+                        <div class="relative flex flex-col items-center group ${ringClass} transition-transform">
+                            <div class="relative flex items-center justify-center w-9 h-9 rounded-md ${bgClass} border-2 border-neutral-900 shadow-[2px_2px_0_#171717]">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-white text-neutral-900 border border-neutral-900 text-[9px] font-black flex items-center justify-center leading-none">${statusBadge}</span>
+                            </div>
+                            <div class="w-2.5 h-2.5 bg-neutral-900 rotate-45 -mt-1.5"></div>
+                        </div>
+                    `,
+                    iconSize: [40, 46],
+                    iconAnchor: [20, 42],
+                    popupAnchor: [0, -38]
+                });
+            },
+
+            buildPopupHtml(report) {
+                const radius = this.getReportRadius(report);
+                const statusTagClass = this.tag(report.status);
+                const radiusBadge = `<span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase bg-sky-100 text-sky-800 border border-sky-400 rounded">Radius Voting: ${radius}m</span>`;
+
+                const imgHtml = report.fotoUrl
+                    ? `<img src="${report.fotoUrl}" alt="${report.judul}" loading="lazy" decoding="async" class="w-full h-24 object-cover rounded border border-neutral-900 mb-2 bg-neutral-100">`
+                    : '';
+
+                const actionLabel = report.status === 'Menunggu' ? 'Tinjau & Moderasi' : 'Kelola Detail Laporan';
+
+                return `
+                    <div class="w-60 font-sans text-neutral-900 p-0.5">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-[10px] font-black uppercase px-1.5 py-0.5 bg-neutral-900 text-white rounded">${report.kode || ('#' + report.id)}</span>
+                            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 border rounded ${statusTagClass}">${report.status}</span>
+                        </div>
+                        ${imgHtml}
+                        <p class="font-black text-xs leading-snug mb-1">${report.judul}</p>
+                        <p class="text-[11px] font-bold text-neutral-600 mb-0.5">Kategori: <span class="text-neutral-900">${report.kategori || '-'}</span></p>
+                        <p class="text-[11px] text-neutral-600 mb-1.5">Lokasi: ${report.lokasiFisik || '-'}</p>
+                        <div class="flex items-center gap-2 text-[11px] font-bold mb-2">
+                            <span class="px-1.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded">Setuju: ${report.setujuCount ?? report.voting ?? 0}</span>
+                            <span class="px-1.5 py-0.5 bg-red-50 text-red-800 border border-red-300 rounded">Tidak: ${report.tidakCount ?? 0}</span>
+                        </div>
+                        <div class="mb-2">${radiusBadge}</div>
+                        <button type="button" onclick="window.dispatchEvent(new CustomEvent('laporanmasuk-select-report', { detail: ${report.id} }))"
+                            class="w-full py-1.5 px-2 text-[11px] font-black uppercase tracking-wide rounded border-2 border-neutral-900 bg-black text-white">
+                            ${actionLabel}
+                        </button>
+                    </div>
+                `;
+            },
+
+            initMainMap() {
+                const mapEl = document.getElementById('laporan-masuk-map');
+                if (!mapEl || typeof L === 'undefined') return;
+
+                let center = [-0.0562, 109.3445];
+                if (this.laporan.length > 0 && this.laporan[0].lat && this.laporan[0].lng) {
+                    center = [Number(this.laporan[0].lat), Number(this.laporan[0].lng)];
+                }
+
+                if (this.mainMapInstance) {
+                    try {
+                        this.mainMapInstance.remove();
+                    } catch (e) {}
+                    this.mainMapInstance = null;
+                }
+                if (mapEl._leaflet_id) {
+                    mapEl._leaflet_id = null;
+                    mapEl.innerHTML = '';
+                }
+
+                this.reportMarkers = {};
+
+                this.mainMapInstance = L.map('laporan-masuk-map', {
+                    zoomControl: true,
+                    attributionControl: false
+                }).setView(center, 16);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors',
+                    maxZoom: 20,
+                    maxNativeZoom: 19
+                }).addTo(this.mainMapInstance);
+
+                this.renderReportMarkers(true);
+
+                if (this.selectReportHandler) {
+                    window.removeEventListener('laporanmasuk-select-report', this.selectReportHandler);
+                }
+                this.selectReportHandler = (e) => {
+                    const found = this.laporan.find(r => Number(r.id) === Number(e.detail));
+                    if (found) {
+                        if (found.status === 'Menunggu') {
+                            this.openModerasiModal(found);
+                        } else {
+                            this.openDetailModal(found);
+                        }
+                    }
+                };
+                window.addEventListener('laporanmasuk-select-report', this.selectReportHandler);
+
+                setTimeout(() => {
+                    if (this.mainMapInstance) {
+                        this.mainMapInstance.invalidateSize();
+                    }
+                }, 250);
+            },
+
+            renderReportMarkers(fitInitialBounds = false) {
+                if (!this.mainMapInstance || typeof L === 'undefined') return;
+
+                const activeIds = new Set();
+                const bounds = [];
+
+                this.filteredLaporan.forEach(report => {
+                    if (!report || !report.lat || !report.lng) return;
+
+                    activeIds.add(String(report.id));
+                    const latLng = [Number(report.lat), Number(report.lng)];
+                    bounds.push(latLng);
+                    const nextState = this.getMarkerIconState(report);
+
+                    if (this.reportMarkers[report.id]) {
+                        const existingMarker = this.reportMarkers[report.id];
+                        existingMarker.setLatLng(latLng);
+                        if (existingMarker._lastIconState !== nextState) {
+                            existingMarker.setIcon(this.createReportIcon(report));
+                            existingMarker._lastIconState = nextState;
+                        }
+                        if (existingMarker.isPopupOpen()) {
+                            existingMarker.setPopupContent(this.buildPopupHtml(report));
+                        }
+                    } else {
+                        const marker = L.marker(latLng, {
+                            icon: this.createReportIcon(report),
+                            pmIgnore: true
+                        })
+                            .addTo(this.mainMapInstance)
+                            .bindPopup(() => this.buildPopupHtml(report));
+
+                        marker._lastIconState = nextState;
+
+                        marker.on('click', () => {
+                            if (!this.focusedReport || this.focusedReport.id !== report.id) {
+                                this.focusedReport = report;
+                                this.renderReportMarkers(false);
+                            }
+                        });
+
+                        this.reportMarkers[report.id] = marker;
+                    }
+                });
+
+                Object.keys(this.reportMarkers).forEach(id => {
+                    if (!activeIds.has(String(id))) {
+                        this.mainMapInstance.removeLayer(this.reportMarkers[id]);
+                        delete this.reportMarkers[id];
+                    }
+                });
+
+                if (fitInitialBounds && bounds.length > 0) {
+                    this.mainMapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
+                }
+            },
+
+            focusReportOnMap(report) {
+                if (!report) return;
+                this.focusedReport = report;
+                this.renderReportMarkers(false);
+                const mapEl = document.getElementById('laporan-masuk-map');
+                if (mapEl) {
+                    mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                if (this.mainMapInstance && report.lat && report.lng) {
+                    this.mainMapInstance.setView([Number(report.lat), Number(report.lng)], 18, { animate: true });
+                    if (this.reportMarkers[report.id]) {
+                        this.reportMarkers[report.id].openPopup();
+                    }
+                }
+            },
+
+            fitAllMarkers() {
+                if (!this.mainMapInstance) return;
+                const bounds = [];
+                this.filteredLaporan.forEach(r => {
+                    if (r && r.lat && r.lng) {
+                        bounds.push([Number(r.lat), Number(r.lng)]);
+                    }
+                });
+                if (bounds.length > 0) {
+                    this.mainMapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
+                }
             },
 
             // --- MODAL 1: MODERASI AWAL ---
@@ -119,13 +382,20 @@
                         maxNativeZoom: 19
                     }).addTo(this.moderasiMapInstance);
 
-                    this.moderasiMarker = L.marker(coords).addTo(this.moderasiMapInstance);
+                    this.moderasiMarker = L.marker(coords, {
+                        icon: this.createReportIcon(this.selectedReport, true),
+                        pmIgnore: true
+                    }).addTo(this.moderasiMapInstance);
                 } else {
                     this.moderasiMapInstance.setView(coords, 17);
                     if (this.moderasiMarker) {
                         this.moderasiMarker.setLatLng(coords);
+                        this.moderasiMarker.setIcon(this.createReportIcon(this.selectedReport, true));
                     } else {
-                        this.moderasiMarker = L.marker(coords).addTo(this.moderasiMapInstance);
+                        this.moderasiMarker = L.marker(coords, {
+                            icon: this.createReportIcon(this.selectedReport, true),
+                            pmIgnore: true
+                        }).addTo(this.moderasiMapInstance);
                     }
                 }
 
@@ -170,6 +440,12 @@
                     if (idx !== -1) {
                         this.laporan[idx] = data.report;
                     }
+                    if (this.focusedReport && this.focusedReport.id === this.selectedReport.id) {
+                        this.focusedReport = data.report;
+                    }
+                    this.$nextTick(() => {
+                        this.renderReportMarkers(false);
+                    });
 
                     this.showNotification(data.message, keputusan === 'reject' ? 'error' : 'success');
                     this.closeModerasiModal();
@@ -221,6 +497,12 @@
                     if (idx !== -1) {
                         this.laporan[idx] = data.report;
                     }
+                    if (this.focusedReport && this.focusedReport.id === this.selectedReport.id) {
+                        this.focusedReport = data.report;
+                    }
+                    this.$nextTick(() => {
+                        this.renderReportMarkers(false);
+                    });
 
                     this.showNotification(data.message, 'success');
                     this.closeDetailModal();
@@ -257,6 +539,11 @@
 </script>
 
 <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl" x-data="laporanManager()">
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
 
     <!-- ================= 1. HEADER & BARIS AKSI UTAMA ================= -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -342,6 +629,35 @@
         </div>
     </div>
 
+    <!-- ================= 2B. PETA LEAFLET LAPORAN MASUK & LEGENDA SIMBOL MARKER ================= -->
+    <div class="space-y-3">
+        <!-- MAP LEAFLET CONTAINER -->
+        <div class="rounded-md overflow-hidden border-2 border-neutral-900 shadow-[6px_6px_0_#9ca3af] relative z-0 bg-neutral-200" style="height: 380px;" id="laporan-masuk-map" wire:ignore></div>
+
+        <!-- LEGENDA SIMBOL MARKER LAPORAN -->
+        <div class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-neutral-50 border-2 border-neutral-300 rounded-md text-xs font-bold text-neutral-700">
+            <div class="flex flex-wrap items-center gap-4">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3.5 h-3.5 rounded-sm bg-amber-500 border border-neutral-900 inline-block"></span>
+                    <span>Menunggu Moderasi</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3.5 h-3.5 rounded-sm bg-emerald-600 border border-neutral-900 inline-block"></span>
+                    <span>Layak Voting / Selesai</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3.5 h-3.5 rounded-sm bg-indigo-600 border border-neutral-900 inline-block"></span>
+                    <span>Dalam Perbaikan</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3.5 h-3.5 rounded-sm bg-red-600 border border-neutral-900 inline-block"></span>
+                    <span>Ditolak</span>
+                </span>
+            </div>
+            <span class="text-[11px] text-neutral-500">Klik marker pada peta untuk melihat detail laporan</span>
+        </div>
+    </div>
+
     <!-- ================= 3. TABEL UTAMA LAPORAN MASUK ================= -->
     <div
         class="flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 flex-1">
@@ -424,7 +740,7 @@
 
                     <!-- Input Cari Laporan -->
                     <div class="relative w-full sm:w-64">
-                        <input type="text" x-model="searchQuery" @keydown.enter="applyFilter()"
+                        <input type="text" x-model="searchQuery" @input="applyFilter()" @keydown.enter="applyFilter()"
                             placeholder="🔍 Cari Laporan..."
                             class="w-full rounded-xl border border-neutral-200 bg-white py-2 px-4 text-xs text-neutral-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100" />
                     </div>
@@ -480,6 +796,10 @@
                                     x-text="item.lokasiFisik"></div>
                                 <div class="text-[10px] font-mono text-neutral-400"
                                     x-text="'Lat: ' + item.lat + ', Lng: ' + item.lng"></div>
+                                <button type="button" @click="focusReportOnMap(item)"
+                                    class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-400 hover:underline">
+                                    📍 Lihat di Peta
+                                </button>
                             </td>
 
                             <!-- Pelapor -->
@@ -618,7 +938,7 @@
 
                             <!-- Container Map Leaflet -->
                             <div id="modal-moderasi-map" wire:ignore
-                                class="h-48 w-full rounded-lg border border-neutral-200 dark:border-neutral-700 relative z-0">
+                                class="h-48 w-full rounded-md overflow-hidden border-2 border-neutral-900 shadow-[4px_4px_0_#9ca3af] bg-neutral-200 relative z-0">
                             </div>
 
                             <div class="mt-3 space-y-1 text-xs">
