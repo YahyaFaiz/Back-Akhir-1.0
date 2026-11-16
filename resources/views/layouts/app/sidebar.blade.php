@@ -12,9 +12,9 @@
 
             <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                    <!-- <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
-                    </flux:sidebar.item>
+                    </flux:sidebar.item> -->
 
                     <!-- Kelompok Fitur Tambahan (Expandable) -->
                     <flux:sidebar.group expandable heading="Kelola laporan & Spasial" class="grid">
@@ -33,10 +33,10 @@
                     @if (auth()->user()?->isSuperAdmin() || auth()->user()?->can('viewAny', \App\Models\User::class))
                         <flux:sidebar.group expandable heading="Kelola Fasilitas & Akun" class="grid">
                             @if (auth()->user()?->isSuperAdmin())
-                                <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
+                                <!-- <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
                                     :current="request()->routeIs('kelolaketegori')" wire:navigate>
                                     {{ __('Kategori & Subkategori') }}
-                                </flux:sidebar.item>
+                                </flux:sidebar.item> -->
                             @endif
 
                             <!-- Kelola Admin ganti pakai users atau shield-check -->
@@ -49,10 +49,10 @@
                         </flux:sidebar.group>
                     @endif
 
-                    <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
+                    <!-- <flux:sidebar.item icon="chart-bar" :href="route('rekapitulasi')"
                         :current="request()->routeIs('rekapitulasi')" wire:navigate>
                         {{ __('Rekap') }}
-                    </flux:sidebar.item>
+                    </flux:sidebar.item> -->
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

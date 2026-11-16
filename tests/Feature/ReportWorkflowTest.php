@@ -1428,6 +1428,7 @@ class ReportWorkflowTest extends TestCase
 
             // Verify global GIS libraries are loaded in <head> with data-navigate-once
             $this->assertStringContainsString('leaflet.js" data-navigate-once', $html, "Missing head leaflet.js on {$page['route']}");
+            $this->assertStringContainsString('leaflet.markercluster.js" data-navigate-once', $html, "Missing head leaflet.markercluster.js on {$page['route']}");
             $this->assertStringContainsString('leaflet-geoman.min.js" data-navigate-once', $html, "Missing head leaflet-geoman on {$page['route']}");
             $this->assertStringContainsString('turf.min.js" data-navigate-once', $html, "Missing head turf.js on {$page['route']}");
 
@@ -1447,10 +1448,13 @@ class ReportWorkflowTest extends TestCase
         $this->actingAs($superAdmin)->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
         $this->actingAs($superAdmin)->get(route('appearance.edit'))->assertOk();
 
-        // Verify Laporan Masuk renders the Leaflet map & marker symbol legend without radar banner, radius animation, or selected marker info panel
+        // Verify Laporan Masuk renders the Leaflet map, marker clustering (spiderfy for same-spot/multi-floor reports), & marker symbol legend
         $laporanMasukHtml = $this->actingAs($superAdmin)->get(route('laporanmasuk'))->assertOk()->getContent();
         $this->assertStringContainsString('id="laporan-masuk-map"', $laporanMasukHtml);
         $this->assertStringContainsString('createReportIcon', $laporanMasukHtml);
+        $this->assertStringContainsString('createClusterIcon', $laporanMasukHtml);
+        $this->assertStringContainsString('L.markerClusterGroup', $laporanMasukHtml);
+        $this->assertStringContainsString('spiderfyOnMaxZoom: true', $laporanMasukHtml);
         $this->assertStringContainsString('Menunggu Moderasi', $laporanMasukHtml);
         $this->assertStringNotContainsString('Peta & Radar Spasial Laporan Masuk', $laporanMasukHtml);
         $this->assertStringNotContainsString('Informasi Marker Laporan Terpilih', $laporanMasukHtml);

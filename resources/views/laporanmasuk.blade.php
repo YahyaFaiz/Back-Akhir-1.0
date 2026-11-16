@@ -17,6 +17,7 @@
 
             // State Peta Utama Laporan Masuk (Tanpa Marker Posisi Admin & Tanpa Animasi Radius)
             mainMapInstance: null,
+            markerClusterGroup: null,
             reportMarkers: {},
             selectReportHandler: null,
 
@@ -191,6 +192,32 @@
                 `;
             },
 
+            createClusterIcon(cluster) {
+                const children = cluster.getAllChildMarkers ? cluster.getAllChildMarkers() : [];
+                const count = cluster.getChildCount ? cluster.getChildCount() : children.length;
+                const pendingCount = children.filter(m => m._reportData && m._reportData.status === 'Menunggu').length;
+
+                const bgClass = pendingCount > 0
+                    ? 'bg-amber-500 text-neutral-900'
+                    : 'bg-neutral-900 text-white';
+                const badgeText = pendingCount > 0 ? `${pendingCount}!` : '⊕';
+
+                return L.divIcon({
+                    className: 'laporanmasuk-cluster-marker-wrapper',
+                    html: `
+                        <div class="relative flex flex-col items-center group transition-transform hover:scale-105" title="${count} Laporan di titik/area ini (Klik untuk mekarkan)">
+                            <div class="relative flex items-center justify-center w-10 h-10 rounded-md ${bgClass} border-2 border-neutral-900 shadow-[3px_3px_0_#171717] font-mono text-xs font-black">
+                                <span>${count}</span>
+                                <span class="absolute -top-2 -right-2 px-1 min-w-[16px] h-4 rounded-full bg-white text-neutral-900 border border-neutral-900 text-[9px] font-black flex items-center justify-center leading-none">${badgeText}</span>
+                            </div>
+                            <div class="w-2.5 h-2.5 bg-neutral-900 rotate-45 -mt-1.5"></div>
+                        </div>
+                    `,
+                    iconSize: [44, 50],
+                    iconAnchor: [22, 46]
+                });
+            },
+
             initMainMap() {
                 const mapEl = document.getElementById('laporan-masuk-map');
                 if (!mapEl || typeof L === 'undefined') return;
@@ -212,17 +239,50 @@
                 }
 
                 this.reportMarkers = {};
+                this.markerClusterGroup = null;
 
                 this.mainMapInstance = L.map('laporan-masuk-map', {
                     zoomControl: true,
-                    attributionControl: false
+                    attributionControl: false,
+                    maxZoom: 19
                 }).setView(center, 16);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors',
-                    maxZoom: 20,
+                    maxZoom: 19,
                     maxNativeZoom: 19
                 }).addTo(this.mainMapInstance);
+
+                if (typeof L.markerClusterGroup === 'function') {
+                    this.markerClusterGroup = L.markerClusterGroup({
+                        showCoverageOnHover: false,
+                        zoomToBoundsOnClick: false,
+                        spiderfyOnMaxZoom: true,
+                        spiderfyDistanceMultiplier: 1.65,
+                        maxClusterRadius: 42,
+                        spiderLegPolylineOptions: {
+                            weight: 2,
+                            color: '#171717',
+                            opacity: 0.85,
+                            dashArray: '4 4'
+                        },
+                        iconCreateFunction: (cluster) => this.createClusterIcon(cluster)
+                    });
+
+                    this.markerClusterGroup.on('clusterclick', (e) => {
+                        const cluster = e.layer;
+                        const bounds = cluster.getBounds();
+                        const isSameSpot = bounds.getSouthWest().distanceTo(bounds.getNorthEast()) < 8;
+
+                        if (isSameSpot || this.mainMapInstance.getZoom() >= 18) {
+                            cluster.spiderfy();
+                        } else {
+                            this.mainMapInstance.fitBounds(bounds, { padding: [45, 45], maxZoom: 18 });
+                        }
+                    });
+
+                    this.mainMapInstance.addLayer(this.markerClusterGroup);
+                }
 
                 this.renderReportMarkers(true);
 
@@ -251,6 +311,7 @@
             renderReportMarkers(fitInitialBounds = false) {
                 if (!this.mainMapInstance || typeof L === 'undefined') return;
 
+                const targetLayer = this.markerClusterGroup || this.mainMapInstance;
                 const activeIds = new Set();
                 const bounds = [];
 
@@ -264,6 +325,7 @@
 
                     if (this.reportMarkers[report.id]) {
                         const existingMarker = this.reportMarkers[report.id];
+                        existingMarker._reportData = report;
                         existingMarker.setLatLng(latLng);
                         if (existingMarker._lastIconState !== nextState) {
                             existingMarker.setIcon(this.createReportIcon(report));
@@ -276,10 +338,9 @@
                         const marker = L.marker(latLng, {
                             icon: this.createReportIcon(report),
                             pmIgnore: true
-                        })
-                            .addTo(this.mainMapInstance)
-                            .bindPopup(() => this.buildPopupHtml(report));
+                        }).bindPopup(() => this.buildPopupHtml(report));
 
+                        marker._reportData = report;
                         marker._lastIconState = nextState;
 
                         marker.on('click', () => {
@@ -289,16 +350,21 @@
                             }
                         });
 
+                        targetLayer.addLayer(marker);
                         this.reportMarkers[report.id] = marker;
                     }
                 });
 
                 Object.keys(this.reportMarkers).forEach(id => {
                     if (!activeIds.has(String(id))) {
-                        this.mainMapInstance.removeLayer(this.reportMarkers[id]);
+                        targetLayer.removeLayer(this.reportMarkers[id]);
                         delete this.reportMarkers[id];
                     }
                 });
+
+                if (this.markerClusterGroup && typeof this.markerClusterGroup.refreshClusters === 'function') {
+                    this.markerClusterGroup.refreshClusters();
+                }
 
                 if (fitInitialBounds && bounds.length > 0) {
                     this.mainMapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
@@ -313,10 +379,15 @@
                 if (mapEl) {
                     mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
-                if (this.mainMapInstance && report.lat && report.lng) {
+                const marker = this.reportMarkers[report.id];
+                if (this.markerClusterGroup && marker && typeof this.markerClusterGroup.zoomToShowLayer === 'function') {
+                    this.markerClusterGroup.zoomToShowLayer(marker, () => {
+                        marker.openPopup();
+                    });
+                } else if (this.mainMapInstance && report.lat && report.lng) {
                     this.mainMapInstance.setView([Number(report.lat), Number(report.lng)], 18, { animate: true });
-                    if (this.reportMarkers[report.id]) {
-                        this.reportMarkers[report.id].openPopup();
+                    if (marker) {
+                        marker.openPopup();
                     }
                 }
             },
@@ -638,6 +709,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-neutral-50 border-2 border-neutral-300 rounded-md text-xs font-bold text-neutral-700">
             <div class="flex flex-wrap items-center gap-4">
                 <span class="inline-flex items-center gap-1.5">
+                    <span class="w-4 h-4 rounded-sm bg-neutral-900 text-white border border-neutral-900 text-[9px] font-mono font-black inline-flex items-center justify-center">2+</span>
+                    <span>Cluster Titik Sama / Beda Lantai (Klik untuk Mekarkan)</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
                     <span class="w-3.5 h-3.5 rounded-sm bg-amber-500 border border-neutral-900 inline-block"></span>
                     <span>Menunggu Moderasi</span>
                 </span>
@@ -654,7 +729,7 @@
                     <span>Ditolak</span>
                 </span>
             </div>
-            <span class="text-[11px] text-neutral-500">Klik marker pada peta untuk melihat detail laporan</span>
+            <span class="text-[11px] text-neutral-500">Klik marker / cluster pada peta untuk melihat detail laporan</span>
         </div>
     </div>
 
