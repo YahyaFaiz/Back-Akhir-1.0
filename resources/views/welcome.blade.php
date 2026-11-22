@@ -87,7 +87,7 @@
     </style>
 
 <div class="welcome-ambient">
-    <div class="relative z-10 mx-auto max-w-6xl py-8 px-6 space-y-16">
+    <div class="relative z-10 mx-auto max-w-6xl py-6 sm:py-8 px-1 sm:px-6 space-y-12 sm:space-y-16">
         <!-- HERO -->
         <section class="text-center pt-3 md:pt-2">
             <div
@@ -188,21 +188,8 @@
             <div class="lg:col-span-2 relative group rounded-2xl z-0">
                 <!-- Map Container -->
                 <div id="map"
-                    class="w-full rounded-2xl border-2 border-neutral-400 shadow-[6px_6px_0_#9ca3af] overflow-hidden bg-neutral-100"
-                    style="height: 540px;">
+                    class="w-full h-[300px] sm:h-[420px] lg:h-[540px] rounded-2xl border-2 border-neutral-400 shadow-[6px_6px_0_#9ca3af] overflow-hidden bg-neutral-100">
                 </div>
-                <!-- Optional decorative label on map -->
-                <!-- <div
-                    class="absolute top-4 right-4 z-[400] bg-white border-2 border-neutral-400 px-3 py-1.5 rounded-lg shadow-sm">
-                    <span class="text-xs font-extrabold uppercase tracking-widest text-black flex items-center gap-2">
-                        <span class="relative flex h-2.5 w-2.5">
-                            <span
-                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-black opacity-40"></span>
-                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-black"></span>
-                        </span>
-                        Live Map
-                    </span>
-                </div> -->
             </div>
 
             <!-- Stats -->
@@ -240,63 +227,102 @@
             </div>
         </section>
 
-        <!-- LEGEND -->
-        <section
-            class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 bg-white py-3.5 px-5 sm:px-6 rounded-2xl border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] mx-auto w-fit">
+        <!-- LEGEND / INTERACTIVE STATUS FILTER -->
+        <section x-data="welcomeMapFilter()"
+            class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 bg-white py-3.5 px-4 sm:px-6 rounded-2xl border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] mx-auto w-fit max-w-full">
             <span class="text-[11px] font-black uppercase tracking-widest text-neutral-500 mr-1 hidden sm:inline-block">
-                Status Peta:
+                Filter Status Peta:
             </span>
 
+            <button type="button" @click="resetAll()"
+                :aria-pressed="isAllActive().toString()"
+                :class="isAllActive()
+                    ? 'bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
+                    : 'bg-neutral-100 text-neutral-600 border-neutral-300 hover:border-neutral-900 hover:text-neutral-900'"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                <span>Semua</span>
+            </button>
+
             <!-- Menunggu -->
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 bg-amber-50 text-amber-800 border-amber-300 text-xs font-extrabold uppercase tracking-wider">
-                <span class="w-5 h-5 rounded-md bg-amber-400 border-2 border-neutral-900 text-neutral-900 flex items-center justify-center shadow-[2px_2px_0_#171717]">
+            <button type="button" @click="toggleStatus('Menunggu')"
+                :aria-pressed="isActive('Menunggu').toString()"
+                :class="isActive('Menunggu')
+                    ? 'bg-amber-50 text-amber-800 border-amber-400 shadow-[2px_2px_0_#171717]'
+                    : 'bg-neutral-100 text-neutral-400 border-neutral-300 opacity-55 hover:opacity-85'"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                <span class="w-5 h-5 rounded-md bg-amber-400 border-2 border-neutral-900 text-neutral-900 flex items-center justify-center shadow-[1px_1px_0_#171717]">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </span>
-                Menunggu
-            </div>
+                <span>Menunggu</span>
+                <span class="text-[10px] font-black" x-text="isActive('Menunggu') ? '✓' : '○'"></span>
+            </button>
 
             <!-- Voting -->
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 bg-blue-50 text-blue-700 border-blue-200 text-xs font-extrabold uppercase tracking-wider">
-                <span class="w-5 h-5 rounded-md bg-blue-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[2px_2px_0_#171717]">
+            <button type="button" @click="toggleStatus('Voting')"
+                :aria-pressed="isActive('Voting').toString()"
+                :class="isActive('Voting')
+                    ? 'bg-blue-50 text-blue-700 border-blue-400 shadow-[2px_2px_0_#171717]'
+                    : 'bg-neutral-100 text-neutral-400 border-neutral-300 opacity-55 hover:opacity-85'"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                <span class="w-5 h-5 rounded-md bg-blue-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[1px_1px_0_#171717]">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
                     </svg>
                 </span>
-                Voting
-            </div>
+                <span>Voting</span>
+                <span class="text-[10px] font-black" x-text="isActive('Voting') ? '✓' : '○'"></span>
+            </button>
 
             <!-- Perbaikan -->
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 bg-indigo-50 text-indigo-700 border-indigo-200 text-xs font-extrabold uppercase tracking-wider">
-                <span class="w-5 h-5 rounded-md bg-indigo-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[2px_2px_0_#171717]">
+            <button type="button" @click="toggleStatus('Perbaikan')"
+                :aria-pressed="isActive('Perbaikan').toString()"
+                :class="isActive('Perbaikan')
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-400 shadow-[2px_2px_0_#171717]'
+                    : 'bg-neutral-100 text-neutral-400 border-neutral-300 opacity-55 hover:opacity-85'"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                <span class="w-5 h-5 rounded-md bg-indigo-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[1px_1px_0_#171717]">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                 </span>
-                Perbaikan
-            </div>
+                <span>Perbaikan</span>
+                <span class="text-[10px] font-black" x-text="isActive('Perbaikan') ? '✓' : '○'"></span>
+            </button>
 
             <!-- Selesai -->
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-extrabold uppercase tracking-wider">
-                <span class="w-5 h-5 rounded-md bg-emerald-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[2px_2px_0_#171717]">
+            <button type="button" @click="toggleStatus('Selesai')"
+                :aria-pressed="isActive('Selesai').toString()"
+                :class="isActive('Selesai')
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-400 shadow-[2px_2px_0_#171717]'
+                    : 'bg-neutral-100 text-neutral-400 border-neutral-300 opacity-55 hover:opacity-85'"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                <span class="w-5 h-5 rounded-md bg-emerald-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[1px_1px_0_#171717]">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                 </span>
-                Selesai
-            </div>
+                <span>Selesai</span>
+                <span class="text-[10px] font-black" x-text="isActive('Selesai') ? '✓' : '○'"></span>
+            </button>
 
             <!-- Ditolak -->
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 bg-red-50 text-red-700 border-red-200 text-xs font-extrabold uppercase tracking-wider">
-                <span class="w-5 h-5 rounded-md bg-red-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[2px_2px_0_#171717]">
+            <button type="button" @click="toggleStatus('Ditolak')"
+                :aria-pressed="isActive('Ditolak').toString()"
+                :class="isActive('Ditolak')
+                    ? 'bg-red-50 text-red-700 border-red-400 shadow-[2px_2px_0_#171717]'
+                    : 'bg-neutral-100 text-neutral-400 border-neutral-300 opacity-55 hover:opacity-85'"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                <span class="w-5 h-5 rounded-md bg-red-500 border-2 border-neutral-900 text-white flex items-center justify-center shadow-[1px_1px_0_#171717]">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </span>
-                Ditolak
-            </div>
+                <span>Ditolak</span>
+                <span class="text-[10px] font-black" x-text="isActive('Ditolak') ? '✓' : '○'"></span>
+            </button>
         </section>
 
         <!-- FOOTER MINI -->
@@ -319,6 +345,46 @@
 
     <!-- Inisialisasi Map + Alpine (MONOKROM) -->
     <script>
+        const ALL_WELCOME_STATUSES = ['Menunggu', 'Voting', 'Perbaikan', 'Selesai', 'Ditolak'];
+
+        function welcomeMapFilter() {
+            return {
+                activeStatuses: [...ALL_WELCOME_STATUSES],
+                isActive(status) {
+                    return this.activeStatuses.includes(status);
+                },
+                isAllActive() {
+                    return this.activeStatuses.length === ALL_WELCOME_STATUSES.length;
+                },
+                resetAll() {
+                    this.activeStatuses = [...ALL_WELCOME_STATUSES];
+                    window.dispatchEvent(new CustomEvent('welcome-filter-status', {
+                        detail: [...this.activeStatuses]
+                    }));
+                },
+                toggleStatus(status) {
+                    if (this.isAllActive()) {
+                        // Saat semua aktif dan user memilih satu status: tampilkan hanya status tersebut
+                        this.activeStatuses = [status];
+                    } else if (this.isActive(status)) {
+                        // Jika status sedang aktif: sembunyikan, atau kembalikan semua jika ini satu-satunya yang aktif
+                        if (this.activeStatuses.length === 1) {
+                            this.activeStatuses = [...ALL_WELCOME_STATUSES];
+                        } else {
+                            this.activeStatuses = this.activeStatuses.filter(s => s !== status);
+                        }
+                    } else {
+                        // Jika status sebelumnya disembunyikan: aktifkan kembali
+                        this.activeStatuses.push(status);
+                    }
+
+                    window.dispatchEvent(new CustomEvent('welcome-filter-status', {
+                        detail: [...this.activeStatuses]
+                    }));
+                }
+            };
+        }
+
         document.addEventListener("DOMContentLoaded", function() {
             const map = L.map('map', {
                 zoomControl: true,
@@ -330,25 +396,33 @@
                 ],
                 maxBoundsViscosity: 0.8
             }).setView([-0.047, 109.343], 13);
-            // const map = L.map('map', {
-            //     zoomControl: true,
-            //     minZoom: 15,
-            //     maxZoom: 24, // Buka batas zoom sedalam mungkin
-            //     maxBounds: [
-            //         [-0.075, 109.320], // barat daya
-            //         [-0.040, 109.360]  // timur laut
-            //     ],
-            //     maxBoundsViscosity: 0.8
-            // }).setView([-0.056, 109.343], 16);
 
-            // tileLayer diganti ke OpenStreetMap Standard (Gratis & Stabil)
+            // tileLayer OpenStreetMap Standard (Gratis & Stabil)
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 24, // Sama dengan maxZoom pada map
-                maxNativeZoom: 19, // PENTING: Leaflet akan men-stretch gambar dari level 19 untuk level 20, 21, dst. jadi tidak blank
+                maxZoom: 24,
+                maxNativeZoom: 19,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             }).addTo(map);
 
             const reports = @json($mappedReports);
+
+            const escapeHtml = (str) => {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            };
+
+            const statusBadgeClass = (status) => {
+                if (status === 'Menunggu') return 'background:#fffbeb;color:#92400e;border:1.5px solid #fcd34d;';
+                if (status === 'Voting') return 'background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;';
+                if (status === 'Perbaikan') return 'background:#eef2ff;color:#4338ca;border:1.5px solid #c7d2fe;';
+                if (status === 'Selesai') return 'background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;';
+                return 'background:#fef2f2;color:#b91c1c;border:1.5px solid #fecaca;';
+            };
 
             const statusMarkerHtml = (status) => {
                 if (status === 'Selesai') {
@@ -376,19 +450,98 @@
                 </div>`;
             };
 
+            const buildPopupHtml = (r) => {
+                const judul = escapeHtml(r.judul || 'Laporan Fasilitas');
+                const status = escapeHtml(r.status || 'Menunggu');
+                const kodeHtml = r.kode
+                    ? `<span style="font-family:ui-monospace,monospace;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;background:#171717;color:#fff;">${escapeHtml(r.kode)}</span>`
+                    : '';
+                const lokasiHtml = r.lokasi_fisik
+                    ? `<div style="font-size:11px;color:#404040;margin-top:4px;"><b>Lokasi:</b> ${escapeHtml(r.lokasi_fisik)}</div>`
+                    : '';
+                const kategoriText = r.kategori
+                    ? (r.detail_kategori ? `${r.kategori} (${r.detail_kategori})` : r.kategori)
+                    : '';
+                const kategoriHtml = kategoriText
+                    ? `<div style="font-size:11px;color:#525252;margin-top:2px;"><b>Kategori:</b> ${escapeHtml(kategoriText)}</div>`
+                    : '';
+                const waktuHtml = r.waktu
+                    ? `<div style="font-size:10px;color:#737373;margin-top:4px;font-weight:600;">${escapeHtml(r.waktu)}</div>`
+                    : '';
+
+                return `
+                    <div style="min-width:190px;max-width:240px;font-family:'Instrument Sans',sans-serif;color:#171717;padding:2px 0;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+                            ${kodeHtml}
+                            <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;padding:2px 6px;border-radius:4px;${statusBadgeClass(r.status)}">${status}</span>
+                        </div>
+                        <div style="font-size:12px;font-weight:900;line-height:1.35;color:#171717;">${judul}</div>
+                        ${lokasiHtml}
+                        ${kategoriHtml}
+                        ${waktuHtml}
+                    </div>
+                `;
+            };
+
+            const createClusterIcon = (cluster) => {
+                const count = cluster.getChildCount ? cluster.getChildCount() : 0;
+                return L.divIcon({
+                    className: 'welcome-cluster-marker',
+                    html: `<div style="width:32px;height:32px;border-radius:8px;background:#171717;color:#fff;border:2px solid #fff;outline:2px solid #171717;box-shadow:3px 3px 0 #9ca3af;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,monospace;font-size:12px;font-weight:900;">${count}</div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+            };
+
+            const markerLayerGroup = typeof L.markerClusterGroup === 'function'
+                ? L.markerClusterGroup({
+                    showCoverageOnHover: false,
+                    zoomToBoundsOnClick: true,
+                    spiderfyOnMaxZoom: true,
+                    spiderfyDistanceMultiplier: 1.5,
+                    maxClusterRadius: 40,
+                    iconCreateFunction: createClusterIcon
+                })
+                : L.layerGroup();
+
+            map.addLayer(markerLayerGroup);
+
+            const allMarkers = [];
             reports.forEach(r => {
+                if (r.lat === null || r.lng === null || isNaN(Number(r.lat)) || isNaN(Number(r.lng))) return;
                 const icon = L.divIcon({
                     className: "custom-marker",
                     html: statusMarkerHtml(r.status),
                     iconSize: [22, 22],
-                    iconAnchor: [11, 11]
+                    iconAnchor: [11, 11],
+                    popupAnchor: [0, -11]
                 });
-                const m = L.marker([r.lat, r.lng], {
+                const m = L.marker([Number(r.lat), Number(r.lng)], {
                     icon
-                }).addTo(map);
-                m.bindTooltip(`<b>${r.status}</b>`, {
+                });
+                m._reportStatus = r.status;
+                m.bindTooltip(`<b>${escapeHtml(r.judul || r.status)}</b> (${escapeHtml(r.status)})`, {
                     direction: 'top'
                 });
+                m.bindPopup(buildPopupHtml(r));
+                allMarkers.push(m);
+            });
+
+            const renderFilteredMarkers = (activeStatuses) => {
+                const allowed = new Set(activeStatuses);
+                markerLayerGroup.clearLayers();
+                allMarkers.forEach(marker => {
+                    if (allowed.has(marker._reportStatus)) {
+                        markerLayerGroup.addLayer(marker);
+                    }
+                });
+            };
+
+            renderFilteredMarkers(ALL_WELCOME_STATUSES);
+
+            window.addEventListener('welcome-filter-status', (e) => {
+                const statuses = Array.isArray(e.detail) ? e.detail : ALL_WELCOME_STATUSES;
+                renderFilteredMarkers(statuses);
             });
 
             // Posisi user (ring abu)

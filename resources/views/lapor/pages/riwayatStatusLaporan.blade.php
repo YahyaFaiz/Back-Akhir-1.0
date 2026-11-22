@@ -103,9 +103,56 @@
     }
 </script>
 
-<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6" x-data="riwayatManager()" x-init="init()" @keydown.escape.window="modalOpen=false">
+<div class="mx-auto max-w-6xl sm:px-6 lg:px-8 py-2 sm:py-4" x-data="riwayatManager()" x-init="init()" @keydown.escape.window="modalOpen=false">
     <style>
         [x-cloak] { display: none !important; }
+
+        @media print {
+            @page {
+                margin: 12mm;
+            }
+            body {
+                background: #ffffff !important;
+                color: #171717 !important;
+            }
+            body > header,
+            body > main,
+            .riwayat-print-backdrop,
+            .no-print {
+                display: none !important;
+            }
+            .riwayat-print-modal {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: transparent !important;
+            }
+            .riwayat-print-dialog {
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                height: auto !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: 2px solid #171717 !important;
+                margin: 0 !important;
+            }
+            .riwayat-print-body {
+                overflow: visible !important;
+                max-height: none !important;
+                height: auto !important;
+                padding: 16px !important;
+            }
+            .riwayat-print-dialog * {
+                break-inside: avoid-page;
+            }
+        }
     </style>
 
     <!-- HEADER -->
@@ -248,11 +295,16 @@
                                 <span class="text-neutral-500 w-24 shrink-0 font-semibold">Lokasi</span>
                                 <span class="text-neutral-800 font-medium" x-text="': ' + item.lokasi"></span>
                             </div>
-                            <div class="flex">
+                            <div class="flex items-start">
                                 <span class="text-neutral-500 w-24 shrink-0 font-semibold">Dukungan</span>
-                                <span class="text-neutral-800 font-bold flex items-center">
-                                    : <span class="ml-1" x-show="item.dukungan !== '-'">👍</span>
-                                    <span class="ml-1" :class="item.dukungan !== '-' ? 'text-blue-700' : 'text-neutral-600'" x-text="item.dukungan"></span>
+                                <span class="text-neutral-800 font-bold flex flex-wrap items-center gap-1.5">
+                                    <span>:</span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-extrabold">
+                                        👍 Setuju: <span class="ml-1" x-text="item.setuju_count ?? 0"></span>
+                                    </span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-red-50 text-red-800 border border-red-300 text-xs font-extrabold">
+                                        👎 Tidak Setuju: <span class="ml-1" x-text="item.tidak_count ?? 0"></span>
+                                    </span>
                                 </span>
                             </div>
                             <div class="flex md:col-span-2 mt-1">
@@ -288,9 +340,9 @@
 
     <!-- MODAL DETAIL & TRACKING TIMELINE -->
     <template x-teleport="body">
-        <div x-show="modalOpen" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+        <div x-show="modalOpen" x-cloak class="riwayat-print-modal fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
             <!-- Backdrop -->
-            <div x-show="modalOpen" x-transition.opacity @click="modalOpen=false" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+            <div x-show="modalOpen" x-transition.opacity @click="modalOpen=false" class="riwayat-print-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
 
             <!-- Dialog -->
             <div x-show="modalOpen"
@@ -300,23 +352,23 @@
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative mx-auto w-full max-w-5xl bg-white border-2 border-neutral-900 shadow-[8px_8px_0_#171717] rounded-md z-10 flex flex-col max-h-[90vh]">
+                class="riwayat-print-dialog relative mx-auto w-full max-w-5xl bg-white border-2 border-neutral-900 shadow-[8px_8px_0_#171717] rounded-md z-10 flex flex-col max-h-[90dvh]">
 
                 <!-- Header -->
                 <div class="flex items-center justify-between px-6 py-4 border-b-2 border-neutral-900 bg-neutral-50">
                     <div>
                         <span class="font-mono text-xs font-bold text-neutral-600 block" x-text="selected?.kode + ' (ID #' + selected?.id + ')'"></span>
                         <h3 class="text-lg font-black text-neutral-900 uppercase tracking-wide flex items-center">
-                            Detail & Perkembangan Status Laporan
+                            Bukti & Perkembangan Status Laporan
                         </h3>
                     </div>
-                    <button type="button" @click="modalOpen=false" class="p-1.5 rounded-sm border-2 border-neutral-900 bg-white hover:bg-neutral-200 text-neutral-900 transition shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717]">
+                    <button type="button" @click="modalOpen=false" class="no-print p-1.5 rounded-sm border-2 border-neutral-900 bg-white hover:bg-neutral-200 text-neutral-900 transition shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717]" aria-label="Tutup">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
 
                 <!-- Body -->
-                <div class="p-6 overflow-y-auto flex flex-col lg:flex-row gap-8">
+                <div class="riwayat-print-body p-6 overflow-y-auto flex flex-col lg:flex-row gap-8">
                     <!-- KIRI (Media & Peta) -->
                     <div class="w-full lg:w-[45%] space-y-6">
                         <!-- Foto -->
@@ -386,6 +438,17 @@
                                     <span class="block text-neutral-500 font-bold uppercase">Waktu Pelaporan</span>
                                     <span class="font-bold text-neutral-900" x-text="selected?.tanggal"></span>
                                     <span class="block text-[11px] text-neutral-600" x-text="'Update: ' + (selected?.diperbarui || '-')"></span>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <span class="block text-neutral-500 font-bold uppercase mb-1">Rincian Voting Partisipatif</span>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-extrabold">
+                                            👍 Setuju: <span class="ml-1" x-text="selected?.setuju_count ?? 0"></span>
+                                        </span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-sm bg-red-50 text-red-800 border border-red-300 text-xs font-extrabold">
+                                            👎 Tidak Setuju: <span class="ml-1" x-text="selected?.tidak_count ?? 0"></span>
+                                        </span>
+                                    </div>
                                 </div>
                                 <div class="sm:col-span-2">
                                     <span class="block text-neutral-500 font-bold uppercase">Catatan Pelapor</span>
@@ -466,7 +529,10 @@
                                 </div>
                                 <div class="ml-3 transition-opacity" :class="['Voting', 'Perbaikan', 'Selesai'].includes(selected?.status) ? 'opacity-100' : 'opacity-40'">
                                     <h5 class="text-sm font-black text-neutral-900 uppercase">3. Validasi / Voting Publik</h5>
-                                    <p class="text-[11px] font-semibold text-neutral-500 mt-0.5" x-text="'Dukungan terkumpul: ' + (selected?.dukungan || '-')"></p>
+                                    <p class="text-[11px] font-semibold text-neutral-600 mt-0.5">
+                                        👍 Setuju: <strong x-text="selected?.setuju_count ?? 0"></strong> |
+                                        👎 Tidak Setuju: <strong x-text="selected?.tidak_count ?? 0"></strong>
+                                    </p>
                                 </div>
                             </div>
 
@@ -505,7 +571,7 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="p-5 border-t-2 border-neutral-900 bg-neutral-50 flex justify-end gap-3 rounded-b-md">
+                <div class="no-print p-5 border-t-2 border-neutral-900 bg-neutral-50 flex justify-end gap-3 rounded-b-md">
                     <button type="button" @click="modalOpen=false" class="px-5 py-2.5 bg-white border-2 border-neutral-900 rounded-md text-xs font-extrabold uppercase tracking-wider text-neutral-900 hover:bg-neutral-100 transition shadow-[3px_3px_0_#a3a3a3] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#a3a3a3]">
                         TUTUP
                     </button>

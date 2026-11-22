@@ -2,16 +2,12 @@
 
 @section('content')
     <style>
-        .leaflet-tile {
-            filter: grayscale(100%) brightness(0.95) contrast(1.1) !important;
-        }
-
         #mapPicker:focus {
             outline: none;
         }
     </style>
 
-    <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8" x-data="pinesForm()" x-init="init()" x-cloak>
+    <div class="mx-auto max-w-3xl sm:px-6 lg:px-8 py-2 sm:py-6" x-data="pinesForm()" x-init="init()" x-cloak>
 
         <!-- HEADER -->
         @include('lapor.partials.buatLaporan.header')
@@ -161,8 +157,8 @@
 
         <!-- CARD FORM BUAT LAPORAN (HANYA AKTIF JIKA PENGGUNA DI DALAM ZONA UNTAN) -->
         <form x-ref="form" x-show="entryGate.allowed" method="POST" action="{{ route('lapor.store') }}" enctype="multipart/form-data"
-            @submit.prevent="if (validate()) $refs.form.submit()"
-            class="bg-white rounded-xl border border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-6 md:p-8 space-y-8">
+            @submit.prevent="submitForm()"
+            class="bg-white rounded-xl border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-4 sm:p-6 md:p-8 space-y-7">
             @csrf
 
             <!-- INFO STRIP & STATUS ZONA UNTAN -->
@@ -189,30 +185,41 @@
             </div>
 
             <!-- JUDUL -->
-            <div class="space-y-2">
-                <label class="text-sm font-semibold text-black" for="judul">Judul laporan</label>
-                <input id="judul" name="judul" type="text" required maxlength="60" value="{{ old('judul') }}"
-                    placeholder="Contoh: Lampu taman mati"
-                    class="w-full rounded-lg border border-neutral-400 bg-white px-4 py-3 text-sm focus:border-black focus:ring-1 focus:ring-black outline-none transition-all">
-                {{-- <p class="text-[11px] text-neutral-600">Singkat, padat, jelas. Bukan novel.</p> --}}
+            <div class="space-y-2" id="section-judul">
+                <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="judul">
+                    Judul Laporan <span class="text-red-600">*</span>
+                </label>
+                <input id="judul" x-ref="judulInput" name="judul" type="text" maxlength="60" value="{{ old('judul') }}"
+                    @input="fieldErrors.judul = ''"
+                    placeholder="Contoh: Lampu taman mati / Proyektor kelas rusak"
+                    :class="fieldErrors.judul ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                    class="w-full rounded-lg border-2 px-4 py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
+                <div x-show="fieldErrors.judul" x-transition x-cloak
+                    class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+                    <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+                    <span x-text="fieldErrors.judul"></span>
+                </div>
             </div>
 
             <!-- MEDIA & LOKASI -->
-            <div class="space-y-3">
-                <label class="text-sm font-semibold text-black">Media & Lokasi</label>
+            <div class="space-y-3" id="section-media-lokasi">
+                <label class="block text-xs font-black uppercase tracking-wider text-neutral-800">
+                    Media Bukti Foto & Lokasi GPS <span class="text-red-600">*</span>
+                </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <!-- Preview Foto -->
-                    <div class="relative rounded-lg border-2 border-dashed border-neutral-400 bg-neutral-50 p-4 flex flex-col items-center justify-center text-center min-h-[180px] overflow-hidden group">
+                    <div :class="fieldErrors.photo ? 'border-red-600 bg-red-50/30' : 'border-neutral-400 bg-neutral-50'"
+                        class="relative rounded-lg border-2 border-dashed p-4 flex flex-col items-center justify-center text-center min-h-[190px] overflow-hidden group">
                         <template x-if="!photoData">
                             <div class="space-y-3">
-                                <div class="mx-auto w-12 h-12 bg-white border border-neutral-300 rounded-full flex items-center justify-center shadow-sm">
-                                    <svg class="w-6 h-6 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <div class="mx-auto w-12 h-12 bg-white border-2 border-neutral-400 rounded-full flex items-center justify-center shadow-[2px_2px_0_#9ca3af]">
+                                    <svg class="w-6 h-6 text-neutral-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
                                 </div>
                                 <button type="button" @click="openCamera()"
-                                    class="inline-flex items-center gap-2 rounded-md border border-neutral-700 bg-black text-white px-4 py-2 text-xs font-semibold shadow-[2px_2px_0_#9ca3af] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#9ca3af] transition-all">
+                                    class="inline-flex items-center gap-2 rounded-md border-2 border-neutral-900 bg-black text-white px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#9ca3af] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#9ca3af] transition-all">
                                     Ambil Foto
                                 </button>
                             </div>
@@ -220,10 +227,14 @@
                         <template x-if="photoData">
                             <div class="absolute inset-0 w-full h-full">
                                 <img :src="photoData" alt="preview" class="w-full h-full object-cover">
-                                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-sm">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent sm:bg-black/50 sm:backdrop-blur-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 flex items-end sm:items-center justify-center p-3 transition-opacity">
                                     <button type="button" @click="openCamera(true)"
-                                        class="inline-flex items-center gap-2 rounded-md border border-white bg-white/20 text-white px-4 py-2 text-sm font-semibold hover:bg-white/30 transition">
-                                        Ubah Foto
+                                        class="inline-flex items-center gap-1.5 rounded-md border-2 border-neutral-900 bg-white text-neutral-900 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] hover:bg-neutral-100 transition">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <span>Ubah Foto</span>
                                     </button>
                                 </div>
                             </div>
@@ -231,9 +242,10 @@
                     </div>
 
                     <!-- Info Lokasi -->
-                    <div class="rounded-lg border border-neutral-400 bg-white p-4 flex flex-col justify-between min-h-[180px] shadow-[2px_2px_0_#9ca3af]">
+                    <div :class="fieldErrors.location ? 'border-red-600 bg-red-50/30' : 'border-neutral-400 bg-white'"
+                        class="rounded-lg border-2 p-4 flex flex-col justify-between min-h-[190px] shadow-[2px_2px_0_#9ca3af]">
                         <div>
-                            <div class="text-[11px] font-extrabold text-neutral-500 uppercase tracking-wider mb-3">Detail Lokasi</div>
+                            <div class="text-[11px] font-extrabold text-neutral-500 uppercase tracking-wider mb-3">Detail Lokasi GPS</div>
                             <template x-if="gps.lat && gps.lng">
                                 <div class="space-y-2.5 text-sm">
                                     <div class="flex gap-2.5 items-start">
@@ -243,7 +255,7 @@
                                             <span class="block text-xs text-neutral-600 mt-0.5" x-text="faculty || 'Fakultas tidak diketahui'"></span>
                                         </div>
                                     </div>
-                                    <div class="flex gap-2.5 items-center text-xs text-neutral-500">
+                                    <div class="flex gap-2.5 items-center text-xs font-mono text-neutral-600">
                                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.242-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                         <span><span x-text="gps.lat"></span>, <span x-text="gps.lng"></span></span>
                                     </div>
@@ -257,7 +269,7 @@
                         </div>
                         
                         <button type="button" @click="openMapModal()" :disabled="!gps.lat || !gps.lng || captureCheck.blocked"
-                            class="mt-4 w-full inline-flex justify-center items-center gap-2 rounded-md border border-neutral-400 bg-neutral-50 px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                            class="mt-4 w-full inline-flex justify-center items-center gap-2 rounded-md border-2 border-neutral-400 bg-neutral-50 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-black hover:border-neutral-900 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l9-4 9 4-9 4-9-4z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l9 4 9-4" />
@@ -266,6 +278,20 @@
                             <span>Perbaiki Map</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Pesan Error Inline Foto -->
+                <div x-show="fieldErrors.photo" x-transition x-cloak
+                    class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+                    <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+                    <span x-text="fieldErrors.photo"></span>
+                </div>
+
+                <!-- Pesan Error Inline Lokasi -->
+                <div x-show="fieldErrors.location" x-transition x-cloak
+                    class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+                    <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+                    <span x-text="fieldErrors.location"></span>
                 </div>
 
                 <!-- PERINGATAN PEMERIKSAAN LOKASI KEDUA (SETELAH AMBIL FOTO) -->
@@ -289,14 +315,31 @@
                 </template>
             </div>
 
+            <!-- FIELD OPSIONAL: LANTAI / NAMA RUANGAN -->
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                    <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="ruangan">
+                        Lantai / Nama Ruangan <span class="text-neutral-500 font-bold">(Opsional)</span>
+                    </label>
+                    <span class="text-[11px] font-semibold text-neutral-500">Melengkapi info gedung & fakultas dari GPS</span>
+                </div>
+                <input id="ruangan" name="ruangan" type="text" maxlength="100" value="{{ old('ruangan') }}"
+                    placeholder="Contoh: Lt. 2 / Ruang B203, Lt. 1 / Laboratorium Komputer, Lt. 3 / Ruang Dosen"
+                    class="w-full rounded-lg border-2 border-neutral-400 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
+            </div>
+
             <!-- KATEGORI & SUBKATEGORI KERUSAKAN -->
-            @include('lapor.partials.buatLaporan.kategori')
+            <div id="section-kategori">
+                @include('lapor.partials.buatLaporan.kategori')
+            </div>
 
             <!-- CATATAN -->
             <div class="space-y-2">
-                <label class="text-sm font-semibold text-black" for="catatan">Catatan</label>
-                <textarea id="catatan" name="catatan" rows="3" placeholder="Tambahkan detail penting (opsional)"
-                    class="w-full rounded-lg border border-neutral-400 bg-white px-4 py-3 text-sm focus:border-black focus:ring-1 focus:ring-black outline-none transition-all"></textarea>
+                <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="catatan">
+                    Catatan Tambahan <span class="text-neutral-500 font-bold">(Opsional)</span>
+                </label>
+                <textarea id="catatan" name="catatan" rows="3" placeholder="Tambahkan detail penting atau patokan lokasi kerusakan (opsional)"
+                    class="w-full rounded-lg border-2 border-neutral-400 bg-white px-4 py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">{{ old('catatan') }}</textarea>
             </div>
 
             <!-- HIDDEN -->
@@ -317,10 +360,16 @@
             <input type="hidden" name="subcategory_other" :value="subcategoryOther">
 
             <!-- ACTIONS -->
-            <div class="pt-4">
-                <button type="submit" :disabled="isSubmissionBlocked"
-                    class="w-full px-6 py-3 text-sm font-extrabold rounded-lg text-white bg-black border border-neutral-800 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 transition-all">
-                    <span x-text="captureCheck.blocked ? 'Pengiriman Diblokir — Lokasi Tidak Valid' : (captureCheck.checking ? 'Memverifikasi Lokasi GPS...' : 'Kirim Laporan')"></span>
+            <div class="pt-3">
+                <button type="submit" :disabled="isSubmissionBlocked || isSubmitting"
+                    class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider rounded-lg text-white bg-neutral-900 border-2 border-neutral-900 hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 transition-all">
+                    <template x-if="isSubmitting">
+                        <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </template>
+                    <span x-text="isSubmitting ? 'Mengirim Laporan...' : (captureCheck.blocked ? 'Pengiriman Diblokir — Lokasi Tidak Valid' : (captureCheck.checking ? 'Memverifikasi Lokasi GPS...' : 'Kirim Laporan'))"></span>
                 </button>
             </div>
         </form>
@@ -366,12 +415,13 @@
         </div>
 
         <!-- CAMERA MODAL -->
-        <div x-show="camera.open" x-transition.opacity class="fixed inset-0 z-50 bg-black">
+        <div x-show="camera.open" x-transition.opacity class="fixed inset-0 z-50 bg-black h-[100dvh] max-h-[100dvh] overflow-hidden">
             <!-- HEADER: taruh di atas segalanya -->
-            <div class="absolute top-0 left-0 right-0 p-3 flex justify-between items-center z-20">
-                <span class="text-white text-xs px-2 py-0.5 rounded-sm border border-white/30">Kamera</span>
-                <button type="button" @click="closeCamera()" class="text-white/90 hover:text-white">
-                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="absolute top-0 left-0 right-0 p-3 flex justify-between items-center z-20"
+                style="padding-top: max(0.75rem, env(safe-area-inset-top));">
+                <span class="text-white text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-sm border border-white/40 bg-black/50">Kamera Bukti</span>
+                <button type="button" @click="closeCamera()" class="p-1.5 rounded-sm bg-black/50 border border-white/30 text-white/90 hover:text-white" aria-label="Tutup kamera">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
@@ -385,27 +435,29 @@
                     x-show="camera.captured">
             </div>
 
-            <!-- BOTTOM CONTROLS: juga di atas layer video -->
-            <div class="absolute bottom-10 inset-x-0 flex flex-col items-center justify-center gap-4 z-20 px-4">
+            <!-- BOTTOM CONTROLS: menggunakan safe-area-inset-bottom agar tombol shutter tidak tertutup navigation bar browser HP -->
+            <div class="absolute bottom-4 sm:bottom-8 inset-x-0 flex flex-col items-center justify-center gap-3.5 z-20 px-4"
+                style="padding-bottom: max(1rem, env(safe-area-inset-bottom));">
                 <template x-if="camera.captured && captureCheck.checking">
-                    <div class="rounded-sm border border-white/40 bg-black/80 px-3.5 py-1.5 text-xs font-bold text-amber-300">
+                    <div class="rounded-sm border border-white/40 bg-black/80 px-3.5 py-1.5 text-xs font-bold text-amber-300 text-center">
                         Memeriksa posisi GPS terkini terhadap zona kampus UNTAN...
                     </div>
                 </template>
                 <template x-if="camera.captured && !captureCheck.checking && captureCheck.verified">
-                    <div class="rounded-sm border border-emerald-400 bg-emerald-950/90 px-3.5 py-1.5 text-xs font-bold text-emerald-200">
+                    <div class="rounded-sm border border-emerald-400 bg-emerald-950/90 px-3.5 py-1.5 text-xs font-bold text-emerald-200 text-center">
                         ✓ Lokasi terverifikasi di dalam zona kampus UNTAN
                     </div>
                 </template>
 
                 <button type="button" x-show="!camera.captured" @click="capturePhoto()"
-                    class="w-20 h-20 rounded-full bg-white shadow-[0_0_0_8px_rgba(255,255,255,0.25)] active:scale-95 transition"></button>
+                    aria-label="Ambil Foto"
+                    class="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-white shadow-[0_0_0_8px_rgba(255,255,255,0.25)] active:scale-95 transition"></button>
                 <div x-show="camera.captured" class="flex items-center gap-4">
                     <button type="button" @click="retake()"
-                        class="px-4 py-2 rounded-md border border-white/30 text-white/90 bg-white/10">Ulangi</button>
+                        class="px-5 py-2.5 rounded-md border-2 border-white/60 text-white font-bold text-xs uppercase tracking-wider bg-black/60 hover:bg-black/80 transition">Ulangi</button>
                     <button type="button" @click="usePhoto()" :disabled="captureCheck.checking || captureCheck.blocked"
-                        class="px-4 py-2 rounded-md bg-white text-black font-semibold border border-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed">
-                        <span x-text="captureCheck.checking ? 'Memverifikasi...' : 'Gunakan'"></span>
+                        class="px-5 py-2.5 rounded-md bg-white text-black font-black text-xs uppercase tracking-wider border-2 border-neutral-900 shadow-[2px_2px_0_#171717] disabled:opacity-50 disabled:cursor-not-allowed transition">
+                        <span x-text="captureCheck.checking ? 'Memverifikasi...' : 'Gunakan Foto'"></span>
                     </button>
                 </div>
             </div>
@@ -413,15 +465,18 @@
 
 
         <!-- MAP MODAL -->
-        <div x-show="map.open" x-transition.opacity class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm">
+        <div x-show="map.open" x-transition.opacity
+            class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm h-[100dvh] max-h-[100dvh] p-3 sm:p-6 md:px-16 md:py-10 flex items-center justify-center"
+            style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
             <div
-                class="absolute inset-x-4 md:inset-x-20 inset-y-16 md:inset-y-12 bg-white rounded-xl overflow-hidden border border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col">
-                <div class="p-4 flex items-center justify-between border-b border-neutral-400 bg-neutral-50">
-                    <h3 class="text-sm font-extrabold tracking-wider uppercase text-black">Perbaiki Lokasi</h3>
-                    <button @click="closeMapModal()"
-                        class="p-2 rounded-lg border border-neutral-400 bg-white hover:bg-neutral-100 transition-colors">
-                        <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
+                class="w-full max-w-4xl h-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[85dvh] bg-white rounded-xl overflow-hidden border-2 border-neutral-900 shadow-[6px_6px_0_#171717] flex flex-col">
+                <div class="p-3.5 sm:p-4 flex items-center justify-between border-b-2 border-neutral-900 bg-neutral-50 shrink-0">
+                    <h3 class="text-xs sm:text-sm font-black tracking-wider uppercase text-black">Perbaiki Titik Lokasi</h3>
+                    <button type="button" @click="closeMapModal()"
+                        class="p-1.5 rounded-md border-2 border-neutral-900 bg-white hover:bg-neutral-100 shadow-[2px_2px_0_#171717] transition-colors"
+                        aria-label="Tutup peta">
+                        <svg class="w-4 h-4 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
@@ -429,7 +484,7 @@
 
                 <!-- dibikin LAZY, cuma ada pas map.open -->
                 <template x-if="map.open">
-                    <div class="flex-1 relative bg-neutral-200">
+                    <div class="flex-1 relative bg-neutral-200 min-h-[220px]">
                         <!-- map di bawah -->
                         <div id="mapPicker" class="absolute inset-0 z-0"></div>
 
@@ -464,19 +519,19 @@
 
                 </template>
 
-                <div class="p-4 border-t border-neutral-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm bg-neutral-50">
-                    <div class="text-neutral-600 flex flex-col gap-0.5">
-                        <div>
-                            <span class="font-semibold text-black" x-text="gps.lat"></span>,
-                            <span class="font-semibold text-black" x-text="gps.lng"></span>
+                <div class="p-3.5 sm:p-4 border-t-2 border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm bg-neutral-50 shrink-0">
+                    <div class="text-neutral-600 flex flex-col gap-0.5 text-xs sm:text-sm">
+                        <div class="font-mono">
+                            <span class="font-bold text-black" x-text="gps.lat"></span>,
+                            <span class="font-bold text-black" x-text="gps.lng"></span>
                         </div>
-                        <span class="text-xs font-bold text-neutral-500">
-                            Jarak dari titik awal: <span class="text-black" x-text="map.distance + ' m'"></span> (Maks. 40 m)
+                        <span class="text-xs font-bold text-neutral-600">
+                            Jarak dari titik awal: <span class="text-black font-black" x-text="map.distance + ' m'"></span> (Maks. 40 m)
                         </span>
                     </div>
-                    <button @click="closeMapModal()"
-                        class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-black text-white font-bold border border-neutral-800 hover:-translate-y-0.5 hover:translate-x-0.5 shadow-[3px_3px_0_#9ca3af] transition-all">
-                        Simpan
+                    <button type="button" @click="closeMapModal()"
+                        class="w-full sm:w-auto px-6 py-2.5 rounded-md bg-neutral-900 text-white text-xs font-black uppercase tracking-wider border-2 border-neutral-900 hover:bg-neutral-800 hover:translate-x-[1px] hover:translate-y-[1px] shadow-[3px_3px_0_#9ca3af] transition-all">
+                        Simpan Lokasi
                     </button>
                 </div>
             </div>
@@ -584,6 +639,17 @@
                 subcategoryOther: '',
                 subAllowManual: false,
 
+                isSubmitting: false,
+                fieldErrors: {
+                    judul: '',
+                    photo: '',
+                    location: '',
+                    category: '',
+                    categoryOther: '',
+                    subcategory: '',
+                    subcategoryOther: ''
+                },
+
                 camera: {
                     open: false,
                     stream: null,
@@ -601,6 +667,10 @@
                 },
 
                 async init() {
+                    window.addEventListener('pageshow', () => {
+                        this.isSubmitting = false;
+                    });
+
                     this.loadCategories();
 
                     if (INITIAL_GATE_STATE && INITIAL_GATE_STATE.checked) {
@@ -897,6 +967,10 @@
                     this.subcategoryPetunjuk = '';
                     this.subcategoryOther = '';
                     this.subAllowManual = false;
+                    this.fieldErrors.category = '';
+                    this.fieldErrors.categoryOther = '';
+                    this.fieldErrors.subcategory = '';
+                    this.fieldErrors.subcategoryOther = '';
                 },
                 setCategory(opt) {
                     if (!opt) {
@@ -908,6 +982,8 @@
                     this.categoryHint = opt.hint || '';
                     this.categoryAllowManual = !!opt.allow_manual || /lainnya/i.test(opt.label || '');
                     if (!this.categoryAllowManual) this.categoryOther = '';
+                    this.fieldErrors.category = '';
+                    this.fieldErrors.categoryOther = '';
 
                     // reset sub
                     this.subcategory = '';
@@ -915,6 +991,8 @@
                     this.subcategoryPetunjuk = '';
                     this.subcategoryOther = '';
                     this.subAllowManual = false;
+                    this.fieldErrors.subcategory = '';
+                    this.fieldErrors.subcategoryOther = '';
                 },
                 setSubcategory(opt) {
                     if (!opt) {
@@ -930,6 +1008,8 @@
                     this.subcategoryPetunjuk = opt.petunjuk || '';
                     this.subAllowManual = !!opt.allow_manual || /lainnya/i.test(opt.label || '');
                     if (!this.subAllowManual) this.subcategoryOther = '';
+                    this.fieldErrors.subcategory = '';
+                    this.fieldErrors.subcategoryOther = '';
                 },
                 onCategoryChange(val) {
                     const list = this.categories[this.categoryGroup] || [];
@@ -951,6 +1031,7 @@
 
                     // tutup map dulu biar gak ganggu kamera
                     this.map.open = false;
+                    this.fieldErrors.photo = '';
 
                     try {
                         if (!isRetake) {
@@ -973,7 +1054,7 @@
                         this.camera.stream = stream;
                         this.$refs.video.srcObject = stream;
                     } catch (e) {
-                        alert('Kamera gagal dibuka: ' + (e.name || e.message || e));
+                        this.fieldErrors.photo = 'Kamera gagal dibuka: ' + (e.name || e.message || 'Pastikan izin kamera perangkat Anda aktif.');
                         this.camera.open = false;
                     }
                 },
@@ -988,6 +1069,8 @@
                     c.getContext('2d').drawImage(v, 0, 0, w, h);
                     this.photoData = c.toDataURL('image/jpeg', 0.9);
                     this.camera.captured = true;
+                    this.fieldErrors.photo = '';
+                    this.fieldErrors.location = '';
 
                     // Pemeriksaan lokasi kedua wajib dilakukan setelah pengambilan foto
                     await this.verifyPostCaptureLocation();
@@ -1005,6 +1088,8 @@
                         this.captureCheck.showModal = true;
                         return;
                     }
+                    this.fieldErrors.photo = '';
+                    this.fieldErrors.location = '';
                     this.closeCamera();
                     this.categoryOpen = true;
                     if (!this.category && (!this.categoryGroup || !(this.categories[this.categoryGroup] || []).length)) {
@@ -1248,57 +1333,105 @@
                     }
                 },
 
-                // VALIDATION SEBELUM SUBMIT
+                // VALIDATION SEBELUM SUBMIT (PESAN INLINE TANPA ALERT BROWSER)
+                clearFieldErrors() {
+                    this.fieldErrors = {
+                        judul: '',
+                        photo: '',
+                        location: '',
+                        category: '',
+                        categoryOther: '',
+                        subcategory: '',
+                        subcategoryOther: ''
+                    };
+                },
+
                 validate() {
+                    this.clearFieldErrors();
+                    let firstInvalidSection = null;
+
                     if (!this.entryGate.allowed) {
-                        alert(this.entryGate.message || 'Anda berada di luar zona kampus UNTAN.');
+                        this.fieldErrors.location = this.entryGate.message || 'Anda berada di luar zona kampus UNTAN.';
                         return false;
                     }
+
+                    const judulVal = (this.$refs.judulInput ? this.$refs.judulInput.value : '').trim();
+                    if (!judulVal) {
+                        this.fieldErrors.judul = 'Judul laporan wajib diisi.';
+                        firstInvalidSection = firstInvalidSection || 'section-judul';
+                    }
+
                     if (!this.photoData) {
-                        alert('Ambil foto terlebih dahulu.');
-                        return false;
-                    }
-                    if (this.captureCheck.checking) {
-                        alert('Sistem masih memeriksa lokasi GPS Anda, mohon tunggu sebentar.');
-                        return false;
-                    }
-                    if (this.captureCheck.blocked || !this.captureCheck.verified) {
+                        this.fieldErrors.photo = 'Ambil foto bukti kerusakan di lokasi terlebih dahulu.';
+                        firstInvalidSection = firstInvalidSection || 'section-media-lokasi';
+                    } else if (this.captureCheck.checking) {
+                        this.fieldErrors.location = 'Sistem masih memeriksa lokasi GPS Anda, mohon tunggu sebentar.';
+                        firstInvalidSection = firstInvalidSection || 'section-media-lokasi';
+                    } else if (this.captureCheck.blocked || !this.captureCheck.verified) {
+                        this.fieldErrors.location = this.captureCheck.message || 'Lokasi pengambilan foto tidak berada di dalam zona kampus UNTAN.';
                         this.captureCheck.showModal = true;
-                        return false;
+                        firstInvalidSection = firstInvalidSection || 'section-media-lokasi';
                     }
+
                     if (!this.gps.lat || !this.gps.lng) {
-                        alert('Lokasi GPS belum tersedia.');
-                        return false;
-                    }
-                    if (!this.isPointInUntanZone(this.gps.lat, this.gps.lng)) {
+                        this.fieldErrors.location = 'Koordinat lokasi GPS belum tersedia.';
+                        firstInvalidSection = firstInvalidSection || 'section-media-lokasi';
+                    } else if (!this.isPointInUntanZone(this.gps.lat, this.gps.lng)) {
                         this.captureCheck.blocked = true;
                         this.captureCheck.verified = false;
                         this.captureCheck.status = 'outside_zone';
                         this.captureCheck.title = 'Lokasi di Luar Zona UNTAN';
                         this.captureCheck.message = 'Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.';
+                        this.fieldErrors.location = this.captureCheck.message;
                         this.captureCheck.showModal = true;
-                        return false;
+                        firstInvalidSection = firstInvalidSection || 'section-media-lokasi';
                     }
+
                     if (!this.category) {
-                        alert('Pilih kategori.');
                         this.categoryOpen = true;
+                        this.fieldErrors.category = 'Pilih kategori kerusakan fasilitas.';
+                        firstInvalidSection = firstInvalidSection || 'section-kategori';
+                    } else {
+                        if (this.categoryAllowManual && !this.categoryOther.trim()) {
+                            this.fieldErrors.categoryOther = 'Isi detail kategori kerusakan.';
+                            firstInvalidSection = firstInvalidSection || 'section-kategori';
+                        }
+
+                        const hasSubs = Array.isArray(this.subs[this.category]) && this.subs[this.category].length > 0;
+                        if (hasSubs && (this.subcategory === '' || this.subcategory === null || this.subcategory === undefined)) {
+                            this.fieldErrors.subcategory = 'Pilih subkategori atau objek fasilitas yang rusak.';
+                            firstInvalidSection = firstInvalidSection || 'section-kategori';
+                        } else if (this.subAllowManual && !this.subcategoryOther.trim()) {
+                            this.fieldErrors.subcategoryOther = 'Isi detail subkategori atau objek kerusakan.';
+                            firstInvalidSection = firstInvalidSection || 'section-kategori';
+                        }
+                    }
+
+                    if (firstInvalidSection) {
+                        const el = document.getElementById(firstInvalidSection);
+                        if (el && typeof el.scrollIntoView === 'function') {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
                         return false;
                     }
 
-                    const hasSubs = Array.isArray(this.subs[this.category]) && this.subs[this.category].length > 0;
-                    if (hasSubs && (this.subcategory === '' || this.subcategory === null || this.subcategory === undefined)) {
-                        alert('Pilih subkategori.');
-                        return false;
-                    }
-                    if (this.categoryAllowManual && !this.categoryOther.trim()) {
-                        alert('Isi detail kategori.');
-                        return false;
-                    }
-                    if (this.subAllowManual && !this.subcategoryOther.trim()) {
-                        alert('Isi detail subkategori.');
-                        return false;
-                    }
                     return true;
+                },
+
+                submitForm() {
+                    if (this.isSubmitting) return;
+                    if (!this.validate()) {
+                        this.isSubmitting = false;
+                        return;
+                    }
+                    this.isSubmitting = true;
+                    this.$nextTick(() => {
+                        if (this.$refs.form) {
+                            this.$refs.form.submit();
+                        } else {
+                            this.isSubmitting = false;
+                        }
+                    });
                 }
             };
         }

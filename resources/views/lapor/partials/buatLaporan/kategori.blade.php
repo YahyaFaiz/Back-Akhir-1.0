@@ -19,7 +19,7 @@
                     @click="selectGroup(grp.key)"
                     :class="categoryGroup === grp.key
                         ? 'border-2 border-neutral-900 bg-white text-black shadow-[3px_3px_0_#171717] -translate-x-[1px] -translate-y-[1px]'
-                        : 'border border-neutral-400 bg-white/80 text-neutral-700 hover:border-neutral-900 hover:bg-white'"
+                        : 'border-2 border-neutral-400 bg-white/80 text-neutral-700 hover:border-neutral-900 hover:bg-white'"
                     class="group flex items-start justify-between gap-2.5 rounded-lg p-3 text-left transition-all">
                     <div class="flex items-start gap-2.5 min-w-0">
                         <span
@@ -60,7 +60,8 @@
             <select id="categorySelect"
                 x-model="category"
                 @change="onCategoryChange($event.target.value)"
-                class="w-full appearance-none rounded-lg border-2 border-neutral-400 bg-white px-4 py-3 pr-10 text-sm font-semibold text-black focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
+                :class="fieldErrors.category ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                class="w-full appearance-none rounded-lg border-2 px-4 py-3 pr-10 text-sm font-semibold text-black focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
                 <option value="" disabled selected>-- Pilih Kategori Kerusakan --</option>
                 <template x-for="opt in (categories[categoryGroup] || [])" :key="opt.value">
                     <option :value="opt.value"
@@ -75,9 +76,16 @@
             </div>
         </div>
 
+        <!-- Pesan Error Inline Kategori -->
+        <div x-show="fieldErrors.category" x-transition x-cloak
+            class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+            <span x-text="fieldErrors.category"></span>
+        </div>
+
         <!-- Keterangan / Hint Singkat Kategori -->
         <template x-if="categoryHint">
-            <p class="text-xs text-neutral-600 bg-white border border-neutral-300 rounded-md px-3 py-2 leading-relaxed">
+            <p class="text-xs text-neutral-600 bg-white border-2 border-neutral-300 rounded-md px-3 py-2 leading-relaxed">
                 <span class="font-bold text-black">Cakupan:</span>
                 <span x-text="categoryHint"></span>
             </p>
@@ -88,8 +96,14 @@
             <label class="block text-xs font-extrabold uppercase tracking-wider text-neutral-700">
                 Detail Kategori Lainnya <span class="text-red-500">*</span>
             </label>
-            <input type="text" x-model="categoryOther" placeholder="Tulis detail kategori kerusakan…"
-                class="w-full rounded-lg border-2 border-neutral-400 bg-white px-4 py-2.5 text-sm font-medium text-black focus:border-neutral-900 focus:outline-none transition-all">
+            <input type="text" x-model="categoryOther" @input="fieldErrors.categoryOther = ''" placeholder="Tulis detail kategori kerusakan…"
+                :class="fieldErrors.categoryOther ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                class="w-full rounded-lg border-2 px-4 py-2.5 text-sm font-medium text-black focus:border-neutral-900 focus:outline-none transition-all">
+            <div x-show="fieldErrors.categoryOther" x-transition x-cloak
+                class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+                <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+                <span x-text="fieldErrors.categoryOther"></span>
+            </div>
         </div>
     </div>
 
@@ -107,7 +121,8 @@
             <select id="subcategorySelect"
                 x-model="subcategory"
                 @change="onSubcategoryChange($event.target.value)"
-                class="w-full appearance-none rounded-lg border-2 border-neutral-400 bg-white px-4 py-3 pr-10 text-sm font-semibold text-black focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
+                :class="fieldErrors.subcategory ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                class="w-full appearance-none rounded-lg border-2 px-4 py-3 pr-10 text-sm font-semibold text-black focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
                 <option value="" disabled selected>-- Pilih Subkategori / Objek yang Rusak --</option>
                 <template x-for="opt in (subs[category] || [])" :key="opt.value">
                     <option :value="opt.value" x-text="opt.label" :selected="String(subcategory) === String(opt.value)"></option>
@@ -118,6 +133,13 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
             </div>
+        </div>
+
+        <!-- Pesan Error Inline Subkategori -->
+        <div x-show="fieldErrors.subcategory" x-transition x-cloak
+            class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+            <span x-text="fieldErrors.subcategory"></span>
         </div>
 
         <!-- Petunjuk atau contoh kerusakan setelah subkategori dipilih -->
@@ -137,9 +159,15 @@
             <label class="block text-xs font-extrabold uppercase tracking-wider text-neutral-800">
                 Sebutkan Objek / Detail Subkategori <span class="text-red-500">*</span>
             </label>
-            <input type="text" x-model="subcategoryOther"
+            <input type="text" x-model="subcategoryOther" @input="fieldErrors.subcategoryOther = ''"
                 placeholder="Contoh: Kipas angin dinding kelas mati, keran koridor patah..."
-                class="w-full rounded-lg border-2 border-neutral-400 bg-white px-4 py-2.5 text-sm font-medium text-black focus:border-neutral-900 focus:outline-none transition-all">
+                :class="fieldErrors.subcategoryOther ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                class="w-full rounded-lg border-2 px-4 py-2.5 text-sm font-medium text-black focus:border-neutral-900 focus:outline-none transition-all">
+            <div x-show="fieldErrors.subcategoryOther" x-transition x-cloak
+                class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-3 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+                <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+                <span x-text="fieldErrors.subcategoryOther"></span>
+            </div>
         </div>
     </div>
 

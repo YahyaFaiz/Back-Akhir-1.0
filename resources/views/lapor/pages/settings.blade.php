@@ -2,7 +2,7 @@
 @section('body-class', 'bg-white')
 @section('content')
 
-<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6">
+<div class="mx-auto max-w-6xl sm:px-6 lg:px-8 py-2 sm:py-4">
     <style>
         [x-cloak] { display: none !important; }
     </style>
@@ -177,7 +177,9 @@
                     <p class="text-sm font-medium text-neutral-600 mt-1">Perbarui nama tampilan dan alamat email identitas akun Anda.</p>
                 </div>
 
-                <form method="POST" action="{{ route('user.settings.profile') }}" class="space-y-5">
+                <form method="POST" action="{{ route('user.settings.profile') }}" class="space-y-5"
+                    x-data="{ submittingProfile: false }"
+                    @submit="if (submittingProfile) { $event.preventDefault(); return; } submittingProfile = true">
                     @csrf
                     @method('PUT')
 
@@ -218,9 +220,15 @@
                     </div>
 
                     <div class="pt-2 flex justify-end">
-                        <button type="submit"
-                            class="bg-neutral-900 text-white border-2 border-neutral-900 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-wider shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all">
-                            Simpan Perubahan Profil
+                        <button type="submit" :disabled="submittingProfile"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-neutral-900 text-white border-2 border-neutral-900 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-wider shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                            <template x-if="submittingProfile">
+                                <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </template>
+                            <span x-text="submittingProfile ? 'Menyimpan...' : 'Simpan Perubahan Profil'"></span>
                         </button>
                     </div>
                 </form>
@@ -228,13 +236,14 @@
 
             <!-- KARTU 2: UBAH PASSWORD -->
             <div class="bg-white border-2 border-neutral-400 rounded-md p-5 sm:p-6 shadow-[4px_4px_0_#9ca3af]"
-                 x-data="{ showCurrent: false, showNew: false, showConfirm: false }">
+                 x-data="{ showCurrent: false, showNew: false, showConfirm: false, submittingPassword: false }">
                 <div class="border-b-2 border-neutral-200 pb-4 mb-5">
                     <h2 class="text-base sm:text-lg font-black uppercase tracking-wide text-neutral-900">Ubah Password</h2>
                     <p class="text-sm font-medium text-neutral-600 mt-1">Masukkan password lama Anda untuk verifikasi sebelum menetapkan password baru.</p>
                 </div>
 
-                <form method="POST" action="{{ route('user.settings.password') }}" class="space-y-5">
+                <form method="POST" action="{{ route('user.settings.password') }}" class="space-y-5"
+                    @submit="if (submittingPassword) { $event.preventDefault(); return; } submittingPassword = true">
                     @csrf
                     @method('PUT')
 
@@ -288,13 +297,22 @@
                                     class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
                                     x-text="showConfirm ? 'Tutup' : 'Lihat'"></button>
                             </div>
+                            @error('password_confirmation')
+                                <p class="mt-1.5 text-xs font-bold text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
                     <div class="pt-2 flex justify-end">
-                        <button type="submit"
-                            class="bg-neutral-900 text-white border-2 border-neutral-900 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-wider shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all">
-                            Perbarui Password
+                        <button type="submit" :disabled="submittingPassword"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-neutral-900 text-white border-2 border-neutral-900 px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-wider shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                            <template x-if="submittingPassword">
+                                <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </template>
+                            <span x-text="submittingPassword ? 'Memperbarui...' : 'Perbarui Password'"></span>
                         </button>
                     </div>
                 </form>

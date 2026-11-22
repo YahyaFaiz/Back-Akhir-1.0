@@ -27,9 +27,20 @@ class PublicReportController extends Controller
 
     public function index()
     {
-        $reports = Report::select('lat', 'lng', 'status', 'judul', 'lokasi_fisik')->get();
+        $reports = Report::select(
+            'id',
+            'lat',
+            'lng',
+            'status',
+            'judul',
+            'kategori',
+            'detail_kategori',
+            'lokasi_fisik',
+            'status_geofence',
+            'created_at'
+        )->get();
 
-        $mappedReports = $reports->map(function ($r) {
+        $mappedReports = $reports->map(function (Report $r) {
             $shape = 'dot-outline';
             if ($r->status === 'Voting') {
                 $shape = 'dot-solid';
@@ -40,12 +51,17 @@ class PublicReportController extends Controller
             }
 
             return [
-                'lat' => (float)$r->lat,
-                'lng' => (float)$r->lng,
+                'id' => $r->id,
+                'kode' => $r->kode_laporan,
+                'lat' => (float) $r->lat,
+                'lng' => (float) $r->lng,
                 'status' => $r->status,
                 'shape' => $shape,
                 'judul' => $r->judul,
-                'lokasi_fisik' => $r->lokasi_fisik,
+                'kategori' => $r->kategori,
+                'detail_kategori' => $r->detail_kategori,
+                'lokasi_fisik' => $r->lokasi_fisik ?: ($r->status_geofence ?: null),
+                'waktu' => $r->created_at ? $r->created_at->diffForHumans() : null,
             ];
         });
 
@@ -202,8 +218,19 @@ class PublicReportController extends Controller
         );
     }
 
-    public function validasi()
+    public function validasi(Request $request)
     {
+        $userVotesByReport = collect();
+        if (Auth::check()) {
+            $voterIdentifier = $this->resolveVoterIdentifier($request);
+            $userVotesByReport = ReportVote::where(function ($q) use ($voterIdentifier) {
+                $q->where('user_id', Auth::id())
+                    ->orWhere('voter_identifier', $voterIdentifier);
+            })
+                ->get()
+                ->keyBy('report_id');
+        }
+
         $reports = Report::where('status', 'Voting')
             ->whereNotNull('lat')
             ->whereNotNull('lng')
@@ -213,10 +240,11 @@ class PublicReportController extends Controller
             ])
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function (Report $r) {
+            ->map(function (Report $r) use ($userVotesByReport) {
                 $setujuCount = max((int) $r->voting, (int) ($r->setuju_count ?? 0));
                 $tidakCount = (int) ($r->tidak_count ?? 0);
                 $votingRadius = (int) ($r->voting_radius ?: 20);
+                $userVoteRecord = $userVotesByReport->get($r->id);
 
                 return [
                     'id' => $r->id,
@@ -234,6 +262,8 @@ class PublicReportController extends Controller
                     'voting' => $setujuCount,
                     'setujuCount' => $setujuCount,
                     'tidakCount' => $tidakCount,
+                    'hasVoted' => $userVoteRecord !== null,
+                    'userVote' => $userVoteRecord?->vote,
                 ];
             })
             ->values();
@@ -277,6 +307,10 @@ class PublicReportController extends Controller
         if (Auth::check()) {
             $reports = Auth::user()
                 ->reports()
+                ->withCount([
+                    'votes as setuju_count' => fn ($q) => $q->where('vote', 'setuju'),
+                    'votes as tidak_count' => fn ($q) => $q->where('vote', 'tidak'),
+                ])
                 ->orderBy('created_at', 'desc')
                 ->get()
                 ->map(fn (Report $r) => $this->formatHistoryReport($r));
@@ -286,6 +320,10 @@ class PublicReportController extends Controller
             $reports = $reporterEmail
                 ? Report::whereNull('user_id')
                     ->where('email_pelapor', $reporterEmail)
+                    ->withCount([
+                        'votes as setuju_count' => fn ($q) => $q->where('vote', 'setuju'),
+                        'votes as tidak_count' => fn ($q) => $q->where('vote', 'tidak'),
+                    ])
                     ->orderBy('created_at', 'desc')
                     ->get()
                     ->map(fn (Report $r) => $this->formatHistoryReport($r))
@@ -339,6 +377,16 @@ class PublicReportController extends Controller
      */
     private function formatHistoryReport(Report $r): array
     {
+        if ($r->setuju_count === null || $r->tidak_count === null) {
+            $r->loadCount([
+                'votes as setuju_count' => fn ($q) => $q->where('vote', 'setuju'),
+                'votes as tidak_count' => fn ($q) => $q->where('vote', 'tidak'),
+            ]);
+        }
+
+        $setujuCount = max((int) $r->voting, (int) ($r->setuju_count ?? 0));
+        $tidakCount = (int) ($r->tidak_count ?? 0);
+
         return [
             'id' => $r->id,
             'kode' => $r->kode_laporan,
@@ -356,7 +404,9 @@ class PublicReportController extends Controller
             'status' => $r->status,
             'tanggal' => $r->created_at ? $r->created_at->format('d/m/Y - H:i') . ' WIB' : '-',
             'diperbarui' => $r->updated_at ? $r->updated_at->format('d/m/Y - H:i') . ' WIB' : '-',
-            'dukungan' => $r->voting > 0 ? $r->voting . ' Vote' : '-',
+            'dukungan' => $setujuCount > 0 ? $setujuCount . ' Vote' : '-',
+            'setuju_count' => $setujuCount,
+            'tidak_count' => $tidakCount,
             'has_foto' => ! empty($r->foto_url),
             'img' => ! empty($r->foto_url) ? asset($r->foto_url) : null,
             'spk' => $r->nomor_spk,
@@ -452,6 +502,7 @@ class PublicReportController extends Controller
             'initial_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'initial_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric'],
+            'ruangan' => ['nullable', 'string', 'max:100'],
         ], [
             'lat.required' => 'Koordinat lokasi (latitude) wajib disertakan.',
             'lat.numeric' => 'Koordinat lokasi (latitude) tidak valid.',
@@ -551,6 +602,11 @@ class PublicReportController extends Controller
         $lokasiFisik = trim($facultyLabel . ' ' . $buildingLabel);
         if (empty($lokasiFisik)) {
             $lokasiFisik = $statusGeofence ?: 'Area Kampus UNTAN';
+        }
+
+        $ruanganLabel = trim((string) $request->input('ruangan', ''));
+        if ($ruanganLabel !== '') {
+            $lokasiFisik .= ' — ' . $ruanganLabel;
         }
 
         $reporterEmail = $this->resolveReporterEmail($request, true);
@@ -896,6 +952,8 @@ class PublicReportController extends Controller
             'voting' => $setujuCount,
             'setuju_count' => $setujuCount,
             'tidak_count' => $tidakCount,
+            'has_voted' => true,
+            'user_vote' => $validated['vote'],
         ]);
     }
 

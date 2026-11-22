@@ -117,7 +117,7 @@
         x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
         x-transition:leave="transform transition ease-in duration-150" x-transition:leave-start="translate-x-0"
         x-transition:leave-end="-translate-x-full"
-        class="fixed left-0 top-0 z-[70] h-screen w-72 bg-white border-r-2 border-neutral-900 shadow-xl sm:hidden flex flex-col justify-between"
+        class="fixed left-0 top-0 z-[70] h-[100dvh] w-72 bg-white border-r-2 border-neutral-900 shadow-xl sm:hidden flex flex-col justify-between"
         role="dialog" aria-modal="true">
         <div>
             <!-- Header sidebar -->

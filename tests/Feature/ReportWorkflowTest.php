@@ -1462,4 +1462,120 @@ class ReportWorkflowTest extends TestCase
         $this->assertStringNotContainsString('createUserIcon', $laporanMasukHtml);
         $this->assertStringNotContainsString('userMarker', $laporanMasukHtml);
     }
+
+    public function test_public_and_pelapor_ui_ux_enhancements_end_to_end(): void
+    {
+        Storage::fake('public');
+        $this->seed([
+            FacultyStudyProgramSeeder::class,
+            GeofenceSeeder::class,
+        ]);
+
+        $pelapor = User::factory()->create([
+            'role' => User::ROLE_PELAPOR,
+        ]);
+        $voter2 = User::factory()->create([
+            'role' => User::ROLE_PELAPOR,
+        ]);
+
+        // 1. Buat Laporan with optional 'ruangan' (Lantai / Nama Ruangan) field
+        $lat = -0.05585;
+        $lng = 109.34515;
+
+        $laporPage = $this->actingAs($pelapor)->get(route('lapor', [
+            'lat' => $lat,
+            'lng' => $lng,
+            'accuracy' => 10,
+        ]));
+        $laporPage->assertOk();
+        $laporHtml = $laporPage->getContent();
+        $this->assertStringNotContainsString('filter: grayscale(100%)', $laporHtml);
+        $this->assertStringContainsString('fieldErrors', $laporHtml);
+        $this->assertStringContainsString('isSubmitting', $laporHtml);
+        $this->assertStringContainsString('name="ruangan"', $laporHtml);
+        $this->assertStringContainsString('env(safe-area-inset-bottom)', $laporHtml);
+
+        $this->actingAs($pelapor)->from(route('lapor'))->post(route('lapor.store'), [
+            'judul' => 'AC Kelas B203 Tidak Dingin',
+            'category_name' => 'Penyejuk Udara',
+            'subcategory_name' => 'AC Split',
+            'ruangan' => 'Lt. 2 / Ruang B203',
+            'catatan' => 'AC hanya mengeluarkan angin.',
+            'lat' => $lat,
+            'lng' => $lng,
+            'photo_data' => $this->sampleBase64Png(),
+        ])->assertRedirect(route('lapor'))
+          ->assertSessionHas('success');
+
+        $report = Report::where('judul', 'AC Kelas B203 Tidak Dingin')->firstOrFail();
+        $this->assertStringContainsString('Lt. 2 / Ruang B203', (string) $report->lokasi_fisik);
+        $this->assertSame('Informatika', $report->status_geofence);
+
+        // Publish report to Voting
+        $report->update([
+            'status' => 'Voting',
+            'voting_radius' => 100,
+        ]);
+
+        // 2. Beranda (welcome) includes responsive map height, clustering, status filter, and popup details
+        $homePage = $this->get(route('home'))->assertOk();
+        $homeHtml = $homePage->getContent();
+        $this->assertStringContainsString('h-[300px] sm:h-[420px] lg:h-[540px]', $homeHtml);
+        $this->assertStringContainsString('L.markerClusterGroup', $homeHtml);
+        $this->assertStringContainsString('welcomeMapFilter', $homeHtml);
+        $this->assertStringContainsString('AC Kelas B203 Tidak Dingin', $homeHtml);
+        $this->assertStringContainsString('Ruang B203', $homeHtml);
+
+        // 3. Validasi page before voting: hasVoted is false
+        $validasiBefore = $this->actingAs($pelapor)->get(route('validasi'))->assertOk();
+        $this->assertStringContainsString('"hasVoted":false', $validasiBefore->getContent());
+        $this->assertStringContainsString('Hanya yang Dalam Radius Saya', $validasiBefore->getContent());
+        $this->assertStringContainsString('Sudah Anda Validasi', $validasiBefore->getContent());
+
+        // Vote Setuju with supporting photo_data
+        $this->actingAs($pelapor)->postJson(route('validasi.vote', $report), [
+            'vote' => 'setuju',
+            'comment' => 'Benar, AC di ruang B203 rusak.',
+            'lat' => -0.05586,
+            'lng' => 109.34516,
+            'photo_data' => $this->sampleBase64Png(),
+        ])->assertOk()
+          ->assertJson([
+              'setuju_count' => 1,
+              'tidak_count' => 0,
+              'has_voted' => true,
+              'user_vote' => 'setuju',
+          ]);
+
+        // Second voter votes Tidak Setuju
+        $this->actingAs($voter2)->postJson(route('validasi.vote', $report), [
+            'vote' => 'tidak',
+            'comment' => 'AC baru saja dinyalakan kembali.',
+            'lat' => -0.05586,
+            'lng' => 109.34516,
+        ])->assertOk()
+          ->assertJson([
+              'setuju_count' => 1,
+              'tidak_count' => 1,
+              'has_voted' => true,
+              'user_vote' => 'tidak',
+          ]);
+
+        // Validasi page after voting: hasVoted is true and userVote is 'setuju' for $pelapor
+        $validasiAfter = $this->actingAs($pelapor)->get(route('validasi'))->assertOk();
+        $this->assertStringContainsString('"hasVoted":true', $validasiAfter->getContent());
+        $this->assertStringContainsString('"userVote":"setuju"', $validasiAfter->getContent());
+
+        // 4. Riwayat page includes @media print rules and separate setuju_count & tidak_count
+        $riwayatPage = $this->actingAs($pelapor)->get(route('user.riwayat'))->assertOk();
+        $riwayatHtml = $riwayatPage->getContent();
+        $this->assertStringContainsString('@media print', $riwayatHtml);
+        $this->assertStringContainsString('riwayat-print-modal', $riwayatHtml);
+
+        $this->actingAs($pelapor)
+            ->getJson(route('user.riwayat', $report))
+            ->assertOk()
+            ->assertJsonPath('report.setuju_count', 1)
+            ->assertJsonPath('report.tidak_count', 1);
+    }
 }
