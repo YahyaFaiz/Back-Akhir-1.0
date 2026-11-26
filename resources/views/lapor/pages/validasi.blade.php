@@ -657,6 +657,11 @@
                     return;
                 }
                 if (!this.valid() || !this.selected) return;
+                if (!navigator.onLine) {
+                    this.flash = 'Koneksi internet terputus. Pengiriman voting membutuhkan koneksi internet ke server.';
+                    setTimeout(() => this.flash = '', 4000);
+                    return;
+                }
                 this.submitting = true;
 
                 if (!navigator.geolocation) {

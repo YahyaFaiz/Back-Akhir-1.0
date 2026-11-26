@@ -845,7 +845,24 @@
                         return false;
                     }
 
+                    if (!navigator.onLine) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'offline';
+                        this.entryGate.title = 'Koneksi Internet Terputus';
+                        this.entryGate.message = 'Validasi lokasi GPS terhadap batas wilayah kampus UNTAN membutuhkan koneksi server. Pastikan perangkat Anda terhubung ke internet lalu periksa ulang lokasi.';
+                        return false;
+                    }
+
                     const resolved = await this.resolveLocation();
+                    if (!resolved && !navigator.onLine) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'offline';
+                        this.entryGate.title = 'Koneksi Internet Terputus';
+                        this.entryGate.message = 'Tidak dapat menghubungi server LaporUNTAN untuk memvalidasi zona kampus. Periksa koneksi internet Anda lalu coba kembali.';
+                        return false;
+                    }
                     const hasPolygon = Array.isArray(this.untanPolygons) && this.untanPolygons.length > 0 && (resolved ? resolved.has_untan_polygon !== false : true);
 
                     if (!hasPolygon) {
@@ -912,7 +929,24 @@
                         return false;
                     }
 
+                    if (!navigator.onLine) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'offline';
+                        this.entryGate.title = 'Koneksi Internet Terputus';
+                        this.entryGate.message = 'Validasi lokasi GPS terhadap batas wilayah kampus UNTAN membutuhkan koneksi server. Pastikan perangkat Anda terhubung ke internet lalu periksa ulang lokasi.';
+                        return false;
+                    }
+
                     const resolved = await this.resolveLocation();
+                    if (!resolved && !navigator.onLine) {
+                        this.entryGate.checking = false;
+                        this.entryGate.allowed = false;
+                        this.entryGate.status = 'offline';
+                        this.entryGate.title = 'Koneksi Internet Terputus';
+                        this.entryGate.message = 'Tidak dapat menghubungi server LaporUNTAN untuk memvalidasi zona kampus. Periksa koneksi internet Anda lalu coba kembali.';
+                        return false;
+                    }
                     const hasPolygon = Array.isArray(this.untanPolygons) && this.untanPolygons.length > 0 && (resolved ? resolved.has_untan_polygon !== false : true);
 
                     if (!hasPolygon) {
@@ -1420,6 +1454,15 @@
 
                 submitForm() {
                     if (this.isSubmitting) return;
+                    if (!navigator.onLine) {
+                        this.isSubmitting = false;
+                        this.fieldErrors.location = 'Koneksi internet sedang terputus. Pengiriman laporan membutuhkan koneksi internet ke server. Laporan Anda belum terkirim.';
+                        const el = document.getElementById('section-media-lokasi');
+                        if (el && typeof el.scrollIntoView === 'function') {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        return;
+                    }
                     if (!this.validate()) {
                         this.isSubmitting = false;
                         return;

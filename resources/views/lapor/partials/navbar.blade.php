@@ -1,13 +1,109 @@
-<header x-data="{ mnav: false, userOpen: false }" x-init="$watch('mnav', v => document.body.classList.toggle('overflow-hidden', v));" @resize.window="if (window.innerWidth >= 640) { mnav = false }"
-    @keydown.window.escape="mnav = false; userOpen = false" class="sticky top-0 z-50 bg-white border-b-2 border-neutral-300">
-    <nav class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between py-4 gap-3">
+<script>
+    if (typeof window.laporNavbarState !== 'function') {
+        window.laporNavbarState = function () {
+            const pwaInit = window.LaporUntanPWA ? window.LaporUntanPWA.getState() : null;
+            const matchStandalone =
+                typeof window.matchMedia === 'function' &&
+                (window.matchMedia('(display-mode: standalone)').matches ||
+                    window.matchMedia('(display-mode: fullscreen)').matches);
+            const iosStandalone = window.navigator.standalone === true;
+            const isStandalone = pwaInit ? Boolean(pwaInit.isStandalone) : Boolean(matchStandalone || iosStandalone);
+            const ua = window.navigator.userAgent || '';
+            const isIos = pwaInit
+                ? Boolean(pwaInit.isIos)
+                : Boolean(/iphone|ipad|ipod/i.test(ua) || (window.navigator.platform === 'MacIntel' && Number(window.navigator.maxTouchPoints) > 1));
 
-            <!-- Kiri: Hamburger (mobile) + Logo -->
-            <div class="flex items-center gap-3">
+            return {
+                mnav: false,
+                userOpen: false,
+                canInstall: pwaInit ? Boolean(pwaInit.canInstall) : false,
+                isStandalone: isStandalone,
+                isIos: isIos,
+                isIosInstallable: pwaInit ? Boolean(pwaInit.isIosInstallable) : Boolean(isIos && !isStandalone),
+                showIosModal: pwaInit ? Boolean(pwaInit.showIosModal) : false,
+                installOutcome: pwaInit ? pwaInit.installOutcome : null,
+                connectionStatus: pwaInit ? pwaInit.connectionStatus : (navigator.onLine ? 'online' : 'offline'),
+
+                initNavbar() {
+                    this.$watch('mnav', (v) => document.body.classList.toggle('overflow-hidden', v));
+
+                    if (window.LaporUntanPWA) {
+                        this.syncPwaState(window.LaporUntanPWA.getState());
+                    }
+
+                    window.addEventListener('laporuntan:pwa-state', (e) => {
+                        if (e && e.detail) {
+                            this.syncPwaState(e.detail);
+                        }
+                    });
+
+                    window.addEventListener('online', () => {
+                        if (window.LaporUntanPWA) {
+                            window.LaporUntanPWA.verifyServerReachability();
+                        } else {
+                            this.connectionStatus = 'online';
+                        }
+                    });
+
+                    window.addEventListener('offline', () => {
+                        this.connectionStatus = 'offline';
+                    });
+                },
+
+                syncPwaState(s) {
+                    this.canInstall = Boolean(s.canInstall);
+                    this.isStandalone = Boolean(s.isStandalone);
+                    this.isIos = Boolean(s.isIos);
+                    this.isIosInstallable = Boolean(s.isIosInstallable);
+                    this.showIosModal = Boolean(s.showIosModal);
+                    this.installOutcome = s.installOutcome || null;
+                    this.connectionStatus = s.connectionStatus || (navigator.onLine ? 'online' : 'offline');
+                },
+
+                get showInstallButton() {
+                    return !this.isStandalone && (this.canInstall || this.isIosInstallable);
+                },
+
+                async triggerInstallApp() {
+                    this.mnav = false;
+                    if (window.LaporUntanPWA) {
+                        await window.LaporUntanPWA.triggerInstall();
+                    } else if (this.isIosInstallable) {
+                        this.showIosModal = true;
+                    }
+                },
+
+                closeIosGuideModal() {
+                    this.showIosModal = false;
+                    if (window.LaporUntanPWA) {
+                        window.LaporUntanPWA.closeIosGuide();
+                    }
+                },
+
+                async retryServerConnection() {
+                    if (window.LaporUntanPWA) {
+                        await window.LaporUntanPWA.verifyServerReachability();
+                    } else {
+                        this.connectionStatus = navigator.onLine ? 'online' : 'offline';
+                    }
+                }
+            };
+        };
+    }
+</script>
+
+<header x-data="laporNavbarState()" x-init="initNavbar()"
+    @resize.window="if (window.innerWidth >= 640) { mnav = false }"
+    @keydown.window.escape="mnav = false; userOpen = false; closeIosGuideModal()"
+    class="sticky top-0 z-50 bg-white border-b-2 border-neutral-300">
+    <nav class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between py-3.5 sm:py-4 gap-2 sm:gap-3">
+
+            <!-- Kiri: Hamburger (mobile) + Logo + Indikator Koneksi Ringkas -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
                 <!-- Hamburger (mobile) -->
                 <button type="button" @click="mnav = true"
-                    class="sm:hidden inline-flex items-center justify-center rounded-md border-2 border-neutral-400 px-3 py-2 text-neutral-800 hover:border-neutral-900 hover:bg-neutral-100 transition"
+                    class="sm:hidden inline-flex items-center justify-center rounded-md border-2 border-neutral-400 px-2.5 py-2 text-neutral-800 hover:border-neutral-900 hover:bg-neutral-100 transition"
                     aria-label="Open menu" :aria-expanded="mnav">
                     <svg x-show="!mnav" class="size-5" fill="none" stroke="currentColor" stroke-width="2"
                         viewBox="0 0 24 24">
@@ -22,14 +118,32 @@
                 <!-- Logo -->
                 <a href="{{ route('home') }}"
                     class="text-xl font-black text-neutral-900 tracking-wider flex items-center gap-2">
-                    TA
+                    <span>TA</span>
                 </a>
+
+                <!-- Indikator Status Koneksi Ringkas -->
+                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border-2 text-[10px] font-black uppercase tracking-wider select-none"
+                    :class="{
+                        'border-neutral-400 bg-neutral-50 text-neutral-700': connectionStatus === 'online',
+                        'border-neutral-900 bg-red-100 text-red-900 shadow-[2px_2px_0_#171717]': connectionStatus === 'offline',
+                        'border-neutral-900 bg-amber-100 text-amber-900 shadow-[2px_2px_0_#171717]': connectionStatus === 'reconnecting'
+                    }"
+                    :title="connectionStatus === 'online' ? 'Status Koneksi: Online' : (connectionStatus === 'reconnecting' ? 'Sedang mencoba terhubung kembali...' : 'Status Koneksi: Offline')">
+                    <span class="inline-block w-2 h-2 rounded-full"
+                        :class="{
+                            'bg-emerald-500': connectionStatus === 'online',
+                            'bg-red-600 animate-pulse': connectionStatus === 'offline',
+                            'bg-amber-500 animate-ping': connectionStatus === 'reconnecting'
+                        }"></span>
+                    <span class="hidden md:inline"
+                        x-text="connectionStatus === 'online' ? 'Online' : (connectionStatus === 'reconnecting' ? 'Menghubungkan...' : 'Offline')"></span>
+                </div>
             </div>
 
-            <!-- Kanan: Nav items + separator + User Dropdown -->
-            <div class="flex items-center gap-3">
+            <!-- Kanan: Nav items + Tombol Install PWA + separator + User Dropdown -->
+            <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Desktop Nav -->
-                <ul class="hidden sm:flex items-center gap-2 lg:gap-3 text-sm font-semibold">
+                <ul class="hidden sm:flex items-center gap-1.5 lg:gap-2.5 text-sm font-semibold">
                     <li>
                         <a href="{{ route('home') }}"
                             class="px-3 py-1.5 rounded-md transition {{ request()->routeIs('home') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Home</a>
@@ -55,6 +169,19 @@
                         @endif
                     @endauth
                 </ul>
+
+                <!-- Tombol Install Aplikasi LaporUNTAN (Tampil hanya saat memenuhi syarat instalasi / iOS Safari non-standalone) -->
+                <button type="button"
+                    x-show="showInstallButton"
+                    x-cloak
+                    @click="triggerInstallApp()"
+                    title="Install Aplikasi LaporUNTAN"
+                    aria-label="Install Aplikasi LaporUNTAN"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border-2 border-neutral-900 bg-amber-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] hover:bg-amber-300 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all cursor-pointer">
+                    <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-xs border border-neutral-900 bg-white shrink-0">
+                    <span class="hidden lg:inline">Install Aplikasi LaporUNTAN</span>
+                    <span class="lg:hidden">Install</span>
+                </button>
 
                 <!-- Separator sebelum profil -->
                 <span class="hidden sm:block text-neutral-300 select-none">|</span>
@@ -108,6 +235,31 @@
         </div>
     </nav>
 
+    <!-- Strip Banner Status Koneksi (Tampil saat Offline atau Sedang Mencoba Terhubung Kembali) -->
+    <div x-show="connectionStatus !== 'online'" x-cloak x-transition
+        class="border-t-2 border-neutral-900 px-4 py-2 text-xs font-bold"
+        :class="connectionStatus === 'reconnecting' ? 'bg-amber-100 text-amber-950' : 'bg-red-100 text-red-950'">
+        <div class="mx-auto max-w-7xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs border border-neutral-900 text-[11px] font-black text-white"
+                    :class="connectionStatus === 'reconnecting' ? 'bg-amber-500 text-neutral-900' : 'bg-red-600'"
+                    x-text="connectionStatus === 'reconnecting' ? '↻' : '!'"></span>
+                <span x-show="connectionStatus === 'offline'">
+                    <strong>Koneksi Internet Terputus:</strong> Pengiriman laporan, validasi lokasi GPS server, dan voting belum dapat dilakukan saat offline.
+                </span>
+                <span x-show="connectionStatus === 'reconnecting'">
+                    <strong>Sedang Mencoba Terhubung Kembali...</strong> Memeriksa keterhubungan ke server LaporUNTAN.
+                </span>
+            </div>
+            <button type="button"
+                x-show="connectionStatus === 'offline'"
+                @click="retryServerConnection()"
+                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-sm border-2 border-neutral-900 bg-white text-neutral-900 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] hover:bg-neutral-100 transition cursor-pointer">
+                <span>Coba Hubungkan</span>
+            </button>
+        </div>
+    </div>
+
     <!-- Backdrop (mobile sidebar) -->
     <div x-show="mnav" x-transition.opacity x-cloak class="fixed inset-0 bg-black/40 z-[60]" @click="mnav = false"
         aria-hidden="true"></div>
@@ -150,6 +302,15 @@
                             class="block px-3 py-2 rounded-md font-semibold transition {{ request()->routeIs('user.settings') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Pengaturan Akun</a>
                     @endif
                 @endauth
+
+                <!-- Tombol Install Aplikasi LaporUNTAN di Drawer Mobile -->
+                <div x-show="showInstallButton" x-cloak class="pt-2">
+                    <button type="button" @click="triggerInstallApp()"
+                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border-2 border-neutral-900 bg-amber-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#171717] hover:bg-amber-300 transition">
+                        <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-xs border border-neutral-900 bg-white shrink-0">
+                        <span>Install Aplikasi LaporUNTAN</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -179,4 +340,60 @@
             @endauth
         </div>
     </aside>
+
+    <!-- Modal Panduan Add to Home Screen Khusus iOS / Safari -->
+    <div x-show="showIosModal" x-cloak x-transition.opacity
+        class="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
+        role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+        <div @click.outside="closeIosGuideModal()"
+            class="w-full max-w-md rounded-md border-2 border-neutral-900 bg-white shadow-[6px_6px_0_#171717] overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 bg-neutral-900 text-white border-b-2 border-neutral-900">
+                <div class="flex items-center gap-2.5">
+                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-6 h-6 rounded-xs border border-white bg-white">
+                    <h3 id="ios-install-title" class="text-xs sm:text-sm font-black uppercase tracking-wider">
+                        Install Aplikasi LaporUNTAN (iOS)
+                    </h3>
+                </div>
+                <button type="button" @click="closeIosGuideModal()"
+                    class="rounded-xs border border-white/40 bg-neutral-800 px-2 py-0.5 text-xs font-black text-white hover:bg-neutral-700"
+                    aria-label="Tutup panduan instalasi">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 text-neutral-900">
+                <p class="text-xs sm:text-sm font-semibold text-neutral-700 leading-relaxed">
+                    Pada perangkat iPhone atau iPad (Safari), pemasangan aplikasi ke layar utama dilakukan secara manual melalui menu <strong>Share</strong>:
+                </p>
+
+                <ol class="space-y-3 text-xs sm:text-sm font-bold text-neutral-800">
+                    <li class="flex items-start gap-3 p-2.5 rounded-sm border-2 border-neutral-300 bg-neutral-50">
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">1</span>
+                        <div>
+                            Ketuk tombol <strong>Share / Bagikan</strong> (ikon kotak dengan panah ke atas) pada bilah navigasi Safari.
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-3 p-2.5 rounded-sm border-2 border-neutral-300 bg-neutral-50">
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">2</span>
+                        <div>
+                            Gulir daftar menu ke bawah lalu pilih <strong>Add to Home Screen</strong> (<em>Tambah ke Layar Utama</em>).
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-3 p-2.5 rounded-sm border-2 border-neutral-300 bg-neutral-50">
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">3</span>
+                        <div>
+                            Ketuk <strong>Add / Tambah</strong> di pojok kanan atas untuk memasang ikon <strong>LaporUNTAN</strong>.
+                        </div>
+                    </li>
+                </ol>
+
+                <div class="pt-2 flex justify-end">
+                    <button type="button" @click="closeIosGuideModal()"
+                        class="px-5 py-2 rounded-sm border-2 border-neutral-900 bg-neutral-900 text-white text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-800 transition">
+                        Mengerti
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </header>

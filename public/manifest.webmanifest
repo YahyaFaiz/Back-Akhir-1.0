@@ -1,0 +1,92 @@
+{
+    "id": "/",
+    "name": "LaporUNTAN",
+    "short_name": "LaporUNTAN",
+    "description": "Aplikasi Pelaporan Kerusakan Fasilitas Kampus Universitas Tanjungpura",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#ffffff",
+    "theme_color": "#171717",
+    "lang": "id-ID",
+    "dir": "ltr",
+    "categories": [
+        "utilities",
+        "education",
+        "productivity"
+    ],
+    "icons": [
+        {
+            "src": "/icons/icon-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-maskable-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/icons/icon-maskable-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/icons/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Buat Laporan Baru",
+            "short_name": "Buat Laporan",
+            "description": "Laporkan kerusakan fasilitas kampus dengan kamera dan lokasi GPS",
+            "url": "/lapor",
+            "icons": [
+                {
+                    "src": "/icons/icon-192x192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Radar Validasi Sekitar",
+            "short_name": "Validasi",
+            "description": "Validasi dan voting laporan kerusakan di sekitar lokasi Anda",
+            "url": "/validasi",
+            "icons": [
+                {
+                    "src": "/icons/icon-192x192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Riwayat Laporan Saya",
+            "short_name": "Riwayat",
+            "description": "Pantau status dan progres penanganan laporan kerusakan fasilitas",
+            "url": "/riwayat",
+            "icons": [
+                {
+                    "src": "/icons/icon-192x192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        }
+    ]
+}

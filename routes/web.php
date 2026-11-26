@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 // ── HALAMAN PUBLIK & PELAPOR ──────────────────────────────────────────
 Route::get('/', [PublicReportController::class, 'index'])->name('home');
+Route::view('/offline', 'offline')->name('offline');
 Route::middleware('auth')->group(function () {
     Route::get('lapor', [PublicReportController::class, 'create'])->name('lapor');
     Route::post('/lapor', [PublicReportController::class, 'store'])->name('lapor.store');
