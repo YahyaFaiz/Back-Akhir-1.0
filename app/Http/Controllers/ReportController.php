@@ -13,28 +13,28 @@ class ReportController extends Controller
     public function index(Request $request)
     {
         $allowedNames = $request->user()->getAllowedGeofenceNames();
-        
+
         $activeTab = $request->input('status', 'Semua');
         $activeRegion = $request->input('region', 'Semua Area');
         $searchQuery = $request->input('search', '');
 
-        $baseQuery = Report::orderBy('created_at', 'desc');
+        $baseQuery = Report::with('severityVerifier:id,name')->orderBy('created_at', 'desc');
         if ($allowedNames !== null) {
             $baseQuery->whereIn('status_geofence', $allowedNames);
         }
-        
+
         if ($activeRegion !== 'Semua Area') {
             $baseQuery->where('status_geofence', $activeRegion);
         }
-        
-        if (!empty($searchQuery)) {
+
+        if (! empty($searchQuery)) {
             $baseQuery->where(function ($q) use ($searchQuery) {
                 $q->where('judul', 'like', "%{$searchQuery}%")
-                  ->orWhere('lokasi_fisik', 'like', "%{$searchQuery}%")
-                  ->orWhere('email_pelapor', 'like', "%{$searchQuery}%");
+                    ->orWhere('lokasi_fisik', 'like', "%{$searchQuery}%")
+                    ->orWhere('email_pelapor', 'like', "%{$searchQuery}%");
             });
         }
-        
+
         $counts = [
             'Semua' => (clone $baseQuery)->count(),
             'Menunggu' => (clone $baseQuery)->where('status', 'Menunggu')->count(),
@@ -43,7 +43,7 @@ class ReportController extends Controller
             'Ditolak' => (clone $baseQuery)->where('status', 'Ditolak')->count(),
             'Selesai' => (clone $baseQuery)->where('status', 'Selesai')->count(),
         ];
-        
+
         if ($activeTab !== 'Semua') {
             $baseQuery->where('status', $activeTab);
         }
@@ -56,10 +56,10 @@ class ReportController extends Controller
         });
 
         // Filter the region list if they are restricted
-        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function ($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
-        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function ($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
 
@@ -70,7 +70,7 @@ class ReportController extends Controller
     {
         $allowedNames = $request->user()->getAllowedGeofenceNames();
 
-        $query = Report::orderBy('created_at', 'desc');
+        $query = Report::with('severityVerifier:id,name')->orderBy('created_at', 'desc');
         if ($allowedNames !== null) {
             $query->whereIn('status_geofence', $allowedNames);
         }
@@ -79,10 +79,10 @@ class ReportController extends Controller
             return $this->formatReport($report);
         });
 
-        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function ($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
-        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function($q) use ($allowedNames) {
+        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function ($q) use ($allowedNames) {
             $q->whereIn('nama', $allowedNames);
         })->get();
         $categories = Category::orderBy('nama')->get(['id', 'nama', 'group']);
@@ -93,7 +93,7 @@ class ReportController extends Controller
     private function authorizeReport(Request $request, ?string $scope)
     {
         $allowedNames = $request->user()->getAllowedGeofenceNames();
-        if ($allowedNames !== null && !in_array($scope, $allowedNames)) {
+        if ($allowedNames !== null && ! in_array($scope, $allowedNames)) {
             abort(403, "Anda tidak memiliki akses untuk mengelola laporan di area {$scope}.");
         }
     }
@@ -104,51 +104,63 @@ class ReportController extends Controller
         $request->validate([
             'keputusan' => 'required|in:publish,bypass,reject',
             'catatan' => 'nullable|string',
-            'voting_radius' => 'nullable|integer|min:5|max:1000'
+            'voting_radius' => 'nullable|integer|min:5|max:1000',
+            'verified_severity_level' => 'nullable|string|in:ringan,sedang,darurat',
         ]);
 
         $keputusan = $request->input('keputusan');
         $catatan = $request->input('catatan');
         $votingRadius = $request->input('voting_radius', 100);
+        $verifiedSeverity = $request->input('verified_severity_level');
+
+        $updatePayload = [
+            'catatan_moderasi' => $catatan,
+        ];
 
         if ($keputusan === 'reject') {
-            $report->update([
-                'status' => 'Ditolak',
-                'catatan_moderasi' => $catatan
-            ]);
+            $updatePayload['status'] = 'Ditolak';
             $message = 'Laporan telah ditolak.';
         } elseif ($keputusan === 'bypass') {
-            $report->update([
-                'status' => 'Perbaikan',
-                'catatan_moderasi' => $catatan
-            ]);
+            $updatePayload['status'] = 'Perbaikan';
             $message = 'Laporan dibypass ke proses perbaikan.';
         } else {
-            // publish
-            $report->update([
-                'status' => 'Voting',
-                'catatan_moderasi' => $catatan,
-                'voting_radius' => $votingRadius
-            ]);
+            $updatePayload['status'] = 'Voting';
+            $updatePayload['voting_radius'] = $votingRadius;
             $message = 'Laporan diterbitkan untuk voting publik.';
         }
+
+        if ($verifiedSeverity !== null && in_array($verifiedSeverity, Report::SEVERITY_LEVELS, true)) {
+            $updatePayload['verified_severity_level'] = $verifiedSeverity;
+            $updatePayload['severity_verified_by'] = $request->user()->id;
+            $updatePayload['severity_verified_at'] = now();
+        }
+
+        $report->update($updatePayload);
+
+        $severityLogText = $report->verified_severity_level
+            ? ' (Dampak Awal: ' . Report::severityLabel($report->initial_severity) . ' -> Verifikasi Admin: ' . Report::severityLabel($report->verified_severity_level) . ')'
+            : '';
 
         ActivityLog::create([
             'user_id' => $request->user()->id,
             'category' => 'moderasi',
-            'action' => "Triage laporan #{$report->id} (\"{$report->judul}\") menjadi status {$report->status}",
+            'action' => "Triage laporan #{$report->id} (\"{$report->judul}\") menjadi status {$report->status}{$severityLogText}",
             'target_type' => Report::class,
             'target_id' => $report->id,
             'metadata' => [
                 'keputusan' => $keputusan,
                 'status' => $report->status,
                 'catatan' => $catatan,
+                'initial_severity_level' => $report->initial_severity,
+                'verified_severity_level' => $report->verified_severity_level,
+                'severity_verified_by' => $report->severity_verified_by,
+                'severity_verified_at' => $report->severity_verified_at?->toIso8601String(),
             ],
         ]);
 
         return response()->json([
             'message' => $message,
-            'report' => $this->formatReport($report->fresh())
+            'report' => $this->formatReport($report->fresh(['severityVerifier:id,name'])),
         ]);
     }
 
@@ -159,31 +171,53 @@ class ReportController extends Controller
         $request->validate([
             'status' => 'required|in:Voting,Perbaikan,Selesai',
             'nomor_spk' => 'nullable|string',
-            'catatan_teknisi' => 'nullable|string'
+            'catatan_teknisi' => 'nullable|string',
+            'verified_severity_level' => 'nullable|string|in:ringan,sedang,darurat',
         ]);
 
-        $report->update([
+        $updatePayload = [
             'status' => $request->input('status'),
             'nomor_spk' => $request->input('nomor_spk'),
-            'catatan_teknisi' => $request->input('catatan_teknisi')
-        ]);
+            'catatan_teknisi' => $request->input('catatan_teknisi'),
+        ];
+
+        $verifiedSeverity = $request->input('verified_severity_level');
+        $severityUpdated = false;
+        if ($verifiedSeverity !== null && in_array($verifiedSeverity, Report::SEVERITY_LEVELS, true)) {
+            if ($report->verified_severity_level !== $verifiedSeverity || $report->severity_verified_by === null) {
+                $severityUpdated = true;
+            }
+            $updatePayload['verified_severity_level'] = $verifiedSeverity;
+            $updatePayload['severity_verified_by'] = $request->user()->id;
+            $updatePayload['severity_verified_at'] = now();
+        }
+
+        $report->update($updatePayload);
 
         $spkNote = $report->nomor_spk ? " (SPK: {$report->nomor_spk})" : '';
+        $severityNote = $severityUpdated
+            ? ' | Verifikasi Dampak: ' . Report::severityLabel($report->verified_severity_level)
+            : '';
+
         ActivityLog::create([
             'user_id' => $request->user()->id,
             'category' => 'moderasi',
-            'action' => "Memperbarui status BMN laporan #{$report->id} (\"{$report->judul}\") menjadi {$report->status}{$spkNote}",
+            'action' => "Memperbarui status BMN laporan #{$report->id} (\"{$report->judul}\") menjadi {$report->status}{$spkNote}{$severityNote}",
             'target_type' => Report::class,
             'target_id' => $report->id,
             'metadata' => [
                 'status' => $report->status,
                 'nomor_spk' => $report->nomor_spk,
+                'initial_severity_level' => $report->initial_severity,
+                'verified_severity_level' => $report->verified_severity_level,
+                'severity_verified_by' => $report->severity_verified_by,
+                'severity_verified_at' => $report->severity_verified_at?->toIso8601String(),
             ],
         ]);
 
         return response()->json([
             'message' => 'Status BMN berhasil diperbarui.',
-            'report' => $this->formatReport($report->fresh())
+            'report' => $this->formatReport($report->fresh(['severityVerifier:id,name'])),
         ]);
     }
 
@@ -218,8 +252,16 @@ class ReportController extends Controller
             ]);
         }
 
+        if ($report->severity_verified_by !== null && ! $report->relationLoaded('severityVerifier')) {
+            $report->load('severityVerifier:id,name');
+        }
+
         $setujuCount = max((int) $report->voting, (int) ($report->setuju_count ?? 0));
         $tidakCount = (int) ($report->tidak_count ?? 0);
+
+        $initialSeverity = $report->initial_severity;
+        $verifiedSeverity = $report->verified_severity_level;
+        $effectiveSeverity = $report->effective_severity;
 
         return [
             'id' => $report->id,
@@ -228,9 +270,22 @@ class ReportController extends Controller
             'subJudul' => 'Di ' . $report->lokasi_fisik,
             'kategori' => $report->kategori,
             'detailKategori' => $report->detail_kategori,
+            'severityLevel' => $initialSeverity,
+            'severityLabel' => Report::severityLabel($initialSeverity),
+            'severitySubtitle' => Report::severitySubtitle($initialSeverity),
+            'verifiedSeverityLevel' => $verifiedSeverity,
+            'verifiedSeverityLabel' => $verifiedSeverity ? Report::severityLabel($verifiedSeverity) : null,
+            'verifiedSeveritySubtitle' => $verifiedSeverity ? Report::severitySubtitle($verifiedSeverity) : null,
+            'effectiveSeverityLevel' => $effectiveSeverity,
+            'effectiveSeverityLabel' => Report::severityLabel($effectiveSeverity),
+            'effectiveSeveritySubtitle' => Report::severitySubtitle($effectiveSeverity),
+            'isSeverityVerified' => $verifiedSeverity !== null,
+            'severityVerifiedBy' => $report->severityVerifier?->name,
+            'severityVerifiedAt' => $report->severity_verified_at ? $report->severity_verified_at->format('d/m/Y H:i') : null,
+            'hasLegacySeverity' => $report->severity_level === null || $report->severity_level === '',
             'lokasiFisik' => $report->lokasi_fisik,
-            'lat' => (float)$report->lat,
-            'lng' => (float)$report->lng,
+            'lat' => (float) $report->lat,
+            'lng' => (float) $report->lng,
             'emailPelapor' => $report->email_pelapor,
             'namaPelapor' => $report->nama_pelapor,
             'nimPelapor' => $report->nim_pelapor,

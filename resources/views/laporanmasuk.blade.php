@@ -5,6 +5,7 @@
         return {
             activeTab: {{ \Illuminate\Support\Js::from($activeTab ?? 'Semua') }},
             activeRegion: {{ \Illuminate\Support\Js::from($activeRegion ?? 'Semua Area') }},
+            activeSeverity: 'Semua',
             searchQuery: {{ \Illuminate\Support\Js::from($searchQuery ?? '') }},
             currentPage: 1,
             perPage: 10,
@@ -25,6 +26,7 @@
             keputusanModerasi: 'publish',
             catatanModerasi: '',
             votingRadius: 20,
+            verifiedSeverityInput: 'ringan',
             moderasiMapInstance: null,
             moderasiMarker: null,
 
@@ -43,6 +45,65 @@
                     'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-200',
                     'Ditolak': 'bg-red-50 text-red-700 border-red-200'
                 })[s] || 'bg-neutral-50 text-neutral-800 border-neutral-300';
+            },
+
+            normalizeSeverity(level) {
+                const v = String(level || 'ringan').toLowerCase().trim();
+                return ['ringan', 'sedang', 'darurat'].includes(v) ? v : 'ringan';
+            },
+
+            getEffectiveSeverity(report) {
+                if (!report) return 'ringan';
+                return this.normalizeSeverity(report.effectiveSeverityLevel || report.verifiedSeverityLevel || report.severityLevel || 'ringan');
+            },
+
+            getInitialSeverity(report) {
+                if (!report) return 'ringan';
+                return this.normalizeSeverity(report.severityLevel || 'ringan');
+            },
+
+            severityBadgeClass(level) {
+                const norm = this.normalizeSeverity(level);
+                return ({
+                    'ringan': 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500/40',
+                    'sedang': 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/40',
+                    'darurat': 'bg-red-50 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-300 dark:border-red-500/50'
+                })[norm];
+            },
+
+            severityIcon(level) {
+                const norm = this.normalizeSeverity(level);
+                return ({
+                    'ringan': '🟢',
+                    'sedang': '⚠️',
+                    'darurat': '🚨'
+                })[norm];
+            },
+
+            severityText(level) {
+                const norm = this.normalizeSeverity(level);
+                return ({
+                    'ringan': 'Ringan',
+                    'sedang': 'Sedang',
+                    'darurat': 'Darurat'
+                })[norm];
+            },
+
+            severitySubtitle(level) {
+                const norm = this.normalizeSeverity(level);
+                return ({
+                    'ringan': 'Masih Bisa Dipakai',
+                    'sedang': 'Mengganggu Aktivitas / Tidak Berfungsi',
+                    'darurat': 'Membahayakan Keselamatan'
+                })[norm];
+            },
+
+            countEmergencyPending() {
+                return this.laporan.filter(l => l.status === 'Menunggu' && this.getEffectiveSeverity(l) === 'darurat').length;
+            },
+
+            countSeverity(level) {
+                return this.laporan.filter(l => this.getEffectiveSeverity(l) === level).length;
             },
 
             init() {
@@ -80,13 +141,18 @@
                         matchRegion = l.statusGeofence === this.activeRegion;
                     }
 
+                    let matchSeverity = true;
+                    if (this.activeSeverity !== 'Semua') {
+                        matchSeverity = this.getEffectiveSeverity(l) === this.activeSeverity;
+                    }
+
                     const q = (this.searchQuery || '').toLowerCase().trim();
                     const matchQuery = !q ||
                         (l.judul && l.judul.toLowerCase().includes(q)) ||
                         (l.lokasiFisik && l.lokasiFisik.toLowerCase().includes(q)) ||
                         (l.emailPelapor && l.emailPelapor.toLowerCase().includes(q));
 
-                    return matchTab && matchRegion && matchQuery;
+                    return matchTab && matchRegion && matchSeverity && matchQuery;
                 });
             },
 
@@ -168,6 +234,15 @@
                     : '';
 
                 const actionLabel = report.status === 'Menunggu' ? 'Tinjau & Moderasi' : 'Kelola Detail Laporan';
+                const effSev = this.getEffectiveSeverity(report);
+                const initSev = this.getInitialSeverity(report);
+                const sevColor = effSev === 'darurat'
+                    ? 'bg-red-100 text-red-800 border-red-400'
+                    : (effSev === 'sedang' ? 'bg-amber-100 text-amber-900 border-amber-400' : 'bg-emerald-100 text-emerald-800 border-emerald-400');
+                const sevSource = report.isSeverityVerified
+                    ? `Verifikasi Admin${report.verifiedSeverityLevel !== initSev ? ' (Awal: ' + this.severityText(initSev) + ')' : ''}`
+                    : 'Penilaian Awal Pelapor';
+                const severityBadgeHtml = `<div class="mb-1.5 flex flex-wrap items-center gap-1"><span class="inline-block px-2 py-0.5 text-[10px] font-black uppercase border rounded ${sevColor}">${this.severityIcon(effSev)} Dampak: ${this.severityText(effSev)}</span><span class="text-[9px] font-bold text-neutral-500">(${sevSource})</span></div>`;
 
                 return `
                     <div class="w-60 font-sans text-neutral-900 p-0.5">
@@ -177,6 +252,7 @@
                         </div>
                         ${imgHtml}
                         <p class="font-black text-xs leading-snug mb-1">${report.judul}</p>
+                        ${severityBadgeHtml}
                         <p class="text-[11px] font-bold text-neutral-600 mb-0.5">Kategori: <span class="text-neutral-900">${report.kategori || '-'}</span></p>
                         <p class="text-[11px] text-neutral-600 mb-1.5">Lokasi: ${report.lokasiFisik || '-'}</p>
                         <div class="flex items-center gap-2 text-[11px] font-bold mb-2">
@@ -411,6 +487,7 @@
                 this.keputusanModerasi = 'publish';
                 this.catatanModerasi = '';
                 this.votingRadius = item.votingRadius || 20;
+                this.verifiedSeverityInput = this.getEffectiveSeverity(item);
                 this.showModerasiModal = true;
 
                 this.$nextTick(() => {
@@ -484,7 +561,8 @@
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                     const payload = {
                         keputusan: keputusan,
-                        catatan: this.catatanModerasi
+                        catatan: this.catatanModerasi,
+                        verified_severity_level: this.verifiedSeverityInput
                     };
 
                     if (keputusan === 'publish') {
@@ -532,6 +610,7 @@
                 this.bmnStatus = item.status;
                 this.nomorSPK = item.nomorSPK || '';
                 this.catatanTeknisi = item.catatanTeknisi || '';
+                this.verifiedSeverityInput = this.getEffectiveSeverity(item);
                 this.showDetailModal = true;
             },
 
@@ -554,7 +633,8 @@
                         body: JSON.stringify({
                             status: this.bmnStatus,
                             nomor_spk: this.nomorSPK,
-                            catatan_teknisi: this.catatanTeknisi
+                            catatan_teknisi: this.catatanTeknisi,
+                            verified_severity_level: this.verifiedSeverityInput
                         })
                     });
 
@@ -791,6 +871,18 @@
                 </div>
 
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
+                    <!-- Filter Tingkat Dampak Dropdown -->
+                    <div class="relative w-full sm:w-52">
+                        <select x-model="activeSeverity" @change="applyFilter()"
+                            aria-label="Filter Tingkat Dampak"
+                            class="w-full rounded-xl border border-neutral-200 bg-white py-2 px-3.5 text-xs font-bold text-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
+                            <option value="Semua">⚡ Semua Tingkat Dampak</option>
+                            <option value="darurat">🚨 Darurat (Membahayakan)</option>
+                            <option value="sedang">⚠️ Sedang (Mengganggu)</option>
+                            <option value="ringan">🟢 Ringan (Masih Dipakai)</option>
+                        </select>
+                    </div>
+
                     <!-- Filter Wilayah / Area Dropdown -->
                     <div class="relative w-full sm:w-64">
                         <select x-model="activeRegion" @change="applyFilter()"
@@ -823,6 +915,22 @@
             </div>
         </div>
 
+        <!-- Banner Prioritas Triage jika terdapat laporan berstatus Menunggu dengan tingkat dampak Darurat -->
+        <div x-show="countEmergencyPending() > 0" x-cloak
+            class="mb-4 rounded-xl border border-red-300 bg-red-50/80 px-4 py-3 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/30 dark:text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-start sm:items-center gap-2.5">
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-red-600 text-white font-black text-xs">🚨</span>
+                <div>
+                    <span class="font-bold">Prioritas Pemeriksaan Triage:</span>
+                    <span>Terdapat <strong x-text="countEmergencyPending()"></strong> laporan berstatus <strong>Menunggu</strong> yang ditandai <strong>Darurat (Membahayakan Keselamatan)</strong>. Periksa laporan tersebut untuk menentukan apakah layak diterbitkan ke voting publik atau dipertimbangkan untuk Bypass ke Perbaikan BMN.</span>
+                </div>
+            </div>
+            <button type="button" @click="activeTab = 'Menunggu'; activeSeverity = 'darurat'; applyFilter()"
+                class="shrink-0 rounded-lg bg-red-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-500 transition">
+                Filter Darurat Menunggu
+            </button>
+        </div>
+
         <!-- Tabel Konten Laporan Sesuai Kolom Wireframe -->
         <div class="overflow-x-auto flex-1">
             <table class="w-full text-left text-sm text-neutral-600 dark:text-neutral-400">
@@ -831,6 +939,7 @@
                     <tr>
                         <th scope="col" class="px-4 py-3 font-semibold">FOTO & JUDUL</th>
                         <th scope="col" class="px-4 py-3 font-semibold">KATEGORI</th>
+                        <th scope="col" class="px-4 py-3 font-semibold">TINGKAT DAMPAK</th>
                         <th scope="col" class="px-4 py-3 font-semibold">LOKASI & GEOTAG</th>
                         <th scope="col" class="px-4 py-3 font-semibold">PELAPOR</th>
                         <th scope="col" class="px-4 py-3 font-semibold text-center">VOTING</th>
@@ -840,7 +949,8 @@
                 </thead>
                 <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
                     <template x-for="item in paginatedLaporan" :key="item.id">
-                        <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-700/30 transition-colors">
+                        <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-700/30 transition-colors"
+                            :class="item.status === 'Menunggu' && getEffectiveSeverity(item) === 'darurat' ? 'bg-red-50/30 dark:bg-red-950/15' : ''">
                             <!-- Foto & Judul -->
                             <td class="px-4 py-4">
                                 <div class="flex items-center gap-3">
@@ -850,8 +960,15 @@
                                             class="h-full w-full object-cover" />
                                     </div>
                                     <div>
-                                        <div class="font-bold text-neutral-900 dark:text-neutral-100"
-                                            x-text="item.judul"></div>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="font-bold text-neutral-900 dark:text-neutral-100"
+                                                x-text="item.judul"></span>
+                                            <template x-if="getEffectiveSeverity(item) === 'darurat'">
+                                                <span class="inline-flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black uppercase text-white" title="Laporan Darurat — Membahayakan Keselamatan">
+                                                    🚨 PRIORITAS
+                                                </span>
+                                            </template>
+                                        </div>
                                         <div class="text-[11px] text-neutral-400" x-text="item.subJudul"></div>
                                     </div>
                                 </div>
@@ -862,7 +979,30 @@
                                 <div class="text-xs font-semibold text-neutral-800 dark:text-neutral-200"
                                     x-text="item.kategori"></div>
                                 <div class="text-[11px] text-neutral-400"
-                                    x-text="'(' + item.detailKategori + ')'"></div>
+                                    x-text="'(' + (item.detailKategori || '-') + ')'"></div>
+                            </td>
+
+                            <!-- Tingkat Dampak -->
+                            <td class="px-4 py-4">
+                                <div class="flex flex-col items-start gap-1">
+                                    <span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold"
+                                        :class="severityBadgeClass(getEffectiveSeverity(item))">
+                                        <span x-text="severityIcon(getEffectiveSeverity(item))"></span>
+                                        <span x-text="severityText(getEffectiveSeverity(item))"></span>
+                                    </span>
+                                    <template x-if="item.isSeverityVerified">
+                                        <div class="text-[10px] leading-tight text-neutral-500 dark:text-neutral-400">
+                                            <span class="font-bold text-indigo-600 dark:text-indigo-400">✓ Verifikasi Admin</span>
+                                            <template x-if="item.verifiedSeverityLevel !== getInitialSeverity(item)">
+                                                <span class="block text-neutral-400"
+                                                    x-text="'Awal Pelapor: ' + severityText(getInitialSeverity(item))"></span>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <template x-if="!item.isSeverityVerified">
+                                        <span class="text-[10px] font-medium text-neutral-400">Penilaian Awal Pelapor</span>
+                                    </template>
+                                </div>
                             </td>
 
                             <!-- Lokasi & Geotag -->
@@ -1054,6 +1194,57 @@
                                 <span class="font-bold text-neutral-900 dark:text-neutral-100"
                                     x-text="selectedReport.lokasiFisik"></span>
                             </div>
+                            <div class="flex justify-between items-center py-1.5">
+                                <span class="text-neutral-500">Dampak (Penilaian Pelapor):</span>
+                                <span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold"
+                                    :class="severityBadgeClass(getInitialSeverity(selectedReport))">
+                                    <span x-text="severityIcon(getInitialSeverity(selectedReport))"></span>
+                                    <span x-text="severityText(getInitialSeverity(selectedReport)) + ' — ' + severitySubtitle(getInitialSeverity(selectedReport))"></span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Peringatan Khusus Triage Laporan Darurat -->
+                        <div x-show="getInitialSeverity(selectedReport) === 'darurat' || verifiedSeverityInput === 'darurat'" x-cloak
+                            class="rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-900 dark:border-red-500/50 dark:bg-red-950/40 dark:text-red-200 space-y-1">
+                            <div class="flex items-center gap-1.5 font-bold text-red-800 dark:text-red-300">
+                                <span>🚨</span>
+                                <span>PERINGATAN TINGKAT DAMPAK DARURAT</span>
+                            </div>
+                            <p class="leading-relaxed">
+                                Laporan ini ditandai <strong>Darurat (Membahayakan Keselamatan)</strong>. Periksa bukti foto dengan saksama. Apabila kondisi benar membahayakan keselamatan dan membutuhkan penanganan segera, Anda dapat mempertimbangkan jalur <strong>Langsung Proses Perbaikan (Bypass ke BMN)</strong>. Keputusan akhir tetap berada pada kewenangan Admin.
+                            </p>
+                        </div>
+
+                        <!-- Verifikasi / Penyesuaian Tingkat Dampak oleh Admin -->
+                        <div class="rounded-xl border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-700 dark:bg-neutral-900/40 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-neutral-800 dark:text-neutral-200">Verifikasi Tingkat Dampak (Admin):</span>
+                                <span class="text-[10px] font-semibold text-neutral-500">Nilai awal pelapor tetap tersimpan</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" @click="verifiedSeverityInput = 'ringan'"
+                                    :class="verifiedSeverityInput === 'ringan'
+                                        ? 'border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold dark:bg-emerald-950/60 dark:text-emerald-200'
+                                        : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'"
+                                    class="rounded-lg px-2.5 py-2 text-xs text-center transition">
+                                    🟢 Ringan
+                                </button>
+                                <button type="button" @click="verifiedSeverityInput = 'sedang'"
+                                    :class="verifiedSeverityInput === 'sedang'
+                                        ? 'border-2 border-amber-500 bg-amber-50 text-amber-900 font-bold dark:bg-amber-950/60 dark:text-amber-200'
+                                        : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'"
+                                    class="rounded-lg px-2.5 py-2 text-xs text-center transition">
+                                    ⚠️ Sedang
+                                </button>
+                                <button type="button" @click="verifiedSeverityInput = 'darurat'"
+                                    :class="verifiedSeverityInput === 'darurat'
+                                        ? 'border-2 border-red-600 bg-red-50 text-red-900 font-bold dark:bg-red-950/60 dark:text-red-200'
+                                        : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'"
+                                    class="rounded-lg px-2.5 py-2 text-xs text-center transition">
+                                    🚨 Darurat
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Catatan Pelapor -->
@@ -1237,12 +1428,51 @@
                                 <span class="font-bold text-neutral-900 dark:text-neutral-100"
                                     x-text="selectedReport.lokasiFisik"></span>
                             </div>
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="text-neutral-500">Penilaian Awal Pelapor:</span>
+                                <span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold"
+                                    :class="severityBadgeClass(getInitialSeverity(selectedReport))">
+                                    <span x-text="severityIcon(getInitialSeverity(selectedReport))"></span>
+                                    <span x-text="severityText(getInitialSeverity(selectedReport))"></span>
+                                </span>
+                            </div>
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="text-neutral-500">Hasil Verifikasi Admin:</span>
+                                <div class="text-right">
+                                    <template x-if="selectedReport.isSeverityVerified">
+                                        <div>
+                                            <span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold"
+                                                :class="severityBadgeClass(selectedReport.verifiedSeverityLevel)">
+                                                <span x-text="severityIcon(selectedReport.verifiedSeverityLevel)"></span>
+                                                <span x-text="severityText(selectedReport.verifiedSeverityLevel)"></span>
+                                            </span>
+                                            <span class="block text-[10px] text-neutral-400 mt-0.5"
+                                                x-text="(selectedReport.severityVerifiedBy ? 'Oleh ' + selectedReport.severityVerifiedBy : 'Terverifikasi') + (selectedReport.severityVerifiedAt ? ' (' + selectedReport.severityVerifiedAt + ')' : '')"></span>
+                                        </div>
+                                    </template>
+                                    <template x-if="!selectedReport.isSeverityVerified">
+                                        <span class="text-xs italic text-neutral-400">Belum diverifikasi Admin</span>
+                                    </template>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- FORM PEMBARUAN STATUS OPERATOR BMN / FAKULTAS -->
                         <div class="space-y-3 pt-1">
                             <h5 class="text-xs font-bold text-neutral-900 dark:text-neutral-100">PEMBARUAN STATUS
                                 OPERATOR BMN / FAKULTAS:</h5>
+
+                            <div>
+                                <label
+                                    class="block text-xs font-semibold text-neutral-500 dark:text-neutral-400 mb-1">Verifikasi /
+                                    Ubah Tingkat Dampak Kerusakan:</label>
+                                <select x-model="verifiedSeverityInput"
+                                    class="w-full rounded-lg border border-neutral-200 bg-white p-2 text-xs font-bold text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
+                                    <option value="ringan">🟢 Ringan (Masih Bisa Dipakai)</option>
+                                    <option value="sedang">⚠️ Sedang (Mengganggu Aktivitas / Tidak Berfungsi)</option>
+                                    <option value="darurat">🚨 Darurat (Membahayakan Keselamatan)</option>
+                                </select>
+                            </div>
 
                             <div>
                                 <label

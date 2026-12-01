@@ -26,6 +26,13 @@
 
                 initNavbar() {
                     this.$watch('mnav', (v) => document.body.classList.toggle('overflow-hidden', v));
+                    this.$watch('showIosModal', (v) => document.body.classList.toggle('overflow-hidden', v));
+
+                    window.addEventListener('pageshow', () => {
+                        if (!this.mnav && !this.showIosModal) {
+                            document.body.classList.remove('overflow-hidden');
+                        }
+                    });
 
                     if (window.LaporUntanPWA) {
                         this.syncPwaState(window.LaporUntanPWA.getState());
@@ -97,27 +104,13 @@
     @keydown.window.escape="mnav = false; userOpen = false; closeIosGuideModal()"
     class="sticky top-0 z-50 bg-white border-b-2 border-neutral-300">
     <nav class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between py-3.5 sm:py-4 gap-2 sm:gap-3">
+        <div class="flex items-center justify-between py-2.5 sm:py-4 gap-2 sm:gap-3">
 
-            <!-- Kiri: Hamburger (mobile) + Logo + Indikator Koneksi Ringkas -->
-            <div class="flex items-center gap-2.5 sm:gap-3">
-                <!-- Hamburger (mobile) -->
-                <button type="button" @click="mnav = true"
-                    class="sm:hidden inline-flex items-center justify-center rounded-md border-2 border-neutral-400 px-2.5 py-2 text-neutral-800 hover:border-neutral-900 hover:bg-neutral-100 transition"
-                    aria-label="Open menu" :aria-expanded="mnav">
-                    <svg x-show="!mnav" class="size-5" fill="none" stroke="currentColor" stroke-width="2"
-                        viewBox="0 0 24 24">
-                        <path d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                    <svg x-show="mnav" x-cloak class="size-5" fill="none" stroke="currentColor" stroke-width="2"
-                        viewBox="0 0 24 24">
-                        <path d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-
+            <!-- Kiri: Logo + Indikator Koneksi Ringkas -->
+            <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Logo -->
                 <a href="{{ route('home') }}"
-                    class="text-xl font-black text-neutral-900 tracking-wider flex items-center gap-2">
+                    class="text-lg sm:text-xl font-black text-neutral-900 tracking-wider flex items-center gap-2">
                     <span>TA</span>
                 </a>
 
@@ -135,36 +128,42 @@
                             'bg-red-600 animate-pulse': connectionStatus === 'offline',
                             'bg-amber-500 animate-ping': connectionStatus === 'reconnecting'
                         }"></span>
-                    <span class="hidden md:inline"
+                    <span class="hidden lg:inline"
                         x-text="connectionStatus === 'online' ? 'Online' : (connectionStatus === 'reconnecting' ? 'Menghubungkan...' : 'Offline')"></span>
                 </div>
             </div>
 
             <!-- Kanan: Nav items + Tombol Install PWA + separator + User Dropdown -->
-            <div class="flex items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-2 lg:gap-3 min-w-0">
                 <!-- Desktop Nav -->
-                <ul class="hidden sm:flex items-center gap-1.5 lg:gap-2.5 text-sm font-semibold">
+                <ul class="hidden sm:flex items-center gap-1 lg:gap-2 text-xs lg:text-sm font-semibold whitespace-nowrap">
                     <li>
                         <a href="{{ route('home') }}"
-                            class="px-3 py-1.5 rounded-md transition {{ request()->routeIs('home') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Home</a>
+                            class="px-2 lg:px-3 py-1.5 rounded-md transition {{ request()->routeIs('home') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Home</a>
                     </li>
                     <li>
                         <a href="{{ route('lapor') }}"
-                            class="px-3 py-1.5 rounded-md transition {{ request()->routeIs('lapor') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Lapor</a>
+                            class="px-2 lg:px-3 py-1.5 rounded-md transition {{ request()->routeIs('lapor') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Lapor</a>
                     </li>
                     <li>
                         <a href="{{ route('validasi') }}"
-                            class="px-3 py-1.5 rounded-md transition {{ request()->routeIs('validasi') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Validasi</a>
+                            class="px-2 lg:px-3 py-1.5 rounded-md transition {{ request()->routeIs('validasi') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Validasi</a>
                     </li>
                     @auth
                         @if(auth()->user()->isPelapor())
                             <li>
                                 <a href="{{ route('user.riwayat') }}"
-                                    class="px-3 py-1.5 rounded-md transition {{ request()->routeIs('user.riwayat') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Riwayat Laporan</a>
+                                    class="px-2 lg:px-3 py-1.5 rounded-md transition {{ request()->routeIs('user.riwayat') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">
+                                    <span class="lg:hidden">Riwayat</span>
+                                    <span class="hidden lg:inline">Riwayat Laporan</span>
+                                </a>
                             </li>
                             <li>
                                 <a href="{{ route('user.settings') }}"
-                                    class="px-3 py-1.5 rounded-md transition {{ request()->routeIs('user.settings') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">Pengaturan Akun</a>
+                                    class="px-2 lg:px-3 py-1.5 rounded-md transition {{ request()->routeIs('user.settings') ? 'bg-black text-white shadow-[2px_2px_0_#9ca3af]' : 'hover:bg-neutral-100 text-neutral-700' }}">
+                                    <span class="lg:hidden">Pengaturan</span>
+                                    <span class="hidden lg:inline">Pengaturan Akun</span>
+                                </a>
                             </li>
                         @endif
                     @endauth
@@ -177,26 +176,26 @@
                     @click="triggerInstallApp()"
                     title="Install Aplikasi LaporUNTAN"
                     aria-label="Install Aplikasi LaporUNTAN"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border-2 border-neutral-900 bg-amber-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] hover:bg-amber-300 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all cursor-pointer">
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border-2 border-neutral-900 bg-amber-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] hover:bg-amber-300 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all cursor-pointer shrink-0">
                     <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-xs border border-neutral-900 bg-white shrink-0">
-                    <span class="hidden lg:inline">Install Aplikasi LaporUNTAN</span>
-                    <span class="lg:hidden">Install</span>
+                    <span class="hidden xl:inline">Install Aplikasi LaporUNTAN</span>
+                    <span class="xl:hidden">Install</span>
                 </button>
 
                 <!-- Separator sebelum profil -->
                 <span class="hidden sm:block text-neutral-300 select-none">|</span>
 
                 <!-- User Dropdown -->
-                <div class="relative">
+                <div class="relative shrink-0">
                     @auth
                         <button type="button" @click="userOpen = !userOpen"
-                            class="flex items-center gap-2 px-3 py-1.5 rounded-md border border-transparent hover:border-neutral-300 hover:bg-neutral-100 text-neutral-800 transition"
+                            class="flex items-center gap-1.5 lg:gap-2 px-2 lg:px-3 py-1.5 rounded-md border border-transparent hover:border-neutral-300 hover:bg-neutral-100 text-neutral-800 transition"
                             :aria-expanded="userOpen.toString()" aria-haspopup="true">
                             <span
                                 class="flex h-7 w-7 items-center justify-center rounded-md border border-neutral-900 bg-neutral-900 text-white text-xs font-black uppercase">
                                 {{ Str::substr(auth()->user()->name, 0, 1) }}
                             </span>
-                            <span class="hidden md:block max-w-[10rem] truncate text-sm font-bold">{{ auth()->user()->name }}</span>
+                            <span class="hidden lg:block max-w-[9rem] truncate text-sm font-bold">{{ auth()->user()->name }}</span>
                             <svg :class="{ 'rotate-180': userOpen }" class="size-4 transition-transform hidden sm:block"
                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path d="m6 9 6 6 6-6" />
@@ -341,13 +340,22 @@
         </div>
     </aside>
 
-    <!-- Modal Panduan Add to Home Screen Khusus iOS / Safari -->
+    <!-- Modal Panduan Add to Home Screen Khusus iOS / Safari (Responsive Bottom Sheet di Mobile, Modal Tengah di Desktop) -->
     <div x-show="showIosModal" x-cloak x-transition.opacity
-        class="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
+        class="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
         role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
         <div @click.outside="closeIosGuideModal()"
-            class="w-full max-w-md rounded-md border-2 border-neutral-900 bg-white shadow-[6px_6px_0_#171717] overflow-hidden">
-            <div class="flex items-center justify-between px-5 py-3.5 bg-neutral-900 text-white border-b-2 border-neutral-900">
+            x-transition:enter="transition ease-out duration-200 transform"
+            x-transition:enter-start="translate-y-full sm:translate-y-0 sm:scale-95"
+            x-transition:enter-end="translate-y-0 sm:scale-100"
+            x-transition:leave="transition ease-in duration-150 transform"
+            x-transition:leave-start="translate-y-0 sm:scale-100"
+            x-transition:leave-end="translate-y-full sm:translate-y-0 sm:scale-95"
+            class="w-full sm:max-w-md max-h-[88dvh] rounded-t-2xl sm:rounded-md border-t-2 sm:border-2 border-neutral-900 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] overflow-hidden flex flex-col">
+            <div class="sm:hidden flex justify-center pt-2 pb-1 bg-neutral-900">
+                <span class="h-1 w-10 rounded-full bg-white/40"></span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3 sm:py-3.5 bg-neutral-900 text-white border-b-2 border-neutral-900 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-6 h-6 rounded-xs border border-white bg-white">
                     <h3 id="ios-install-title" class="text-xs sm:text-sm font-black uppercase tracking-wider">
@@ -355,13 +363,14 @@
                     </h3>
                 </div>
                 <button type="button" @click="closeIosGuideModal()"
-                    class="rounded-xs border border-white/40 bg-neutral-800 px-2 py-0.5 text-xs font-black text-white hover:bg-neutral-700"
+                    class="rounded-xs border border-white/40 bg-neutral-800 px-2.5 py-1 text-xs font-black text-white hover:bg-neutral-700"
                     aria-label="Tutup panduan instalasi">
                     ✕
                 </button>
             </div>
 
-            <div class="p-5 space-y-4 text-neutral-900">
+            <div class="p-5 space-y-4 text-neutral-900 overflow-y-auto overscroll-contain"
+                style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
                 <p class="text-xs sm:text-sm font-semibold text-neutral-700 leading-relaxed">
                     Pada perangkat iPhone atau iPad (Safari), pemasangan aplikasi ke layar utama dilakukan secara manual melalui menu <strong>Share</strong>:
                 </p>
@@ -389,7 +398,7 @@
 
                 <div class="pt-2 flex justify-end">
                     <button type="button" @click="closeIosGuideModal()"
-                        class="px-5 py-2 rounded-sm border-2 border-neutral-900 bg-neutral-900 text-white text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-800 transition">
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-sm border-2 border-neutral-900 bg-neutral-900 text-white text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-800 transition">
                         Mengerti
                     </button>
                 </div>
@@ -397,3 +406,62 @@
         </div>
     </div>
 </header>
+
+@php
+    $isHomeActive = request()->routeIs('home');
+    $isValidasiActive = request()->routeIs('validasi');
+    $isLaporActive = request()->routeIs('lapor');
+    $isRiwayatActive = request()->routeIs('user.riwayat', 'riwayat', 'riwayat-laporan');
+    $riwayatHref = (auth()->check() && auth()->user()->isPelapor()) ? route('user.riwayat') : route('riwayat');
+@endphp
+
+<!-- BOTTOM NAVIGATION BAR KHUSUS MOBILE (SINGLE-HAND APP SHELL) -->
+<nav id="mobile-bottom-nav" aria-label="Navigasi Utama Mobile"
+    class="sm:hidden print:hidden no-print fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-neutral-900 shadow-[0_-3px_0_rgba(23,23,23,0.08)] select-none"
+    style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="mx-auto max-w-md grid grid-cols-4 items-end gap-1 px-1.5 pt-1.5 pb-1.5">
+        <!-- 1. BERANDA -->
+        <a href="{{ route('home') }}"
+            aria-current="{{ $isHomeActive ? 'page' : 'false' }}"
+            class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 py-1.5 rounded-md transition-all {{ $isHomeActive ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#9ca3af] -translate-y-[1px]' : 'text-neutral-600 border-2 border-transparent hover:text-neutral-900 active:bg-neutral-100' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="{{ $isHomeActive ? '2.5' : '2' }}">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" />
+            </svg>
+            <span class="text-[10px] font-black uppercase tracking-wide leading-tight">Beranda</span>
+        </a>
+
+        <!-- 2. VALIDASI -->
+        <a href="{{ route('validasi') }}"
+            aria-current="{{ $isValidasiActive ? 'page' : 'false' }}"
+            class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 py-1.5 rounded-md transition-all {{ $isValidasiActive ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#9ca3af] -translate-y-[1px]' : 'text-neutral-600 border-2 border-transparent hover:text-neutral-900 active:bg-neutral-100' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="{{ $isValidasiActive ? '2.5' : '2' }}">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="text-[10px] font-black uppercase tracking-wide leading-tight">Validasi</span>
+        </a>
+
+        <!-- 3. LAPOR (TOMBOL UTAMA MENONJOL DI BAGIAN TENGAH) -->
+        <a href="{{ route('lapor') }}"
+            aria-current="{{ $isLaporActive ? 'page' : 'false' }}"
+            class="relative -mt-3.5 flex flex-col items-center justify-center gap-0.5 min-h-[54px] px-1.5 py-1.5 rounded-lg border-2 border-neutral-900 transition-all active:translate-x-[1px] active:translate-y-[1px] {{ $isLaporActive ? 'bg-amber-400 text-neutral-900 shadow-[3px_3px_0_#171717]' : 'bg-neutral-900 text-white shadow-[3px_3px_0_#9ca3af]' }}">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-sm {{ $isLaporActive ? 'bg-neutral-900 text-amber-300' : 'bg-amber-400 text-neutral-900 border border-neutral-900' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m3-3H9" />
+                </svg>
+            </span>
+            <span class="text-[10px] font-black uppercase tracking-wider leading-tight">Lapor</span>
+        </a>
+
+        <!-- 4. RIWAYAT -->
+        <a href="{{ $riwayatHref }}"
+            aria-current="{{ $isRiwayatActive ? 'page' : 'false' }}"
+            class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 py-1.5 rounded-md transition-all {{ $isRiwayatActive ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#9ca3af] -translate-y-[1px]' : 'text-neutral-600 border-2 border-transparent hover:text-neutral-900 active:bg-neutral-100' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="{{ $isRiwayatActive ? '2.5' : '2' }}">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+            <span class="text-[10px] font-black uppercase tracking-wide leading-tight">Riwayat</span>
+        </a>
+    </div>
+</nav>

@@ -13,6 +13,7 @@ use App\Models\StudyProgram;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +26,25 @@ class PublicReportController extends Controller
 
     public const MAX_GPS_ACCURACY_METERS = 200.0;
 
+    public const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
+
+    public const MAX_BASE64_PAYLOAD_CHARS = 7_100_000; // ~5 MB binary in Base64 + Data URL header
+
+    public const ALLOWED_IMAGE_MIMES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+    ];
+
+    public const ALLOWED_IMAGE_EXTENSIONS = [
+        'jpg',
+        'jpeg',
+        'png',
+        'webp',
+        'gif',
+    ];
+
     public function index()
     {
         $reports = Report::select(
@@ -35,6 +55,8 @@ class PublicReportController extends Controller
             'judul',
             'kategori',
             'detail_kategori',
+            'severity_level',
+            'verified_severity_level',
             'lokasi_fisik',
             'status_geofence',
             'created_at'
@@ -60,6 +82,13 @@ class PublicReportController extends Controller
                 'judul' => $r->judul,
                 'kategori' => $r->kategori,
                 'detail_kategori' => $r->detail_kategori,
+                'severity_level' => $r->initial_severity,
+                'severity_label' => Report::severityLabel($r->initial_severity),
+                'verified_severity_level' => $r->verified_severity_level,
+                'verified_severity_label' => $r->verified_severity_level ? Report::severityLabel($r->verified_severity_level) : null,
+                'effective_severity_level' => $r->effective_severity,
+                'effective_severity_label' => Report::severityLabel($r->effective_severity),
+                'is_severity_verified' => $r->verified_severity_level !== null,
                 'lokasi_fisik' => $r->lokasi_fisik ?: ($r->status_geofence ?: null),
                 'waktu' => $r->created_at ? $r->created_at->diffForHumans() : null,
             ];
@@ -252,6 +281,16 @@ class PublicReportController extends Controller
                     'title' => $r->judul,
                     'kategori' => $r->kategori ?: 'Umum',
                     'detail_kategori' => $r->detail_kategori ?: null,
+                    'severity_level' => $r->initial_severity,
+                    'severity_label' => Report::severityLabel($r->initial_severity),
+                    'severity_subtitle' => Report::severitySubtitle($r->initial_severity),
+                    'verified_severity_level' => $r->verified_severity_level,
+                    'verified_severity_label' => $r->verified_severity_level ? Report::severityLabel($r->verified_severity_level) : null,
+                    'verified_severity_subtitle' => $r->verified_severity_level ? Report::severitySubtitle($r->verified_severity_level) : null,
+                    'effective_severity_level' => $r->effective_severity,
+                    'effective_severity_label' => Report::severityLabel($r->effective_severity),
+                    'effective_severity_subtitle' => Report::severitySubtitle($r->effective_severity),
+                    'is_severity_verified' => $r->verified_severity_level !== null,
                     'lokasi' => $r->lokasi_fisik ?: ($r->status_geofence ?: '-'),
                     'waktu' => $r->created_at ? $r->created_at->diffForHumans() : '-',
                     'status' => $r->status,
@@ -393,6 +432,18 @@ class PublicReportController extends Controller
             'judul' => $r->judul,
             'kategori' => $r->kategori,
             'detail_kategori' => $r->detail_kategori ?: '-',
+            'severity_level' => $r->initial_severity,
+            'severity_label' => Report::severityLabel($r->initial_severity),
+            'severity_subtitle' => Report::severitySubtitle($r->initial_severity),
+            'verified_severity_level' => $r->verified_severity_level,
+            'verified_severity_label' => $r->verified_severity_level ? Report::severityLabel($r->verified_severity_level) : null,
+            'verified_severity_subtitle' => $r->verified_severity_level ? Report::severitySubtitle($r->verified_severity_level) : null,
+            'effective_severity_level' => $r->effective_severity,
+            'effective_severity_label' => Report::severityLabel($r->effective_severity),
+            'effective_severity_subtitle' => Report::severitySubtitle($r->effective_severity),
+            'is_severity_verified' => $r->verified_severity_level !== null,
+            'severity_verified_by' => $r->severityVerifier?->name,
+            'severity_verified_at' => $r->severity_verified_at ? $r->severity_verified_at->format('d/m/Y - H:i') . ' WIB' : null,
             'lokasi' => $r->lokasi_fisik ?: ($r->status_geofence ?: '-'),
             'wilayah' => $r->status_geofence ?: '-',
             'geotag' => ($r->lat !== null && $r->lng !== null) ? ('Lat: ' . $r->lat . ', Lng: ' . $r->lng) : '-',
@@ -496,20 +547,36 @@ class PublicReportController extends Controller
 
         $request->validate([
             'judul' => ['required', 'string', 'max:60'],
-            'photo_data' => ['required', 'string'],
+            'photo_data' => ['required_without:photo', 'nullable', 'string'],
+            'photo' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp,gif',
+                'mimetypes:image/jpeg,image/png,image/webp,image/gif',
+                'max:5120',
+            ],
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'initial_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'initial_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric'],
             'ruangan' => ['nullable', 'string', 'max:100'],
+            'severity_level' => ['sometimes', 'required', 'string', 'in:ringan,sedang,darurat'],
         ], [
+            'photo_data.required_without' => 'Foto bukti kerusakan wajib disertakan.',
+            'photo.image' => 'File bukti harus berupa gambar yang valid.',
+            'photo.mimes' => 'Format foto bukti harus berupa JPG, JPEG, PNG, atau WEBP.',
+            'photo.mimetypes' => 'Tipe MIME foto bukti tidak didukung. Gunakan JPEG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto bukti maksimal 5 MB.',
             'lat.required' => 'Koordinat lokasi (latitude) wajib disertakan.',
             'lat.numeric' => 'Koordinat lokasi (latitude) tidak valid.',
             'lat.between' => 'Koordinat lokasi (latitude) berada di luar rentang yang valid.',
             'lng.required' => 'Koordinat lokasi (longitude) wajib disertakan.',
             'lng.numeric' => 'Koordinat lokasi (longitude) tidak valid.',
             'lng.between' => 'Koordinat lokasi (longitude) berada di luar rentang yang valid.',
+            'severity_level.required' => 'Tingkat dampak kerusakan wajib dipilih.',
+            'severity_level.in' => 'Pilihan tingkat dampak kerusakan tidak valid. Pilih Ringan, Sedang, atau Darurat.',
         ]);
 
         $lat = (float) $request->input('lat');
@@ -563,23 +630,18 @@ class PublicReportController extends Controller
                 ->with('error', 'Lokasi di Luar Zona UNTAN. Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.');
         }
 
-        // Process base64 image
-        $photoData = $request->input('photo_data');
-        if (preg_match('/^data:image\/(\w+);base64,/', $photoData, $type)) {
-            $photoData = substr($photoData, strpos($photoData, ',') + 1);
-            $type = strtolower($type[1]); // jpg, png, gif
-
-            if (!in_array($type, ['jpg', 'jpeg', 'gif', 'png'])) {
-                return back()->withInput()->with('error', 'Format gambar tidak valid.');
-            }
-
-            $photoData = base64_decode($photoData);
-            $fileName = 'reports/' . Str::random(40) . '.' . $type;
-            Storage::disk('public')->put($fileName, $photoData);
-            $fotoUrl = Storage::url($fileName);
+        // Process & validate image (Multipart file or Base64 payload)
+        if ($request->hasFile('photo')) {
+            $photoResult = $this->storeUploadedPhoto($request->file('photo'), 'reports');
         } else {
-            return back()->withInput()->with('error', 'Data gambar tidak ditemukan.');
+            $photoResult = $this->storeBase64Photo((string) $request->input('photo_data', ''), 'reports');
         }
+
+        if (! $photoResult['ok']) {
+            return back()->withInput()->with('error', $photoResult['error']);
+        }
+
+        $fotoUrl = $photoResult['url'];
 
         // Handle category names
         $categoryName = $request->input('category_name');
@@ -610,12 +672,17 @@ class PublicReportController extends Controller
         }
 
         $reporterEmail = $this->resolveReporterEmail($request, true);
+        $severityInput = strtolower(trim((string) $request->input('severity_level', Report::SEVERITY_RINGAN)));
+        $severityLevel = in_array($severityInput, Report::SEVERITY_LEVELS, true)
+            ? $severityInput
+            : Report::SEVERITY_RINGAN;
 
         Report::create([
             'user_id' => Auth::id(),
             'judul' => $request->input('judul'),
             'kategori' => $categoryName ?: 'Umum',
             'detail_kategori' => $subcategoryName,
+            'severity_level' => $severityLevel,
             'lokasi_fisik' => $lokasiFisik,
             'lat' => $lat,
             'lng' => $lng,
@@ -870,8 +937,20 @@ class PublicReportController extends Controller
             'comment' => 'nullable|string|max:1000',
             'lat' => 'required|numeric|between:-90,90',
             'lng' => 'required|numeric|between:-180,180',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp,gif',
+                'mimetypes:image/jpeg,image/png,image/webp,image/gif',
+                'max:5120',
+            ],
             'photo_data' => 'nullable|string',
+        ], [
+            'photo.image' => 'File pendukung harus berupa gambar yang valid.',
+            'photo.mimes' => 'Format foto pendukung harus berupa JPG, JPEG, PNG, atau WEBP.',
+            'photo.mimetypes' => 'Tipe MIME foto pendukung tidak didukung. Gunakan JPEG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto pendukung maksimal 5 MB.',
         ]);
 
         if ($report->status !== 'Voting') {
@@ -913,16 +992,23 @@ class PublicReportController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $storedPath = $request->file('photo')->store('votes', 'public');
-            $photoPath = Storage::url($storedPath);
-        } elseif (! empty($validated['photo_data']) && preg_match('/^data:image\/(\w+);base64,/', $validated['photo_data'], $type)) {
-            $ext = strtolower($type[1]);
-            if (in_array($ext, ['jpg', 'jpeg', 'gif', 'png'], true)) {
-                $raw = base64_decode(substr($validated['photo_data'], strpos($validated['photo_data'], ',') + 1));
-                $fileName = 'votes/' . Str::random(40) . '.' . $ext;
-                Storage::disk('public')->put($fileName, $raw);
-                $photoPath = Storage::url($fileName);
+            $photoResult = $this->storeUploadedPhoto($request->file('photo'), 'votes');
+            if (! $photoResult['ok']) {
+                return response()->json([
+                    'message' => $photoResult['error'],
+                    'errors' => ['photo' => [$photoResult['error']]],
+                ], 422);
             }
+            $photoPath = $photoResult['url'];
+        } elseif ($request->filled('photo_data')) {
+            $photoResult = $this->storeBase64Photo((string) $validated['photo_data'], 'votes');
+            if (! $photoResult['ok']) {
+                return response()->json([
+                    'message' => $photoResult['error'],
+                    'errors' => ['photo_data' => [$photoResult['error']]],
+                ], 422);
+            }
+            $photoPath = $photoResult['url'];
         }
 
         ReportVote::create([
@@ -1015,5 +1101,229 @@ class PublicReportController extends Controller
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
 
         return $earthRadius * $c;
+    }
+
+    /**
+     * Validate and store an uploaded image file (Blob/File from FormData) with strict MIME & extension consistency.
+     *
+     * @return array{ok: bool, path?: string, url?: string, mime?: string, extension?: string, size?: int, error?: string}
+     */
+    private function storeUploadedPhoto(?UploadedFile $file, string $directory): array
+    {
+        if (! $file || ! $file->isValid()) {
+            return [
+                'ok' => false,
+                'error' => 'File foto tidak valid atau gagal diunggah.',
+            ];
+        }
+
+        $size = (int) $file->getSize();
+        if ($size <= 0) {
+            return [
+                'ok' => false,
+                'error' => 'File foto kosong (0 byte).',
+            ];
+        }
+
+        if ($size > self::MAX_PHOTO_BYTES) {
+            return [
+                'ok' => false,
+                'error' => 'Ukuran foto melebihi batas maksimal 5 MB.',
+            ];
+        }
+
+        $realPath = $file->getRealPath();
+        if (! $realPath || ! is_file($realPath)) {
+            return [
+                'ok' => false,
+                'error' => 'Data file foto tidak ditemukan di server.',
+            ];
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $actualMime = strtolower((string) $finfo->file($realPath));
+        if ($actualMime === 'image/jpg') {
+            $actualMime = 'image/jpeg';
+        }
+
+        if (! in_array($actualMime, self::ALLOWED_IMAGE_MIMES, true)) {
+            return [
+                'ok' => false,
+                'error' => 'Format gambar tidak valid. Gunakan foto berformat JPEG, PNG, atau WebP.',
+            ];
+        }
+
+        $imageInfo = @getimagesize($realPath);
+        if ($imageInfo === false || ($imageInfo[0] ?? 0) <= 0 || ($imageInfo[1] ?? 0) <= 0) {
+            return [
+                'ok' => false,
+                'error' => 'File gambar rusak atau tidak memiliki dimensi yang valid.',
+            ];
+        }
+
+        $extension = $this->canonicalExtensionForMime($actualMime);
+        $fileName = Str::random(40) . '.' . $extension;
+        $storedPath = $file->storeAs(trim($directory, '/'), $fileName, 'public');
+
+        if (! $storedPath) {
+            return [
+                'ok' => false,
+                'error' => 'Gagal menyimpan file foto ke penyimpanan server.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'path' => $storedPath,
+            'url' => Storage::url($storedPath),
+            'mime' => $actualMime,
+            'extension' => $extension,
+            'size' => $size,
+        ];
+    }
+
+    /**
+     * Validate Base64 image payload size BEFORE decoding, verify binary MIME signature & dimensions,
+     * and store with a consistent extension in the target public disk folder.
+     *
+     * @return array{ok: bool, path?: string, url?: string, mime?: string, extension?: string, size?: int, error?: string}
+     */
+    private function storeBase64Photo(string $photoData, string $directory): array
+    {
+        $photoData = trim($photoData);
+        if ($photoData === '') {
+            return [
+                'ok' => false,
+                'error' => 'Data gambar tidak ditemukan.',
+            ];
+        }
+
+        // Check payload size BEFORE regex / base64_decode to prevent memory exhaustion
+        if (strlen($photoData) > self::MAX_BASE64_PAYLOAD_CHARS) {
+            return [
+                'ok' => false,
+                'error' => 'Ukuran foto terlalu besar (maksimal 5 MB).',
+            ];
+        }
+
+        if (! preg_match('/^data:image\/([a-zA-Z0-9.+-]+);base64,/i', $photoData, $matches)) {
+            return [
+                'ok' => false,
+                'error' => 'Format gambar tidak valid.',
+            ];
+        }
+
+        $declaredType = strtolower($matches[1]);
+        if (! in_array($declaredType, self::ALLOWED_IMAGE_EXTENSIONS, true)) {
+            return [
+                'ok' => false,
+                'error' => 'Format gambar tidak didukung. Gunakan format JPEG, PNG, atau WebP.',
+            ];
+        }
+
+        $commaPos = strpos($photoData, ',');
+        if ($commaPos === false) {
+            return [
+                'ok' => false,
+                'error' => 'Data gambar tidak valid.',
+            ];
+        }
+
+        $encoded = preg_replace('/\s+/', '', substr($photoData, $commaPos + 1)) ?? '';
+        if ($encoded === '') {
+            return [
+                'ok' => false,
+                'error' => 'Data gambar kosong atau tidak valid.',
+            ];
+        }
+
+        $padding = str_ends_with($encoded, '==') ? 2 : (str_ends_with($encoded, '=') ? 1 : 0);
+        $estimatedBytes = (int) floor((strlen($encoded) * 3) / 4) - $padding;
+
+        if ($estimatedBytes <= 0) {
+            return [
+                'ok' => false,
+                'error' => 'Data gambar kosong atau tidak valid.',
+            ];
+        }
+
+        if ($estimatedBytes > self::MAX_PHOTO_BYTES) {
+            return [
+                'ok' => false,
+                'error' => 'Ukuran foto melebihi batas maksimal 5 MB.',
+            ];
+        }
+
+        $binary = base64_decode($encoded, true);
+        if ($binary === false || $binary === '') {
+            return [
+                'ok' => false,
+                'error' => 'Data gambar tidak valid atau rusak saat pendekodean.',
+            ];
+        }
+
+        $binarySize = strlen($binary);
+        if ($binarySize <= 0 || $binarySize > self::MAX_PHOTO_BYTES) {
+            return [
+                'ok' => false,
+                'error' => 'Ukuran foto melebihi batas maksimal 5 MB.',
+            ];
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $actualMime = strtolower((string) $finfo->buffer($binary));
+        if ($actualMime === 'image/jpg') {
+            $actualMime = 'image/jpeg';
+        }
+
+        if (! in_array($actualMime, self::ALLOWED_IMAGE_MIMES, true)) {
+            return [
+                'ok' => false,
+                'error' => 'Isi data bukan file gambar yang valid.',
+            ];
+        }
+
+        $imageInfo = @getimagesizefromstring($binary);
+        if ($imageInfo === false || ($imageInfo[0] ?? 0) <= 0 || ($imageInfo[1] ?? 0) <= 0) {
+            return [
+                'ok' => false,
+                'error' => 'Data gambar rusak atau tidak memiliki dimensi yang valid.',
+            ];
+        }
+
+        $declaredMime = in_array($declaredType, ['jpg', 'jpeg'], true)
+            ? 'image/jpeg'
+            : ('image/' . $declaredType);
+
+        if ($declaredMime !== $actualMime) {
+            return [
+                'ok' => false,
+                'error' => 'Tipe MIME gambar tidak konsisten dengan isi file sebenarnya.',
+            ];
+        }
+
+        $extension = $this->canonicalExtensionForMime($actualMime, $declaredType);
+        $fileName = trim($directory, '/') . '/' . Str::random(40) . '.' . $extension;
+        Storage::disk('public')->put($fileName, $binary);
+
+        return [
+            'ok' => true,
+            'path' => $fileName,
+            'url' => Storage::url($fileName),
+            'mime' => $actualMime,
+            'extension' => $extension,
+            'size' => $binarySize,
+        ];
+    }
+
+    private function canonicalExtensionForMime(string $mime, ?string $preferredJpegExt = null): string
+    {
+        return match ($mime) {
+            'image/jpeg', 'image/jpg' => ($preferredJpegExt === 'jpeg') ? 'jpeg' : 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+            default => 'jpg',
+        };
     }
 }
