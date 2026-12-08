@@ -200,8 +200,8 @@
                             zoomControl: true,
                             doubleClickZoom: false,
                             attributionControl: false,
-                            minZoom: 12,
-                            maxZoom: 22,
+                            minZoom: 13,
+                            maxZoom: 24,
                             maxBounds: [
                                 [-0.110, 109.270],
                                 [-0.005, 109.420]
@@ -210,7 +210,7 @@
                         }).setView([-0.0585, 109.3455], 15);
 
                         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                            maxZoom: 22,
+                            maxZoom: 24,
                             maxNativeZoom: 19,
                             attribution: '&copy; OpenStreetMap contributors'
                         }).addTo(this.map);

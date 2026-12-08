@@ -96,11 +96,14 @@
 
                     if (!this.map.instance) {
                         const m = L.map('mapPicker', {
-                            zoomControl: true
+                            zoomControl: true,
+                            minZoom: 13,
+                            maxZoom: 24
                         }).setView([lat, lng], 18);
 
                         L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-                            maxZoom: 20,
+                            maxZoom: 24,
+                            maxNativeZoom: 19,
                             attribution: '&copy; OpenStreetMap & CartoDB'
                         }).addTo(m);
 

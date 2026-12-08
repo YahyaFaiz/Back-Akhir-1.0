@@ -34,6 +34,10 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('rekapitulasi', [ReportController::class, 'rekapitulasi'])->name('rekapitulasi');
+    Route::get('rekapitulasi/cetak', [ReportController::class, 'cetakRekapitulasi'])->name('rekapitulasi.cetak');
+    Route::get('rekapitulasi/spk', [ReportController::class, 'cetakSpkKolektif'])->name('rekapitulasi.spk');
+    Route::get('rekapitulasi/spk/{report}', [ReportController::class, 'cetakSpkSatuan'])->name('rekapitulasi.spk.single');
+    Route::get('rekapitulasi/export', [ReportController::class, 'exportRekapitulasi'])->name('rekapitulasi.export');
 
     // Laporan Masuk (Admin)
     Route::get('laporanmasuk', [ReportController::class, 'index'])->name('laporanmasuk');
@@ -84,5 +88,3 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
-
-

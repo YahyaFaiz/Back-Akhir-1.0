@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
-use App\Models\Category;
 use App\Models\Geofence;
 use App\Models\Report;
+use App\Services\ReportRecapService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -66,28 +68,124 @@ class ReportController extends Controller
         return view('laporanmasuk', compact('reports', 'fakultas', 'prodis', 'activeTab', 'activeRegion', 'searchQuery', 'counts'));
     }
 
-    public function rekapitulasi(Request $request)
+    public function rekapitulasi(Request $request, ReportRecapService $recapService): View
     {
-        $allowedNames = $request->user()->getAllowedGeofenceNames();
+        $user = $request->user();
+        $filters = $recapService->validateAndNormalizeFilters($request, $user);
+        $dataset = $recapService->buildRecapDataset($user, $filters);
+        $pagination = $recapService->paginateRecords($dataset['records'], $request, (int) $filters['per_page']);
 
-        $query = Report::with('severityVerifier:id,name')->orderBy('created_at', 'desc');
-        if ($allowedNames !== null) {
-            $query->whereIn('status_geofence', $allowedNames);
+        $master = $dataset['master'];
+        $categoryNames = array_values(array_unique(array_merge(
+            $master['categories']->pluck('nama')->all(),
+            array_keys($master['subcategories_by_category'])
+        )));
+        sort($categoryNames);
+
+        return view('rekapitulasi', [
+            'user' => $user,
+            'filters' => $filters,
+            'activeQuery' => $dataset['active_query'],
+            'summary' => $dataset['summary'],
+            'matrix' => $dataset['matrix'],
+            'paginator' => $pagination['paginator'],
+            'pageGroups' => $pagination['page_groups'],
+            'roleInsights' => $dataset['role_insights'],
+            'metadata' => $dataset['metadata'],
+            'faculties' => $master['scoped_faculties'],
+            'prodis' => $master['scoped_prodis'],
+            'prodiOptionsByFaculty' => $master['prodi_options_by_faculty'],
+            'gedungOptions' => $dataset['gedung_options'],
+            'categories' => $master['categories'],
+            'categoryNames' => $categoryNames,
+            'subcategoriesByCategory' => $master['subcategories_by_category'],
+        ]);
+    }
+
+    public function cetakRekapitulasi(Request $request, ReportRecapService $recapService): View
+    {
+        $user = $request->user();
+        $filters = $recapService->validateAndNormalizeFilters($request, $user);
+        $dataset = $recapService->buildRecapDataset($user, $filters);
+
+        return view('rekapitulasi.print-rekap', [
+            'user' => $user,
+            'filters' => $filters,
+            'summary' => $dataset['summary'],
+            'matrix' => $dataset['matrix'],
+            'groupedDetails' => $dataset['grouped_details'],
+            'metadata' => $dataset['metadata'],
+            'backUrl' => route('rekapitulasi', $dataset['active_query']),
+        ]);
+    }
+
+    public function cetakSpkKolektif(Request $request, ReportRecapService $recapService): View
+    {
+        $user = $request->user();
+        $filters = $recapService->validateAndNormalizeFilters($request, $user);
+        $dataset = $recapService->buildRecapDataset($user, $filters);
+
+        $spkItems = $dataset['records']->where('has_spk', true)->values();
+
+        return view('rekapitulasi.print-spk', [
+            'user' => $user,
+            'spkItems' => $spkItems,
+            'metadata' => $dataset['metadata'],
+            'isSingle' => false,
+            'backUrl' => route('rekapitulasi', $dataset['active_query']),
+        ]);
+    }
+
+    public function cetakSpkSatuan(Request $request, Report $report, ReportRecapService $recapService): View
+    {
+        $user = $request->user();
+        $recapService->authorizeReportAccess($user, $report);
+
+        if (trim((string) ($report->nomor_spk ?? '')) === '') {
+            abort(422, 'Laporan ini belum memiliki Nomor SPK perbaikan yang diterbitkan.');
         }
 
-        $reports = $query->get()->map(function ($report) {
-            return $this->formatReport($report);
-        });
+        $singleData = $recapService->buildSingleSpkData($user, $report);
 
-        $fakultas = Geofence::where('scope', 'Fakultas')->when($allowedNames !== null, function ($q) use ($allowedNames) {
-            $q->whereIn('nama', $allowedNames);
-        })->get();
-        $prodis = Geofence::where('scope', 'Prodi')->when($allowedNames !== null, function ($q) use ($allowedNames) {
-            $q->whereIn('nama', $allowedNames);
-        })->get();
-        $categories = Category::orderBy('nama')->get(['id', 'nama', 'group']);
+        return view('rekapitulasi.print-spk', [
+            'user' => $user,
+            'spkItems' => collect([$singleData['item']]),
+            'metadata' => $singleData['metadata'],
+            'isSingle' => true,
+            'backUrl' => route('rekapitulasi'),
+        ]);
+    }
 
-        return view('rekapitulasi', compact('reports', 'fakultas', 'prodis', 'categories'));
+    public function exportRekapitulasi(Request $request, ReportRecapService $recapService): StreamedResponse
+    {
+        $user = $request->user();
+        $filters = $recapService->validateAndNormalizeFilters($request, $user);
+        $dataset = $recapService->buildRecapDataset($user, $filters);
+
+        $filename = 'rekapitulasi-laporuntan-'.now()->format('Ymd-His').'.csv';
+        $headers = $recapService->csvHeaders();
+        $records = $dataset['records'];
+
+        return response()->streamDownload(function () use ($headers, $records, $recapService) {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // UTF-8 BOM for proper Excel character decoding
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $headers, ',', '"', '');
+
+            foreach ($records as $item) {
+                fputcsv($handle, $recapService->formatCsvRow($item), ',', '"', '');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
     }
 
     private function authorizeReport(Request $request, ?string $scope)
@@ -138,7 +236,7 @@ class ReportController extends Controller
         $report->update($updatePayload);
 
         $severityLogText = $report->verified_severity_level
-            ? ' (Dampak Awal: ' . Report::severityLabel($report->initial_severity) . ' -> Verifikasi Admin: ' . Report::severityLabel($report->verified_severity_level) . ')'
+            ? ' (Dampak Awal: '.Report::severityLabel($report->initial_severity).' -> Verifikasi Admin: '.Report::severityLabel($report->verified_severity_level).')'
             : '';
 
         ActivityLog::create([
@@ -196,7 +294,7 @@ class ReportController extends Controller
 
         $spkNote = $report->nomor_spk ? " (SPK: {$report->nomor_spk})" : '';
         $severityNote = $severityUpdated
-            ? ' | Verifikasi Dampak: ' . Report::severityLabel($report->verified_severity_level)
+            ? ' | Verifikasi Dampak: '.Report::severityLabel($report->verified_severity_level)
             : '';
 
         ActivityLog::create([
@@ -267,7 +365,7 @@ class ReportController extends Controller
             'id' => $report->id,
             'kode' => $report->kode_laporan,
             'judul' => $report->judul,
-            'subJudul' => 'Di ' . $report->lokasi_fisik,
+            'subJudul' => 'Di '.$report->lokasi_fisik,
             'kategori' => $report->kategori,
             'detailKategori' => $report->detail_kategori,
             'severityLevel' => $initialSeverity,

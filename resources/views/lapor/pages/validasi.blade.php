@@ -375,10 +375,14 @@
 
                 this.mapInstance = L.map('map', {
                     zoomControl: true,
-                    attributionControl: false
+                    attributionControl: false,
+                    minZoom: 13,
+                    maxZoom: 24
                 }).setView(center, 16);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 24,
+                    maxNativeZoom: 19,
                     attribution: '&copy; OpenStreetMap contributors'
                 }).addTo(this.mapInstance);
 

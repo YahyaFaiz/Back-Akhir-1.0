@@ -178,12 +178,9 @@
             class="bg-white rounded-xl border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-3.5 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-7">
             @csrf
 
-            <!-- 1. INFO STRIP & STATUS ZONA UNTAN (Mobile: 1 Chip Ringkas; Desktop: Kotak Lengkap) -->
-            <div class="order-1 sm:order-1 space-y-2 sm:space-y-4">
-                @include('lapor.partials.buatLaporan.info')
-
-                <!-- MOBILE: Satu Status Chip Ringkas (ketika lokasi aman / sedang cek) -->
-                <div class="sm:hidden">
+            <!-- 1. STATUS ZONA UNTAN RINGKAS (Mobile & Desktop) -->
+            <div class="order-1 sm:order-1">
+                <div>
                     <template x-if="!captureCheck.blocked">
                         <div class="space-y-1.5">
                             <div class="rounded-md border-2 border-neutral-900 px-3 py-2 flex items-center justify-between gap-2 shadow-[2px_2px_0_#171717]"
@@ -203,7 +200,7 @@
                                     @click="showGpsInfo = !showGpsInfo"
                                     :aria-expanded="showGpsInfo.toString()"
                                     aria-label="Informasi ketentuan lokasi"
-                                    class="shrink-0 inline-flex h-5 w-5 items-center justify-center rounded-full border border-neutral-900 bg-white text-[10px] font-black text-neutral-900">
+                                    class="shrink-0 inline-flex h-5 w-5 items-center justify-center rounded-full border border-neutral-900 bg-white text-[10px] font-black text-neutral-900 cursor-pointer">
                                     i
                                 </button>
                             </div>
@@ -214,7 +211,7 @@
                         </div>
                     </template>
 
-                    <!-- Ketika GPS bermasalah / ditolak di Mobile: Tampilkan peringatan penuh tanpa disembunyikan -->
+                    <!-- Ketika GPS bermasalah / ditolak: Tampilkan peringatan penuh tanpa disembunyikan -->
                     <template x-if="captureCheck.blocked">
                         <div class="rounded-md border-2 border-red-600 bg-red-50 px-3.5 py-3 text-red-900 shadow-[3px_3px_0_#171717] space-y-1.5">
                             <div class="flex items-start gap-2.5">
@@ -230,27 +227,6 @@
                                 </div>
                             </div>
                         </div>
-                    </template>
-                </div>
-
-                <!-- DESKTOP: Kotak Status Zona UNTAN Lengkap -->
-                <div class="hidden sm:flex rounded-md border-2 px-4 py-3 flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    :class="captureCheck.blocked ? 'border-red-600 bg-red-50 text-red-900 shadow-[3px_3px_0_#171717]' : 'border-neutral-900 bg-emerald-50 text-emerald-950 shadow-[3px_3px_0_#171717]'">
-                    <div class="flex items-start sm:items-center gap-2.5">
-                        <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 text-[11px] font-black text-white"
-                            :class="captureCheck.blocked ? 'bg-red-600' : 'bg-emerald-600'"
-                            x-text="captureCheck.blocked ? '!' : '✓'"></span>
-                        <div class="text-xs">
-                            <span class="font-black uppercase tracking-wider block"
-                                x-text="captureCheck.blocked ? captureCheck.title : (captureCheck.verified ? 'Lokasi Foto Terverifikasi di Dalam Zona UNTAN' : 'Lokasi Awal Terverifikasi di Dalam Zona UNTAN')"></span>
-                            <span class="font-medium text-neutral-700"
-                                x-text="captureCheck.blocked ? captureCheck.message : 'Pastikan Anda tetap berada di dalam area kampus UNTAN saat mengambil foto dan mengirim laporan.'"></span>
-                        </div>
-                    </div>
-                    <template x-if="gps.accuracy !== null">
-                        <span class="shrink-0 rounded-sm border border-neutral-900 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-neutral-900">
-                            Akurasi ±<span x-text="Math.round(gps.accuracy)"></span>m
-                        </span>
                     </template>
                 </div>
             </div>
@@ -412,26 +388,6 @@
                     <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
                     <span x-text="fieldErrors.location"></span>
                 </div>
-
-                <!-- PERINGATAN PEMERIKSAAN LOKASI KEDUA (Desktop: karena Mobile sudah punya banner terpadu di atas) -->
-                <template x-if="captureCheck.checking">
-                    <div class="hidden sm:flex rounded-md border-2 border-neutral-900 bg-amber-50 p-3.5 text-amber-950 shadow-[3px_3px_0_#171717] items-center gap-3">
-                        <span class="h-3 w-3 rounded-full bg-amber-500 animate-ping shrink-0"></span>
-                        <p class="text-xs font-bold">Memperbarui dan memeriksa posisi GPS terkini setelah pengambilan foto...</p>
-                    </div>
-                </template>
-
-                <template x-if="captureCheck.blocked">
-                    <div class="hidden sm:block rounded-md border-2 border-red-600 bg-red-50 p-4 text-red-900 shadow-[4px_4px_0_#171717] space-y-2">
-                        <div class="flex items-start gap-3">
-                            <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-red-600 text-white font-black text-xs">!</span>
-                            <div class="space-y-1">
-                                <p class="text-xs font-black uppercase tracking-wider text-red-900" x-text="captureCheck.title"></p>
-                                <p class="text-sm font-semibold text-red-800 leading-relaxed" x-text="captureCheck.message"></p>
-                            </div>
-                        </div>
-                    </div>
-                </template>
             </div>
 
             <!-- KATEGORI, SUBKATEGORI, & TINGKAT DAMPAK KERUSAKAN -->
@@ -461,12 +417,9 @@
             <!-- FIELD OPSIONAL: LANTAI / NAMA RUANGAN (Desktop selalu tampil; Mobile mengikuti toggle tanpa menghapus nilai) -->
             <div x-show="optionalFieldsOpen" x-transition x-cloak
                 class="desktop-always-show order-6 sm:order-4 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-1">
-                    <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="ruangan">
-                        Lantai / Nama Ruangan <span class="text-neutral-500 font-bold">(Opsional)</span>
-                    </label>
-                    <span class="hidden sm:inline text-[11px] font-semibold text-neutral-500">Melengkapi info gedung & fakultas dari GPS</span>
-                </div>
+                <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="ruangan">
+                    Lantai / Nama Ruangan <span class="text-neutral-500 font-bold">(Opsional)</span>
+                </label>
                 <input id="ruangan" x-model="ruanganText" name="ruangan" type="text" maxlength="100" value="{{ old('ruangan') }}"
                     placeholder="Contoh: Lt. 2 / Ruang B203, Lab Komputer"
                     class="w-full rounded-lg border-2 border-neutral-400 bg-white px-3.5 sm:px-4 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
@@ -1644,7 +1597,7 @@
                         if (!this.map.instance) {
                             this.map.instance = L.map('mapPicker', {
                                 zoomControl: true,
-                                minZoom: 15,
+                                minZoom: 13,
                                 maxZoom: 24
                             }).setView([lat, lng], 19);
 

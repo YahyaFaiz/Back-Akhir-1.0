@@ -320,12 +320,13 @@
                 this.mainMapInstance = L.map('laporan-masuk-map', {
                     zoomControl: true,
                     attributionControl: false,
-                    maxZoom: 19
+                    minZoom: 13,
+                    maxZoom: 24
                 }).setView(center, 16);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors',
-                    maxZoom: 19,
+                    maxZoom: 24,
                     maxNativeZoom: 19
                 }).addTo(this.mainMapInstance);
 
@@ -522,11 +523,13 @@
                     }
                     this.moderasiMapInstance = L.map('modal-moderasi-map', {
                         zoomControl: true,
-                        attributionControl: false
+                        attributionControl: false,
+                        minZoom: 13,
+                        maxZoom: 24
                     }).setView(coords, 17);
 
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 20,
+                        maxZoom: 24,
                         maxNativeZoom: 19
                     }).addTo(this.moderasiMapInstance);
 

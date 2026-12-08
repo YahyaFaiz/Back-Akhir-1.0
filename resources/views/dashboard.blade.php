@@ -58,11 +58,13 @@
 
                     this.mapInstance = L.map('dashboard-map', {
                         zoomControl: true,
-                        attributionControl: false
+                        attributionControl: false,
+                        minZoom: 13,
+                        maxZoom: 24
                     }).setView([-0.0562, 109.3448], 15);
 
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 20,
+                        maxZoom: 24,
                         maxNativeZoom: 19
                     }).addTo(this.mapInstance);
 

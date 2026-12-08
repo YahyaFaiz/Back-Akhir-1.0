@@ -130,10 +130,14 @@
 
                 this.mapInstance = L.map('modalMap', {
                     zoomControl: true,
-                    attributionControl: false
+                    attributionControl: false,
+                    minZoom: 13,
+                    maxZoom: 24
                 }).setView([this.selected.lat, this.selected.lng], 16);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 24,
+                    maxNativeZoom: 19,
                     attribution: '&copy; OpenStreetMap'
                 }).addTo(this.mapInstance);
 
