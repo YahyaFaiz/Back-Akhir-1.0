@@ -23,9 +23,30 @@
                             {{ __('Pemetaan Wilayah') }}
                         </flux:sidebar.item>
 
+                        @php
+                            $sidebarUser = auth()->user();
+                            $sidebarAllowedNames = $sidebarUser?->getAllowedGeofenceNames();
+                            $pendingLaporanQuery = \App\Models\Report::where('status', 'Menunggu');
+                            if ($sidebarAllowedNames !== null) {
+                                $pendingLaporanQuery->whereIn('status_geofence', $sidebarAllowedNames);
+                            }
+                            $pendingLaporanCount = $pendingLaporanQuery->count();
+                        @endphp
+
                         <flux:sidebar.item icon="inbox" :href="route('laporanmasuk')"
                             :current="request()->routeIs('laporanmasuk')" wire:navigate>
-                            {{ __('Laporan Masuk') }}
+                            <span class="flex w-full items-center justify-between gap-2">
+                                <span>{{ __('Laporan Masuk') }}</span>
+                                @if ($pendingLaporanCount > 0)
+                                    <span title="{{ $pendingLaporanCount }} laporan baru menunggu konfirmasi"
+                                        class="inline-flex items-center gap-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-xs">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3 shrink-0">
+                                            <path fill-rule="evenodd" d="M10 2a6 6 0 0 0-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 0 0 .515 1.076 32.91 32.91 0 0 0 3.256.508 3.5 3.5 0 0 0 6.972 0 32.903 32.903 0 0 0 3.256-.508.75.75 0 0 0 .515-1.076A11.448 11.448 0 0 1 16 8a6 6 0 0 0-6-6ZM8.05 14.943a33.54 33.54 0 0 0 3.9 0 2 2 0 0 1-3.9 0Z" clip-rule="evenodd" />
+                                        </svg>
+                                        <span>{{ $pendingLaporanCount }}</span>
+                                    </span>
+                                @endif
+                            </span>
                         </flux:sidebar.item>
                     </flux:sidebar.group>
 

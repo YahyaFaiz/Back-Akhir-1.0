@@ -74,9 +74,9 @@
             severityIcon(level) {
                 const norm = this.normalizeSeverity(level);
                 return ({
-                    'ringan': '🟢',
-                    'sedang': '⚠️',
-                    'darurat': '🚨'
+                    'ringan': '',
+                    'sedang': '',
+                    'darurat': ''
                 })[norm];
             },
 
@@ -194,7 +194,7 @@
                     statusBadge = '✓';
                 } else if (status === 'Perbaikan') {
                     bgClass = 'bg-indigo-600 text-white';
-                    statusBadge = '⚙';
+                    statusBadge = '';
                 } else if (status === 'Selesai') {
                     bgClass = 'bg-emerald-600 text-white';
                     statusBadge = '✓';
@@ -700,33 +700,35 @@
     </style>
 
     <!-- ================= 1. HEADER & BARIS AKSI UTAMA ================= -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-neutral-900 dark:text-neutral-100">DASHBOARD ADMIN / LAPORAN MASUK</h1>
-            <p class="text-xs text-neutral-500 dark:text-neutral-400">Moderasi awal foto & koordinat spasial sebelum
-                dipublikasikan ke daftar voting publik.</p>
-        </div>
+    <div class="rounded-xl border-2 border-neutral-300 bg-white p-5 shadow-[4px_4px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="space-y-1">
+                <h1 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900 dark:text-neutral-100">DASHBOARD ADMIN / LAPORAN MASUK</h1>
+                <p class="text-xs font-medium text-neutral-600 dark:text-neutral-400">Moderasi awal foto & koordinat spasial sebelum
+                    dipublikasikan ke daftar voting publik.</p>
+            </div>
 
-        <!-- Tombol Aksi Cetak & Refresh -->
-        <div class="flex items-center gap-2">
-            <button @click="refreshData()"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 shadow-sm transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
-                    stroke="currentColor" class="size-4">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                </svg>
-                + Refresh Data
-            </button>
-            <button @click="printRekap()"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 shadow-sm transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
-                    stroke="currentColor" class="size-4">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231a1.125 1.125 0 0 1-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.08 48.08 0 0 0-3.413-.387M3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.08 48.08 0 0 1 3.413-.387m0 0A48.58 48.58 0 0 1 12 6.75c1.38 0 2.744.058 4.087.171m-8.174 0a3.75 3.75 0 0 0-3.75 3.75v3.75" />
-                </svg>
-                Cetak Rekap
-            </button>
+            <!-- Tombol Aksi Cetak & Refresh -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button @click="refreshData()"
+                    class="inline-flex items-center gap-1.5 rounded-lg border-2 border-neutral-900 bg-white px-3.5 py-2 text-xs font-black uppercase tracking-wider text-neutral-900 shadow-[3px_3px_0_#171717] hover:bg-neutral-100 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:shadow-none transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor" class="size-4">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    Refresh Data
+                </button>
+                <button @click="printRekap()"
+                    class="inline-flex items-center gap-1.5 rounded-lg border-2 border-neutral-900 bg-indigo-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0_#171717] hover:bg-indigo-700 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor" class="size-4">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231a1.125 1.125 0 0 1-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.08 48.08 0 0 0-3.413-.387M3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.08 48.08 0 0 1 3.413-.387m0 0A48.58 48.58 0 0 1 12 6.75c1.38 0 2.744.058 4.087.171m-8.174 0a3.75 3.75 0 0 0-3.75 3.75v3.75" />
+                    </svg>
+                    Cetak Rekap
+                </button>
+            </div>
         </div>
     </div>
 
@@ -734,7 +736,7 @@
     <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
         <!-- 1. Total Masuk -->
         <div
-            class="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+            class="flex flex-col justify-between rounded-xl border-2 border-neutral-300 bg-white p-4 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">TOTAL MASUK</span>
             <div class="mt-2 text-2xl font-bold text-neutral-900 dark:text-neutral-100"
                 x-text="laporan.length + ' Laporan'"></div>
@@ -743,8 +745,8 @@
 
         <!-- 2. Pending Moderasi -->
         <div
-            class="flex flex-col justify-between rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-sm dark:border-amber-900/50 dark:bg-amber-950/20">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">🔔
+            class="flex flex-col justify-between rounded-xl border-2 border-amber-300 bg-amber-50/70 p-4 shadow-[3px_3px_0_#fcd34d] dark:border-amber-900/60 dark:bg-amber-950/20 dark:shadow-none">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                 PENDING MODERASI</span>
             <div class="mt-2 text-2xl font-bold text-amber-700 dark:text-amber-300"
                 x-text="countStatus('Menunggu') + ' Perlu Cek'"></div>
@@ -753,7 +755,7 @@
 
         <!-- 3. Layak Voting (20m) -->
         <div
-            class="flex flex-col justify-between rounded-xl border border-blue-200 bg-blue-50/40 p-4 shadow-sm dark:border-blue-900/50 dark:bg-blue-950/20">
+            class="flex flex-col justify-between rounded-xl border-2 border-blue-300 bg-blue-50/70 p-4 shadow-[3px_3px_0_#93c5fd] dark:border-blue-900/60 dark:bg-blue-950/20 dark:shadow-none">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">LAYAK
                 VOTING (20m)</span>
             <div class="mt-2 text-2xl font-bold text-blue-700 dark:text-blue-300"
@@ -763,7 +765,7 @@
 
         <!-- 4. Dalam Perbaikan -->
         <div
-            class="flex flex-col justify-between rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-sm dark:border-indigo-900/50 dark:bg-indigo-950/20">
+            class="flex flex-col justify-between rounded-xl border-2 border-indigo-300 bg-indigo-50/70 p-4 shadow-[3px_3px_0_#a5b4fc] dark:border-indigo-900/60 dark:bg-indigo-950/20 dark:shadow-none">
             <span
                 class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">DALAM
                 PERBAIKAN</span>
@@ -774,7 +776,7 @@
 
         <!-- 5. Selesai -->
         <div
-            class="flex flex-col justify-between rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20">
+            class="flex flex-col justify-between rounded-xl border-2 border-emerald-300 bg-emerald-50/70 p-4 shadow-[3px_3px_0_#6ee7b7] dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:shadow-none">
             <span
                 class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">SELESAI</span>
             <div class="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300"
@@ -818,7 +820,7 @@
 
     <!-- ================= 3. TABEL UTAMA LAPORAN MASUK ================= -->
     <div
-        class="flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 flex-1">
+        class="flex flex-col rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none flex-1">
 
         <!-- PANEL FILTER: STATUS & PENCARIAN -->
         <div class="flex flex-col gap-4 mb-6 pb-4 border-b border-neutral-100 dark:border-neutral-700/60">
@@ -837,7 +839,7 @@
                             'bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-100' :
                             'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'"
                         class="rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap">
-                        🔔 Menunggu Approval (<span x-text="countStatus('Menunggu')"></span>)
+                        Menunggu Approval (<span x-text="countStatus('Menunggu')"></span>)
                     </button>
 
                     <button @click="activeTab = 'Voting'; applyFilter()"
@@ -879,10 +881,10 @@
                         <select x-model="activeSeverity" @change="applyFilter()"
                             aria-label="Filter Tingkat Dampak"
                             class="w-full rounded-xl border border-neutral-200 bg-white py-2 px-3.5 text-xs font-bold text-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                            <option value="Semua">⚡ Semua Tingkat Dampak</option>
-                            <option value="darurat">🚨 Darurat (Membahayakan)</option>
-                            <option value="sedang">⚠️ Sedang (Mengganggu)</option>
-                            <option value="ringan">🟢 Ringan (Masih Dipakai)</option>
+                            <option value="Semua">Semua Tingkat Dampak</option>
+                            <option value="darurat">Darurat (Membahayakan)</option>
+                            <option value="sedang">Sedang (Mengganggu)</option>
+                            <option value="ringan">Ringan (Masih Dipakai)</option>
                         </select>
                     </div>
 
@@ -890,7 +892,7 @@
                     <div class="relative w-full sm:w-64">
                         <select x-model="activeRegion" @change="applyFilter()"
                             class="w-full rounded-xl border border-neutral-200 bg-white py-2 px-4 text-xs font-bold text-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                            <option value="Semua Area">📍 Semua Area UNTAN</option>
+                            <option value="Semua Area">Semua Area UNTAN</option>
                             @if(isset($fakultas) && count($fakultas) > 0)
                                 <optgroup label="Fakultas">
                                     @foreach($fakultas as $f)
@@ -911,7 +913,7 @@
                     <!-- Input Cari Laporan -->
                     <div class="relative w-full sm:w-64">
                         <input type="text" x-model="searchQuery" @input="applyFilter()" @keydown.enter="applyFilter()"
-                            placeholder="🔍 Cari Laporan..."
+                            placeholder="Cari Laporan..."
                             class="w-full rounded-xl border border-neutral-200 bg-white py-2 px-4 text-xs text-neutral-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100" />
                     </div>
                 </div>
@@ -922,7 +924,7 @@
         <div x-show="countEmergencyPending() > 0" x-cloak
             class="mb-4 rounded-xl border border-red-300 bg-red-50/80 px-4 py-3 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/30 dark:text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div class="flex items-start sm:items-center gap-2.5">
-                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-red-600 text-white font-black text-xs">🚨</span>
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-red-600 text-white font-black text-xs"></span>
                 <div>
                     <span class="font-bold">Prioritas Pemeriksaan Triage:</span>
                     <span>Terdapat <strong x-text="countEmergencyPending()"></strong> laporan berstatus <strong>Menunggu</strong> yang ditandai <strong>Darurat (Membahayakan Keselamatan)</strong>. Periksa laporan tersebut untuk menentukan apakah layak diterbitkan ke voting publik atau dipertimbangkan untuk Bypass ke Perbaikan BMN.</span>
@@ -968,7 +970,7 @@
                                                 x-text="item.judul"></span>
                                             <template x-if="getEffectiveSeverity(item) === 'darurat'">
                                                 <span class="inline-flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black uppercase text-white" title="Laporan Darurat — Membahayakan Keselamatan">
-                                                    🚨 PRIORITAS
+                                                    PRIORITAS
                                                 </span>
                                             </template>
                                         </div>
@@ -1016,7 +1018,7 @@
                                     x-text="'Lat: ' + item.lat + ', Lng: ' + item.lng"></div>
                                 <button type="button" @click="focusReportOnMap(item)"
                                     class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-400 hover:underline">
-                                    📍 Lihat di Peta
+                                    Lihat di Peta
                                 </button>
                             </td>
 
@@ -1035,7 +1037,7 @@
                                 <template x-if="item.status !== 'Menunggu'">
                                     <span
                                         class="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200">
-                                        👍 <span x-text="item.voting"></span>
+                                        <span x-text="item.voting"></span>
                                     </span>
                                 </template>
                             </td>
@@ -1056,7 +1058,7 @@
                                         'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-400 dark:border-emerald-500/30': item
                                             .status === 'Selesai'
                                     }"
-                                    x-text="item.status === 'Menunggu' ? '🔔 Pending (Baru)' : (item.status === 'Voting' ? 'Voting Publik' : (item.status === 'Perbaikan' ? 'Perbaikan BMN' : (item.status === 'Ditolak' ? 'Ditolak' : 'Selesai')))"></span>
+                                    x-text="item.status === 'Menunggu' ? 'Pending (Baru)' : (item.status === 'Voting' ? 'Voting Publik' : (item.status === 'Perbaikan' ? 'Perbaikan BMN' : (item.status === 'Ditolak' ? 'Ditolak' : 'Selesai')))"></span>
                             </td>
 
                             <!-- Tombol Aksi (Dua Jenis Sesuai Mockup Wireframe) -->
@@ -1211,7 +1213,7 @@
                         <div x-show="getInitialSeverity(selectedReport) === 'darurat' || verifiedSeverityInput === 'darurat'" x-cloak
                             class="rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-900 dark:border-red-500/50 dark:bg-red-950/40 dark:text-red-200 space-y-1">
                             <div class="flex items-center gap-1.5 font-bold text-red-800 dark:text-red-300">
-                                <span>🚨</span>
+                                <span></span>
                                 <span>PERINGATAN TINGKAT DAMPAK DARURAT</span>
                             </div>
                             <p class="leading-relaxed">
@@ -1231,21 +1233,21 @@
                                         ? 'border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold dark:bg-emerald-950/60 dark:text-emerald-200'
                                         : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'"
                                     class="rounded-lg px-2.5 py-2 text-xs text-center transition">
-                                    🟢 Ringan
+                                    Ringan
                                 </button>
                                 <button type="button" @click="verifiedSeverityInput = 'sedang'"
                                     :class="verifiedSeverityInput === 'sedang'
                                         ? 'border-2 border-amber-500 bg-amber-50 text-amber-900 font-bold dark:bg-amber-950/60 dark:text-amber-200'
                                         : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'"
                                     class="rounded-lg px-2.5 py-2 text-xs text-center transition">
-                                    ⚠️ Sedang
+                                    Sedang
                                 </button>
                                 <button type="button" @click="verifiedSeverityInput = 'darurat'"
                                     :class="verifiedSeverityInput === 'darurat'
                                         ? 'border-2 border-red-600 bg-red-50 text-red-900 font-bold dark:bg-red-950/60 dark:text-red-200'
                                         : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'"
                                     class="rounded-lg px-2.5 py-2 text-xs text-center transition">
-                                    🚨 Darurat
+                                    Darurat
                                 </button>
                             </div>
                         </div>
@@ -1322,13 +1324,13 @@
                 <template x-if="keputusanModerasi === 'reject'">
                     <button type="button" @click="eksekusiModerasi('reject')"
                         class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-500 shadow-sm">
-                        ❌ TOLAK LAPORAN
+                        TOLAK LAPORAN
                     </button>
                 </template>
                 <template x-if="keputusanModerasi !== 'reject'">
                     <button type="button" @click="eksekusiModerasi(keputusanModerasi)"
                         class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 shadow-sm">
-                        ✅ SETUJUI & PUBLISH
+                        SETUJUI & PUBLISH
                     </button>
                 </template>
             </div>
@@ -1371,13 +1373,13 @@
                                 class="flex justify-between py-1 border-b border-neutral-100 dark:border-neutral-700/50">
                                 <span class="text-neutral-500">Status Saat Ini:</span>
                                 <span class="font-bold text-blue-600 dark:text-blue-400"
-                                    x-text="'🔵 ' + selectedReport.status"></span>
+                                    x-text="'' + selectedReport.status"></span>
                             </div>
                             <div
                                 class="flex justify-between py-1 border-b border-neutral-100 dark:border-neutral-700/50">
                                 <span class="text-neutral-500">Dukungan Voting:</span>
                                 <span class="font-bold text-neutral-900 dark:text-neutral-100"
-                                    x-text="'👍 ' + selectedReport.voting + ' Mahasiswa (Radius 20m)'"></span>
+                                    x-text="'' + selectedReport.voting + ' Mahasiswa (Radius 20m)'"></span>
                             </div>
                         </div>
 
@@ -1471,9 +1473,9 @@
                                     Ubah Tingkat Dampak Kerusakan:</label>
                                 <select x-model="verifiedSeverityInput"
                                     class="w-full rounded-lg border border-neutral-200 bg-white p-2 text-xs font-bold text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                                    <option value="ringan">🟢 Ringan (Masih Bisa Dipakai)</option>
-                                    <option value="sedang">⚠️ Sedang (Mengganggu Aktivitas / Tidak Berfungsi)</option>
-                                    <option value="darurat">🚨 Darurat (Membahayakan Keselamatan)</option>
+                                    <option value="ringan">Ringan (Masih Bisa Dipakai)</option>
+                                    <option value="sedang">Sedang (Mengganggu Aktivitas / Tidak Berfungsi)</option>
+                                    <option value="darurat">Darurat (Membahayakan Keselamatan)</option>
                                 </select>
                             </div>
 
@@ -1483,9 +1485,9 @@
                                     Status Baru:</label>
                                 <select x-model="bmnStatus"
                                     class="w-full rounded-lg border border-neutral-200 bg-white p-2 text-xs font-bold text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                                    <option value="Voting">🔵 Layak Voting Publik</option>
-                                    <option value="Perbaikan">🛠️ Dalam Proses Perbaikan (SPK Diterbitkan)</option>
-                                    <option value="Selesai">✅ Selesai Perbaikan</option>
+                                    <option value="Voting">Layak Voting Publik</option>
+                                    <option value="Perbaikan">Dalam Proses Perbaikan (SPK Diterbitkan)</option>
+                                    <option value="Selesai">Selesai Perbaikan</option>
                                 </select>
                             </div>
 
@@ -1519,7 +1521,7 @@
                 </button>
                 <button type="button" @click="simpanPerubahanBMN()"
                     class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 shadow-sm">
-                    💾 SIMPAN PERUBAHAN
+                    SIMPAN PERUBAHAN
                 </button>
             </div>
         </div>

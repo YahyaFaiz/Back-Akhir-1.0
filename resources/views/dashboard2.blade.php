@@ -8,15 +8,15 @@
             <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <a href="{{ route('dashboard') }}" wire:navigate
                     class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition-colors">
-                    📊 Buka Dashboard Utama
+                    Buka Dashboard Utama
                 </a>
                 <a href="{{ route('pemetaanwilayah') }}" wire:navigate
                     class="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 transition-colors">
-                    🗺️ Pemetaan Wilayah
+                    Pemetaan Wilayah
                 </a>
                 <a href="{{ route('laporanmasuk') }}" wire:navigate
                     class="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 transition-colors">
-                    📥 Laporan Masuk
+                    Laporan Masuk
                 </a>
             </div>
         </div>

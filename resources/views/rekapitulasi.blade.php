@@ -146,7 +146,6 @@
                        target="_blank"
                        rel="noopener"
                        class="inline-flex items-center gap-2 rounded-lg border-2 border-neutral-900 bg-red-600 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0_#171717] hover:bg-red-700 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] transition-all">
-                        <span>📄</span>
                         <span>Cetak Rekapitulasi Resmi</span>
                     </a>
 
@@ -155,7 +154,6 @@
                            target="_blank"
                            rel="noopener"
                            class="inline-flex items-center gap-2 rounded-lg border-2 border-neutral-900 bg-indigo-600 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0_#171717] hover:bg-indigo-700 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] transition-all">
-                            <span>🛠️</span>
                             <span>Cetak SPK ({{ $summary['spk_aktif_count'] }})</span>
                         </a>
                     @else
@@ -163,14 +161,12 @@
                                 disabled
                                 title="Belum ada laporan dengan Nomor SPK aktif pada filter saat ini"
                                 class="inline-flex items-center gap-2 rounded-lg border-2 border-neutral-300 bg-neutral-100 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-neutral-400 cursor-not-allowed dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-600">
-                            <span>🛠️</span>
                             <span>Cetak SPK (0)</span>
                         </button>
                     @endif
 
                     <a href="{{ route('rekapitulasi.export', $activeQuery) }}"
                        class="inline-flex items-center gap-2 rounded-lg border-2 border-neutral-900 bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0_#171717] hover:bg-emerald-700 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] transition-all">
-                        <span>📊</span>
                         <span>Ekspor CSV / Excel</span>
                     </a>
                 </div>
@@ -284,56 +280,140 @@
 
                 @if ($user->isAdminProdi())
                     <div class="inline-flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 font-bold text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-300">
-                        <span>📌 Perlu Tindak Lanjut / Usulan ke Fakultas & BMN (Belum SPK):</span>
+                        <span>Perlu Tindak Lanjut / Usulan ke Fakultas & BMN (Belum SPK):</span>
                         <strong class="font-mono text-sm">{{ $roleInsights['needs_escalation_count'] }}</strong>
                     </div>
                 @endif
             </div>
         @endif
 
-        <!-- ================= 3. PANEL FILTER TERPADU (BACKEND) ================= -->
+        <!-- ================= 3. PANEL FILTER MINIMALIS (BACKEND) ================= -->
+        @php
+            $advancedFilterCount = 0;
+            if ($user->isSuperAdmin() && $filters['fakultas'] !== 'Semua') $advancedFilterCount++;
+            if (($user->isSuperAdmin() || $user->isAdminFakultas()) && $filters['prodi'] !== 'Semua') $advancedFilterCount++;
+            if ($filters['gedung'] !== 'Semua') $advancedFilterCount++;
+            if ($filters['kategori'] !== 'Semua') $advancedFilterCount++;
+            if ($filters['subkategori'] !== 'Semua') $advancedFilterCount++;
+            if (! empty($filters['nomor_spk'])) $advancedFilterCount++;
+            if ($user->isAdminProdi() && $filters['group_by'] === 'kategori_group') $advancedFilterCount++;
+            if ((int) $filters['per_page'] !== 10) $advancedFilterCount++;
+        @endphp
         <form method="GET"
               action="{{ route('rekapitulasi') }}"
-              class="no-print rounded-xl border-2 border-neutral-300 bg-white p-5 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-200 pb-3 dark:border-neutral-700">
-                <h2 class="text-xs font-black uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
-                    🔍 Filter Periode, Wilayah, Kategori, Dampak & SPK
-                </h2>
-                <span class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                    Seluruh filter diterapkan seragam pada Dashboard, Cetak Resmi, SPK, dan Ekspor CSV.
-                </span>
-            </div>
+              x-data="{ showAdvanced: {{ $advancedFilterCount > 0 ? 'true' : 'false' }} }"
+              class="no-print rounded-xl border-2 border-neutral-300 bg-white p-4 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none space-y-3">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <!-- Periode Tanggal Mulai & Akhir -->
-                <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                        Periode Tanggal Lapor
+            <!-- Baris Filter Utama (Ringkas) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end text-xs">
+                <!-- Pencarian Cepat -->
+                <div class="lg:col-span-3 space-y-1">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                        Cari Laporan
                     </label>
-                    <div class="grid grid-cols-2 gap-2">
+                    <input type="text"
+                           name="q"
+                           value="{{ $filters['q'] }}"
+                           placeholder="Kode LPR-..., judul, ruangan..."
+                           class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
+                </div>
+
+                <!-- Periode Tanggal -->
+                <div class="lg:col-span-3 space-y-1">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                        Periode Tanggal
+                    </label>
+                    <div class="grid grid-cols-2 gap-1.5">
                         <input type="date"
                                name="start_date"
                                value="{{ $filters['start_date'] }}"
                                aria-label="Tanggal Mulai"
-                               class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
+                               class="w-full rounded-lg border border-neutral-300 bg-white px-2 py-2 font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
                         <input type="date"
                                name="end_date"
                                value="{{ $filters['end_date'] }}"
                                aria-label="Tanggal Akhir"
-                               class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
+                               class="w-full rounded-lg border border-neutral-300 bg-white px-2 py-2 font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
                     </div>
                 </div>
 
+                <!-- Status -->
+                <div class="lg:col-span-2 space-y-1">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                        Status
+                    </label>
+                    <select name="status"
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                        <option value="Semua" @selected($filters['status'] === 'Semua')>Semua Status</option>
+                        <option value="Menunggu" @selected($filters['status'] === 'Menunggu')>Menunggu</option>
+                        <option value="Voting" @selected($filters['status'] === 'Voting')>Voting</option>
+                        <option value="Menunggu & Voting" @selected($filters['status'] === 'Menunggu & Voting')>Menunggu & Voting</option>
+                        <option value="Perbaikan" @selected($filters['status'] === 'Perbaikan')>Perbaikan</option>
+                        <option value="Selesai" @selected($filters['status'] === 'Selesai')>Selesai</option>
+                        <option value="Ditolak" @selected($filters['status'] === 'Ditolak')>Ditolak</option>
+                    </select>
+                </div>
+
+                <!-- Tingkat Dampak -->
+                <div class="lg:col-span-2 space-y-1">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                        Dampak
+                    </label>
+                    <select name="dampak"
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                        <option value="Semua" @selected($filters['dampak'] === 'Semua')>Semua Dampak</option>
+                        <option value="darurat" @selected($filters['dampak'] === 'darurat')>Darurat</option>
+                        <option value="sedang" @selected($filters['dampak'] === 'sedang')>Sedang</option>
+                        <option value="ringan" @selected($filters['dampak'] === 'ringan')>Ringan</option>
+                    </select>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="lg:col-span-2 flex items-center gap-1.5">
+                    <button type="submit"
+                            class="flex-1 inline-flex items-center justify-center rounded-lg border-2 border-neutral-900 bg-neutral-900 px-3 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[2px_2px_0_#9ca3af] hover:bg-neutral-800 transition-all dark:border-indigo-500 dark:bg-indigo-600 dark:shadow-none cursor-pointer">
+                        Filter
+                    </button>
+                    <a href="{{ route('rekapitulasi') }}"
+                       title="Reset semua filter"
+                       class="inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-100 transition-all dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200">
+                        Reset
+                    </a>
+                </div>
+            </div>
+
+            <!-- Baris Toggle Filter Lanjutan + Info Jumlah -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-700/70">
+                <button type="button"
+                        @click="showAdvanced = !showAdvanced"
+                        class="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white cursor-pointer">
+                    <span class="inline-flex h-4 w-4 items-center justify-center rounded border border-neutral-400 text-[10px] font-black leading-none"
+                          x-text="showAdvanced ? '−' : '+'"></span>
+                    <span x-text="showAdvanced ? 'Sembunyikan Filter Lanjutan' : 'Filter Lanjutan (Wilayah, Kategori, SPK)'"></span>
+                    @if ($advancedFilterCount > 0)
+                        <span class="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                            {{ $advancedFilterCount }}
+                        </span>
+                    @endif
+                </button>
+                <span class="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                    Menampilkan <strong>{{ $summary['total'] }}</strong> laporan
+                </span>
+            </div>
+
+            <!-- Filter Lanjutan (Collapsible) -->
+            <div x-show="showAdvanced" x-transition x-cloak
+                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-dashed border-neutral-200 dark:border-neutral-700 text-xs">
                 <!-- Fakultas / Zona Umum -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
                         Fakultas / Zona Umum
                     </label>
                     @if ($user->isSuperAdmin())
                         <select name="fakultas"
                                 x-model="selectedFakultas"
                                 @change="onFakultasChange()"
-                                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                                class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                             <option value="Semua">Semua Fakultas & Zona</option>
                             <option value="{{ \App\Services\ReportRecapService::FILTER_ZONA_UMUM }}">
                                 {{ \App\Services\ReportRecapService::LABEL_ZONA_UMUM }}
@@ -343,23 +423,22 @@
                             @endforeach
                         </select>
                     @else
-                        <div class="flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 font-bold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-300">
-                            <span>🔒</span>
-                            <span class="truncate">{{ $filters['fakultas'] !== 'Semua' ? $filters['fakultas'] : '-' }}</span>
+                        <div class="rounded-lg border border-neutral-300 bg-neutral-100 px-2.5 py-2 font-bold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-300 truncate">
+                            {{ $filters['fakultas'] !== 'Semua' ? $filters['fakultas'] : '-' }}
                         </div>
                     @endif
                 </div>
 
-                <!-- Program Studi / Fasilitas Bersama -->
+                <!-- Program Studi / Unit -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
                         Program Studi / Unit
                     </label>
                     @if ($user->isSuperAdmin())
                         <select name="prodi"
                                 x-model="selectedProdi"
                                 :disabled="selectedFakultas === '{{ \App\Services\ReportRecapService::FILTER_ZONA_UMUM }}'"
-                                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:opacity-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                                class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:opacity-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                             <option value="Semua">Semua Prodi & Fasilitas Bersama</option>
                             <option value="{{ \App\Services\ReportRecapService::FILTER_FASILITAS_FAKULTAS }}">
                                 Khusus Fasilitas Bersama Fakultas
@@ -370,7 +449,7 @@
                         </select>
                     @elseif ($user->isAdminFakultas())
                         <select name="prodi"
-                                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                                class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                             <option value="Semua" @selected($filters['prodi'] === 'Semua')>Semua Unit Fakultas</option>
                             <option value="{{ \App\Services\ReportRecapService::FILTER_FASILITAS_FAKULTAS }}"
                                     @selected($filters['prodi'] === \App\Services\ReportRecapService::FILTER_FASILITAS_FAKULTAS)>
@@ -383,20 +462,19 @@
                             @endforeach
                         </select>
                     @else
-                        <div class="flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 font-bold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-300">
-                            <span>🔒</span>
-                            <span class="truncate">{{ $filters['prodi'] }}</span>
+                        <div class="rounded-lg border border-neutral-300 bg-neutral-100 px-2.5 py-2 font-bold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-300 truncate">
+                            {{ $filters['prodi'] }}
                         </div>
                     @endif
                 </div>
 
                 <!-- Gedung -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
                         Gedung / Bangunan
                     </label>
                     <select name="gedung"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                         <option value="Semua" @selected($filters['gedung'] === 'Semua')>Semua Gedung</option>
                         @foreach ($gedungOptions as $gName)
                             <option value="{{ $gName }}" @selected($filters['gedung'] === $gName)>{{ $gName }}</option>
@@ -406,13 +484,13 @@
 
                 <!-- Kategori -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                        Kategori Kerusakan
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                        Kategori
                     </label>
                     <select name="kategori"
                             x-model="selectedKategori"
                             @change="onKategoriChange()"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                         <option value="Semua">Semua Kategori</option>
                         @foreach ($categoryNames as $catName)
                             <option value="{{ $catName }}">{{ $catName }}</option>
@@ -422,12 +500,12 @@
 
                 <!-- Subkategori -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
                         Subkategori
                     </label>
                     <select name="subkategori"
                             x-model="selectedSubkategori"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                         <option value="Semua">Semua Subkategori</option>
                         <template x-for="sub in availableSubcategories" :key="sub">
                             <option :value="sub" x-text="sub" :selected="sub === selectedSubkategori"></option>
@@ -435,69 +513,25 @@
                     </select>
                 </div>
 
-                <!-- Status Laporan -->
-                <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                        Status Laporan
-                    </label>
-                    <select name="status"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
-                        <option value="Semua" @selected($filters['status'] === 'Semua')>Semua Status</option>
-                        <option value="Menunggu" @selected($filters['status'] === 'Menunggu')>Menunggu</option>
-                        <option value="Voting" @selected($filters['status'] === 'Voting')>Voting</option>
-                        <option value="Menunggu & Voting" @selected($filters['status'] === 'Menunggu & Voting')>Menunggu & Voting</option>
-                        <option value="Perbaikan" @selected($filters['status'] === 'Perbaikan')>Perbaikan</option>
-                        <option value="Selesai" @selected($filters['status'] === 'Selesai')>Selesai</option>
-                        <option value="Ditolak" @selected($filters['status'] === 'Ditolak')>Ditolak</option>
-                    </select>
-                </div>
-
-                <!-- Tingkat Dampak Efektif -->
-                <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                        Tingkat Dampak Efektif
-                    </label>
-                    <select name="dampak"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
-                        <option value="Semua" @selected($filters['dampak'] === 'Semua')>Semua Tingkat Dampak</option>
-                        <option value="darurat" @selected($filters['dampak'] === 'darurat')>Darurat</option>
-                        <option value="sedang" @selected($filters['dampak'] === 'sedang')>Sedang</option>
-                        <option value="ringan" @selected($filters['dampak'] === 'ringan')>Ringan</option>
-                    </select>
-                </div>
-
                 <!-- Nomor SPK -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
                         Nomor SPK
                     </label>
                     <input type="text"
                            name="nomor_spk"
                            value="{{ $filters['nomor_spk'] }}"
-                           placeholder="Contoh: SPK/BMN/2026..."
-                           class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
-                </div>
-
-                <!-- Kata Kunci Kode Laporan / Judul / Lokasi -->
-                <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                        Pencarian Cepat
-                    </label>
-                    <input type="text"
-                           name="q"
-                           value="{{ $filters['q'] }}"
-                           placeholder="Kode LPR-..., judul, ruangan..."
-                           class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
+                           placeholder="SPK/BMN/2026..."
+                           class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100" />
                 </div>
 
                 @if ($user->isAdminProdi())
-                    <!-- Mode Pengelompokan Admin Prodi -->
                     <div class="space-y-1">
-                        <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                            Pengelompokan Utama Prodi
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                            Pengelompokan Prodi
                         </label>
                         <select name="group_by"
-                                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                                class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                             <option value="gedung" @selected($filters['group_by'] !== 'kategori_group')>Gedung / Ruangan</option>
                             <option value="kategori_group" @selected($filters['group_by'] === 'kategori_group')>Kelompok Kategori Fasilitas</option>
                         </select>
@@ -506,32 +540,16 @@
 
                 <!-- Baris per halaman -->
                 <div class="space-y-1">
-                    <label class="block font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                        Baris per Halaman (Dashboard)
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+                        Baris / Halaman
                     </label>
                     <select name="per_page"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
                         @foreach ([5, 10, 25, 50] as $size)
-                            <option value="{{ $size }}" @selected((int) $filters['per_page'] === $size)>{{ $size }} Laporan / Halaman</option>
+                            <option value="{{ $size }}" @selected((int) $filters['per_page'] === $size)>{{ $size }} / Halaman</option>
                         @endforeach
                     </select>
                 </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-3 dark:border-neutral-700">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="submit"
-                            class="inline-flex items-center gap-1.5 rounded-lg border-2 border-neutral-900 bg-neutral-900 px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[2px_2px_0_#9ca3af] hover:bg-neutral-800 transition-all dark:border-indigo-500 dark:bg-indigo-600 dark:shadow-none">
-                        🔍 Terapkan Filter
-                    </button>
-                    <a href="{{ route('rekapitulasi') }}"
-                       class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-100 transition-all dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200">
-                        🔄 Reset Filter
-                    </a>
-                </div>
-                <span class="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                    Menampilkan <strong>{{ $summary['total'] }}</strong> laporan sesuai cakupan & filter aktif.
-                </span>
             </div>
         </form>
 
@@ -540,7 +558,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-black uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
-                        📊 Tabel 1 — Matriks Ringkasan Wilayah / Unit
+                        Tabel 1 — Matriks Ringkasan Wilayah / Unit
                     </h2>
                     <p class="text-[11px] text-neutral-500 dark:text-neutral-400">
                         Klik baris wilayah untuk melihat rincian sub-unit di bawahnya. Kolom <em>Menunggu &amp; Voting</em> menghitung jumlah laporan pada tahapan status tersebut.
@@ -671,7 +689,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-200 pb-3 dark:border-neutral-700">
                 <div>
                     <h2 class="text-sm font-black uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
-                        📋 Tabel 2 — Rincian Laporan Berdasarkan Wilayah
+                        Tabel 2 — Rincian Laporan Berdasarkan Wilayah
                     </h2>
                     <p class="text-[11px] text-neutral-500 dark:text-neutral-400">
                         Dashboard menggunakan paginasi. Gunakan tombol <strong>Cetak Rekapitulasi Resmi</strong> atau <strong>Ekspor CSV / Excel</strong> untuk memuat seluruh {{ $paginator->total() }} data terfilter.
@@ -703,7 +721,7 @@
                             <!-- Sub-Header Kelompok Wilayah -->
                             <tr class="bg-neutral-200/70 dark:bg-neutral-900/90">
                                 <td colspan="9" class="px-3.5 py-2 font-black uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
-                                    📍 {{ $group['group_label'] }}
+                                    {{ $group['group_label'] }}
                                     <span class="ml-1 font-semibold normal-case text-neutral-600 dark:text-neutral-400">
                                         ({{ $group['count'] }} laporan pada halaman ini)
                                     </span>
@@ -815,7 +833,7 @@
                                                    target="_blank"
                                                    rel="noopener"
                                                    class="rounded border border-indigo-600 bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700">
-                                                    🖨️ SPK
+                                                    SPK
                                                 </a>
                                             @endif
                                         </div>
@@ -838,7 +856,7 @@
                 @forelse ($pageGroups as $group)
                     <div class="space-y-2.5">
                         <div class="rounded-md bg-neutral-200 px-3 py-2 text-xs font-black uppercase tracking-wider text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
-                            📍 {{ $group['group_label'] }} ({{ $group['count'] }})
+                            {{ $group['group_label'] }} ({{ $group['count'] }})
                         </div>
 
                         @foreach ($group['items'] as $item)
@@ -902,7 +920,7 @@
                                            target="_blank"
                                            rel="noopener"
                                            class="rounded bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white">
-                                            🖨️ Cetak SPK
+                                            Cetak SPK
                                         </a>
                                     @endif
                                 </div>
@@ -1058,7 +1076,7 @@
                                    target="_blank"
                                    rel="noopener"
                                    class="rounded-lg bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700">
-                                    🖨️ Cetak Dokumen SPK
+                                    Cetak Dokumen SPK
                                 </a>
                             </template>
                         </div>

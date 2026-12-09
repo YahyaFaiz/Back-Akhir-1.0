@@ -68,12 +68,12 @@
 
             tagIcon(status) {
                 return {
-                    'Menunggu': '🔔',
-                    'Voting': '🔵',
-                    'Perbaikan': '🛠️',
-                    'Selesai': '✅',
-                    'Ditolak': '❌'
-                }[status] || '📌';
+                    'Menunggu': '',
+                    'Voting': '',
+                    'Perbaikan': '',
+                    'Selesai': '',
+                    'Ditolak': ''
+                }[status] || '';
             },
 
             normalizeSeverity(level) {
@@ -93,9 +93,9 @@
             severityIcon(level) {
                 const norm = this.normalizeSeverity(level);
                 return {
-                    'ringan': '🟢',
-                    'sedang': '⚠️',
-                    'darurat': '🚨'
+                    'ringan': '',
+                    'sedang': '',
+                    'darurat': ''
                 }[norm];
             },
 
@@ -255,31 +255,31 @@
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center text-amber-800 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1">🔔</span> MENUNGGU
+                <span class="mr-1"></span> MENUNGGU
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Menunggu')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center text-blue-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1">🔵</span> VOTING
+                <span class="mr-1"></span> VOTING
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Voting')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center text-indigo-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1">🛠️</span> PERBAIKAN
+                <span class="mr-1"></span> PERBAIKAN
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Perbaikan')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center text-emerald-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1">✅</span> SELESAI
+                <span class="mr-1"></span> SELESAI
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Selesai')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center text-red-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1">❌</span> DITOLAK
+                <span class="mr-1"></span> DITOLAK
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Ditolak')"></span>
         </div>
@@ -301,11 +301,11 @@
             </button>
 
             <template x-for="st in [
-                { key: 'Menunggu', icon: '🔔', label: 'Menunggu' },
-                { key: 'Voting', icon: '🔵', label: 'Voting' },
-                { key: 'Perbaikan', icon: '🛠️', label: 'Perbaikan' },
-                { key: 'Selesai', icon: '✅', label: 'Selesai' },
-                { key: 'Ditolak', icon: '❌', label: 'Ditolak' }
+                { key: 'Menunggu', icon: '', label: 'Menunggu' },
+                { key: 'Voting', icon: '', label: 'Voting' },
+                { key: 'Perbaikan', icon: '', label: 'Perbaikan' },
+                { key: 'Selesai', icon: '', label: 'Selesai' },
+                { key: 'Ditolak', icon: '', label: 'Ditolak' }
             ]" :key="'mob-chip-' + st.key">
                 <button type="button" @click="filterStatus = st.key"
                     :aria-selected="(filterStatus === st.key).toString()"
@@ -391,10 +391,10 @@
                                     <span x-text="item.effective_severity_label || severityLabel(item.effective_severity_level || item.severity_level)"></span>
                                 </span>
                                 <span class="px-1.5 py-0.5 rounded-xs bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                    👍 <span x-text="item.setuju_count ?? 0"></span>
+                                    <span x-text="item.setuju_count ?? 0"></span>
                                 </span>
                                 <span class="px-1.5 py-0.5 rounded-xs bg-red-50 text-red-800 border border-red-300">
-                                    👎 <span x-text="item.tidak_count ?? 0"></span>
+                                    <span x-text="item.tidak_count ?? 0"></span>
                                 </span>
                             </div>
                             <span class="text-[11px] font-black uppercase text-neutral-900 shrink-0">Detail ›</span>
@@ -472,10 +472,10 @@
                                     <span class="text-neutral-800 font-bold flex flex-wrap items-center gap-1.5">
                                         <span>:</span>
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-extrabold">
-                                            👍 Setuju: <span class="ml-1" x-text="item.setuju_count ?? 0"></span>
+                                            Setuju: <span class="ml-1" x-text="item.setuju_count ?? 0"></span>
                                         </span>
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-red-50 text-red-800 border border-red-300 text-xs font-extrabold">
-                                            👎 Tidak Setuju: <span class="ml-1" x-text="item.tidak_count ?? 0"></span>
+                                            Tidak Setuju: <span class="ml-1" x-text="item.tidak_count ?? 0"></span>
                                         </span>
                                     </span>
                                 </div>
@@ -655,10 +655,10 @@
                                     <span class="block text-neutral-500 font-bold uppercase mb-1">Rincian Voting Partisipatif</span>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="inline-flex items-center px-2.5 py-1 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-extrabold">
-                                            👍 Setuju: <span class="ml-1" x-text="selected?.setuju_count ?? 0"></span>
+                                            Setuju: <span class="ml-1" x-text="selected?.setuju_count ?? 0"></span>
                                         </span>
                                         <span class="inline-flex items-center px-2.5 py-1 rounded-sm bg-red-50 text-red-800 border border-red-300 text-xs font-extrabold">
-                                            👎 Tidak Setuju: <span class="ml-1" x-text="selected?.tidak_count ?? 0"></span>
+                                            Tidak Setuju: <span class="ml-1" x-text="selected?.tidak_count ?? 0"></span>
                                         </span>
                                     </div>
                                 </div>
@@ -742,8 +742,8 @@
                                 <div class="ml-3 transition-opacity" :class="['Voting', 'Perbaikan', 'Selesai'].includes(selected?.status) ? 'opacity-100' : 'opacity-40'">
                                     <h5 class="text-sm font-black text-neutral-900 uppercase">3. Validasi / Voting Publik</h5>
                                     <p class="text-[11px] font-semibold text-neutral-600 mt-0.5">
-                                        👍 Setuju: <strong x-text="selected?.setuju_count ?? 0"></strong> |
-                                        👎 Tidak Setuju: <strong x-text="selected?.tidak_count ?? 0"></strong>
+                                        Setuju: <strong x-text="selected?.setuju_count ?? 0"></strong> |
+                                        Tidak Setuju: <strong x-text="selected?.tidak_count ?? 0"></strong>
                                     </p>
                                 </div>
                             </div>

@@ -335,11 +335,23 @@
             {{ Js::from($logsData) }}
         )">
 
+        <!-- ================= HEADER ================= -->
+        <div class="rounded-xl border-2 border-neutral-300 bg-white p-5 shadow-[4px_4px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
+            <div class="space-y-1">
+                <h1 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900 dark:text-neutral-100">
+                    DASHBOARD ADMIN / KELOLA ADMIN
+                </h1>
+                <p class="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                    Manajemen akun operator, peran akses wilayah, dan riwayat aktivitas admin.
+                </p>
+            </div>
+        </div>
+
         <!-- ================= 3 WIDGET CARDS (STATUS CEPAT) ================= -->
         <div class="grid auto-rows-min gap-4 md:grid-cols-3">
             <!-- Card 1: Total Admin/Operator -->
             <div
-                class="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                class="flex flex-col justify-between rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
                         Total Admin & Operator
@@ -354,7 +366,7 @@
 
             <!-- Card 2: Status Online Secara Real-time -->
             <div
-                class="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                class="flex flex-col justify-between rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
                 <div>
                     <div class="flex items-center gap-2">
                         <p
@@ -373,7 +385,7 @@
 
             <!-- Card 3: Jumlah Geofencing Poligon Aktif -->
             <div
-                class="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                class="flex flex-col justify-between rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
                         Poligon Geofence Aktif
@@ -391,7 +403,7 @@
 
             <!-- SEKTOR KIRI: Tabel Utama Kelola Admin -->
             <div
-                class="lg:col-span-2 flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                class="lg:col-span-2 flex flex-col rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
 
                 <!-- Header & Tombol Tambah -->
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -505,16 +517,16 @@
                                             <span class="space-x-2">
                                                 <button @click="openEditModal(admin)"
                                                     class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
-                                                    ✏️ Edit
+                                                    ✏Edit
                                                 </button>
                                                 <button @click="toggleStatus(admin)"
                                                     class="transition-colors"
                                                     :class="admin.is_active ? 'text-amber-600 hover:text-amber-900 dark:text-amber-400' : 'text-emerald-600 hover:text-emerald-900 dark:text-emerald-400'"
-                                                    x-text="admin.is_active ? '⏸️ Nonaktifkan' : '▶️ Aktifkan'">
+                                                    x-text="admin.is_active ? 'Nonaktifkan' : '▶Aktifkan'">
                                                 </button>
                                                 <button @click="deleteAdmin(admin)"
                                                     class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 transition-colors">
-                                                    🗑️ Hapus
+                                                    Hapus
                                                 </button>
                                             </span>
                                         </template>
@@ -566,7 +578,7 @@
 
             <!-- SEKTOR KANAN: Log Aktivitas Admin (Audit Trail) -->
             <div
-                class="flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                class="flex flex-col rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
                 <div class="mb-4">
                     <h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100">Log Aktivitas Admin</h2>
                     <p class="text-xs text-neutral-500 dark:text-neutral-400">Rekam jejak tindakan admin pada database
@@ -748,7 +760,7 @@
                             <template x-if="isEditMode && canDelete(editingAdmin)">
                                 <button type="button" @click="deleteAdminFromModal()"
                                     class="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 dark:bg-red-950/30 dark:border-red-800 dark:text-red-400 transition-colors">
-                                    🗑️ Hapus Akun
+                                    Hapus Akun
                                 </button>
                             </template>
                         </div>
@@ -759,8 +771,8 @@
                             </button>
                             <button type="submit" :disabled="isSubmitting"
                                 class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 shadow-sm transition-colors disabled:opacity-50">
-                                <span x-show="!isSubmitting" x-text="isEditMode ? '💾 Simpan Perubahan' : '💾 Simpan Admin'"></span>
-                                <span x-show="isSubmitting">⏳ Menyimpan...</span>
+                                <span x-show="!isSubmitting" x-text="isEditMode ? 'Simpan Perubahan' : 'Simpan Admin'"></span>
+                                <span x-show="isSubmitting">Menyimpan...</span>
                             </button>
                         </div>
                     </div>

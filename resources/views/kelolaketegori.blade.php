@@ -280,37 +280,39 @@
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl" x-data="categoryManager()">
 
         <!-- ================= 1. HEADER & BARIS AKSI UTAMA ================= -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 class="text-xl font-bold text-neutral-900 dark:text-neutral-100">MANAJEMEN SISTEM / KATEGORI &
-                    SUBKATEGORI</h1>
-                <p class="text-xs text-neutral-500 dark:text-neutral-400">Kelola referensi jenis kerusakan fasilitas
-                    kampus dan aturan kelompok group secara dinamis.</p>
-            </div>
+        <div class="rounded-xl border-2 border-neutral-300 bg-white p-5 shadow-[4px_4px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="space-y-1">
+                    <h1 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900 dark:text-neutral-100">MANAJEMEN SISTEM / KATEGORI &
+                        SUBKATEGORI</h1>
+                    <p class="text-xs font-medium text-neutral-600 dark:text-neutral-400">Kelola referensi jenis kerusakan fasilitas
+                        kampus dan aturan kelompok group secara dinamis.</p>
+                </div>
 
-            <!-- Tombol Aksi Utama -->
-            <div class="flex items-center gap-2">
-                <!-- Tombol Kelola Group (Tambah / Hapus Group) -->
-                <button @click="showGroupModal = true"
-                    class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 shadow-sm transition-all">
-                    ⚙️ Kelola Group (<span x-text="groups.length"></span>)
-                </button>
+                <!-- Tombol Aksi Utama -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Tombol Kelola Group (Tambah / Hapus Group) -->
+                    <button @click="showGroupModal = true"
+                        class="inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-neutral-900 bg-white px-3.5 py-2 text-xs font-black uppercase tracking-wider text-neutral-900 shadow-[3px_3px_0_#171717] hover:bg-neutral-100 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:shadow-none transition-all">
+                        Kelola Group (<span x-text="groups.length"></span>)
+                    </button>
 
-                <!-- Tombol Tambah Kategori Utama -->
-                <button @click="openAddModal()"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition-all shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5"
-                        stroke="currentColor" class="size-4">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    + Tambah Kategori
-                </button>
+                    <!-- Tombol Tambah Kategori Utama -->
+                    <button @click="openAddModal()"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-neutral-900 bg-indigo-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0_#171717] hover:bg-indigo-700 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5"
+                            stroke="currentColor" class="size-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Tambah Kategori
+                    </button>
+                </div>
             </div>
         </div>
 
         <!-- ================= 2. TABEL UTAMA & PANEL FILTER ================= -->
         <div
-            class="flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 flex-1">
+            class="flex flex-col rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none flex-1">
 
             <!-- PANEL FILTER: TAB GROUP DINAMIS & PENCARIAN -->
             <div
@@ -341,7 +343,7 @@
                 <!-- Input Pencarian -->
                 <div class="relative w-full sm:w-72">
                     <input type="text" x-model="searchQuery" @input="currentPage = 1"
-                        placeholder="🔍 Cari Kategori / Sub..."
+                        placeholder="Cari Kategori / Sub..."
                         class="w-full rounded-lg border border-neutral-200 bg-white py-1.5 px-3 text-xs text-neutral-900 focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100" />
                 </div>
             </div>
@@ -433,11 +435,11 @@
                                         </button>
                                         <button @click="openEditModal(cat)"
                                             class="inline-flex items-center gap-1 text-xs font-bold text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 hover:underline">
-                                            [ ✏️ Edit ]
+                                            [ ✏Edit ]
                                         </button>
                                         <button @click="deleteCategory(cat)"
                                             class="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:text-red-800 dark:text-red-400 hover:underline">
-                                            [ 🗑️ Hapus ]
+                                            [ Hapus ]
                                         </button>
                                     </div>
                                 </td>
@@ -502,7 +504,7 @@
                                 Group Fasilitas:</label>
                             {{-- <button type="button" @click="showGroupModal = true"
                                 class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                                ⚙️ Kelola / + Tambah Group
+                                Kelola / + Tambah Group
                             </button> --}}
                         </div>
                         <select x-model="form.group" required
@@ -551,7 +553,7 @@
                                         </label>
 
                                         <button type="button" @click="removeSubRow(index)"
-                                            class="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-400">🗑️</button>
+                                            class="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-400"></button>
                                     </div>
                                     <div class="pl-7 pr-8">
                                         <input type="text" x-model="sub.petunjuk"
@@ -568,7 +570,7 @@
                         <button type="button" @click="closeModal()"
                             class="rounded-lg bg-neutral-100 px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-200 dark:bg-neutral-700 dark:text-neutral-300">BATAL</button>
                         <button type="submit"
-                            class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 shadow-sm">💾
+                            class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 shadow-sm">
                             SIMPAN KATEGORI</button>
                     </div>
                 </form>
@@ -621,7 +623,7 @@
                                 </div>
                                 <button type="button" @click="deleteGroup(grp)"
                                     class="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors">
-                                    🗑️ Hapus
+                                    Hapus
                                 </button>
                             </div>
                         </template>

@@ -186,7 +186,7 @@
                             <div class="rounded-md border-2 border-neutral-900 px-3 py-2 flex items-center justify-between gap-2 shadow-[2px_2px_0_#171717]"
                                 :class="captureCheck.checking ? 'bg-amber-50 text-amber-950' : 'bg-emerald-50 text-emerald-950'">
                                 <div class="flex items-center gap-1.5 min-w-0 text-xs font-extrabold">
-                                    <span x-show="!captureCheck.checking" class="leading-none shrink-0">🟢</span>
+                                    <span x-show="!captureCheck.checking" class="leading-none shrink-0"></span>
                                     <span x-show="captureCheck.checking" class="inline-block h-2.5 w-2.5 rounded-full bg-amber-500 animate-ping shrink-0"></span>
                                     <span class="truncate"
                                         x-text="captureCheck.checking ? 'Memverifikasi GPS...' : 'Dalam Zona UNTAN'"></span>
@@ -321,7 +321,7 @@
                     <div :class="fieldErrors.location ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-neutral-50'"
                         class="sm:hidden rounded-lg border-2 px-3 py-2.5 flex items-center justify-between gap-2 shadow-[2px_2px_0_#9ca3af]">
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-sm shrink-0 leading-none">🏢</span>
+                            <span class="text-sm shrink-0 leading-none"></span>
                             <div class="min-w-0">
                                 <span class="block text-xs font-extrabold text-neutral-900 truncate"
                                     x-text="building || faculty || (gps.lat && gps.lng ? 'Kawasan Kampus UNTAN' : 'Lokasi otomatis saat ambil foto')"></span>
@@ -331,7 +331,7 @@
                         </div>
                         <button type="button" @click="openMapModal()" :disabled="!gps.lat || !gps.lng || captureCheck.blocked"
                             class="shrink-0 inline-flex items-center gap-1 rounded-md border-2 border-neutral-900 bg-white px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-neutral-900 shadow-[2px_2px_0_#171717] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 disabled:cursor-not-allowed transition">
-                            <span>📍</span>
+                            <span></span>
                             <span>Ubah Titik</span>
                         </button>
                     </div>
@@ -785,40 +785,40 @@
                         label: 'Ruang Kuliah / Kelas',
                         shortLabel: 'Ruang Kelas',
                         examples: 'meja, kursi kuliah, proyektor, papan tulis',
-                        icon: '🏫',
-                        mobileIcon: '🏫'
+                        icon: '',
+                        mobileIcon: ''
                     },
                     {
                         key: 'Laboratorium / Studio',
                         label: 'Laboratorium / Studio',
                         shortLabel: 'Lab / Studio',
                         examples: 'komputer, alat praktikum, AC lab',
-                        icon: '💻',
-                        mobileIcon: '🔬'
+                        icon: '',
+                        mobileIcon: ''
                     },
                     {
                         key: 'Fasilitas Umum / Servis',
                         label: 'Fasilitas Umum / Servis',
                         shortLabel: 'Fasilitas Umum',
                         examples: 'toilet, wastafel, koridor, tangga, hall',
-                        icon: '🚿',
-                        mobileIcon: '🚻'
+                        icon: '',
+                        mobileIcon: ''
                     },
                     {
                         key: 'Ruang Kantor / Administrasi',
                         label: 'Ruang Kantor / Administrasi',
                         shortLabel: 'Kantor',
                         examples: 'ruang dosen, tata usaha, ruang senat',
-                        icon: '🏢',
-                        mobileIcon: '🗂️'
+                        icon: '',
+                        mobileIcon: ''
                     },
                     {
                         key: 'Area Luar / Outdoor Gedung',
                         label: 'Area Luar / Outdoor Gedung',
                         shortLabel: 'Area Luar',
                         examples: 'parkiran, taman gedung, papan penunjuk arah',
-                        icon: '🌳',
-                        mobileIcon: '🌳'
+                        icon: '',
+                        mobileIcon: ''
                     }
                 ],
                 categories: {}, // { [groupKey]: [{value,icon,label,hint,allow_manual}] }
@@ -922,7 +922,7 @@
                                         key: groupKey,
                                         label: groupKey,
                                         examples: '',
-                                        icon: c.icon || '📌'
+                                        icon: c.icon || ''
                                     });
                                 }
                             }

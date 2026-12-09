@@ -416,7 +416,7 @@
         </div>
         <div class="toolbar-actions">
             <a href="{{ $backUrl }}" class="btn btn-back">&larr; Kembali ke Dashboard</a>
-            <button type="button" onclick="window.print()" class="btn btn-print">🖨️ Cetak / Simpan PDF</button>
+            <button type="button" onclick="window.print()" class="btn btn-print">Cetak / Simpan PDF</button>
         </div>
     </div>
 
@@ -503,7 +503,6 @@
                     <th>Wilayah / Unit</th>
                     <th class="text-right" style="width: 58px;">Total</th>
                     <th class="text-center" style="width: 165px;">Dampak (Darurat / Sedang / Ringan)</th>
-                    <th class="text-right" style="width: 96px;">Menunggu &amp; Voting</th>
                     <th class="text-right" style="width: 90px;">Perbaikan (SPK)</th>
                     <th class="text-right" style="width: 68px;">Selesai</th>
                     <th class="text-right" style="width: 68px;">Ditolak</th>
@@ -517,7 +516,6 @@
                         <td class="bold">{{ $row['wilayah'] }}</td>
                         <td class="text-right mono bold">{{ $row['total'] }}</td>
                         <td class="text-center mono">{{ $row['darurat'] }} / {{ $row['sedang'] }} / {{ $row['ringan'] }}</td>
-                        <td class="text-right mono">{{ $row['menunggu_voting'] }}</td>
                         <td class="text-right mono">{{ $row['perbaikan'] }}</td>
                         <td class="text-right mono">{{ $row['selesai'] }}</td>
                         <td class="text-right mono">{{ $row['ditolak'] }}</td>
@@ -525,7 +523,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center">Tidak ada data laporan pada cakupan dan filter yang dipilih.</td>
+                        <td colspan="8" class="text-center">Tidak ada data laporan pada cakupan dan filter yang dipilih.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -535,7 +533,6 @@
                         <td colspan="2">TOTAL</td>
                         <td class="text-right mono">{{ $matrix['total']['total'] }}</td>
                         <td class="text-center mono">{{ $matrix['total']['darurat'] }} / {{ $matrix['total']['sedang'] }} / {{ $matrix['total']['ringan'] }}</td>
-                        <td class="text-right mono">{{ $matrix['total']['menunggu_voting'] }}</td>
                         <td class="text-right mono">{{ $matrix['total']['perbaikan'] }}</td>
                         <td class="text-right mono">{{ $matrix['total']['selesai'] }}</td>
                         <td class="text-right mono">{{ $matrix['total']['ditolak'] }}</td>
@@ -544,9 +541,6 @@
                 </tfoot>
             @endif
         </table>
-        <div class="table-note">
-            * Keterangan: Kolom Menunggu &amp; Voting menunjukkan jumlah laporan yang sedang berada pada tahapan status Menunggu atau Voting.
-        </div>
 
         <!-- BLOK 4B: TABEL 2 — RINCIAN LAPORAN DENGAN GROUP HEADER -->
         <h2 class="section-heading">II. Rincian Laporan Kerusakan Fasilitas</h2>
@@ -559,7 +553,7 @@
                     <th style="width: 175px;">Judul &amp; Kategori</th>
                     <th style="width: 105px;">Tingkat Dampak</th>
                     <th style="width: 112px;">Nomor SPK &amp; Tanggal</th>
-                    <th style="width: 96px;">Status &amp; Durasi</th>
+                    <th style="width: 80px;">Durasi</th>
                     <th>Keterangan &amp; Tindak Lanjut</th>
                 </tr>
             </thead>
@@ -618,8 +612,7 @@
                                 @endif
                             </td>
                             <td>
-                                <span class="badge badge-status">{{ $item['status'] }}</span>
-                                <div class="subtext">{{ $item['durasi'] }}</div>
+                                <div>{{ $item['durasi'] }}</div>
                             </td>
                             <td>
                                 @if (! empty($item['follow_up_entries']))

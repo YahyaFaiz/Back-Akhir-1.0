@@ -45,9 +45,9 @@
             severityIcon(level) {
                 const norm = this.normalizeSeverity(level);
                 return ({
-                    'ringan': '🟢',
-                    'sedang': '⚠️',
-                    'darurat': '🚨'
+                    'ringan': '',
+                    'sedang': '',
+                    'darurat': ''
                 })[norm];
             },
             modalOpen: false,
@@ -286,7 +286,7 @@
                 const ringClass = isSelected ? 'ring-4 ring-amber-300 scale-110' : '';
                 const statusBadge = !hasGps
                     ? '!'
-                    : (inRadius ? '✓' : '🔒');
+                    : (inRadius ? '✓' : '');
 
                 return L.divIcon({
                     className: 'validasi-report-marker-wrapper',
@@ -1060,9 +1060,9 @@
             }">
             <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
                 <div class="flex items-center gap-1.5 min-w-0">
-                    <span x-show="gpsStatus === 'ready'" class="leading-none shrink-0">🟢</span>
+                    <span x-show="gpsStatus === 'ready'" class="leading-none shrink-0"></span>
                     <span x-show="gpsStatus === 'searching'" class="inline-block h-2.5 w-2.5 rounded-full bg-amber-500 animate-ping shrink-0"></span>
-                    <span x-show="gpsStatus === 'denied' || gpsStatus === 'unavailable' || gpsStatus === 'error'" class="leading-none shrink-0">⚠️</span>
+                    <span x-show="gpsStatus === 'denied' || gpsStatus === 'unavailable' || gpsStatus === 'error'" class="leading-none shrink-0"></span>
                     <span class="truncate"
                         x-text="gpsStatus === 'ready'
                             ? `GPS Aktif${userAccuracy ? ' (±' + userAccuracy + 'm)' : ''}`
@@ -1077,7 +1077,7 @@
                 x-text="gpsMessage"></p>
         </div>
 
-        <!-- Segmented Switch: [🗺️ Mode Peta] [📋 Daftar Terdekat] -->
+        <!-- Segmented Switch: [Mode Peta] [Daftar Terdekat] -->
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg border-2 border-neutral-900 bg-neutral-100 shadow-[3px_3px_0_#9ca3af]"
             role="tablist" aria-label="Pilih Mode Tampilan Validasi">
             <button type="button"
@@ -1088,7 +1088,7 @@
                     ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
                     : 'bg-transparent text-neutral-700 border-2 border-transparent'"
                 class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-black uppercase tracking-wide transition-all min-h-[40px]">
-                <span>🗺️</span>
+                <span></span>
                 <span>Mode Peta</span>
             </button>
             <button type="button"
@@ -1099,7 +1099,7 @@
                     ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
                     : 'bg-transparent text-neutral-700 border-2 border-transparent'"
                 class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-black uppercase tracking-wide transition-all min-h-[40px]">
-                <span>📋</span>
+                <span></span>
                 <span>Daftar Terdekat</span>
                 <span class="px-1.5 py-0.2 rounded-xs font-mono text-[10px] font-black"
                     :class="mobileViewMode === 'list' ? 'bg-amber-400 text-neutral-900' : 'bg-white text-neutral-800 border border-neutral-400'"
@@ -1228,10 +1228,10 @@
 
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3 pt-1">
                         <div class="px-2.5 py-1 rounded border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-black">
-                            👍 <span x-text="focusedReport?.setujuCount ?? 0"></span>
+                            <span x-text="focusedReport?.setujuCount ?? 0"></span>
                         </div>
                         <div class="px-2.5 py-1 rounded border-2 border-red-600 bg-red-50 text-red-900 text-xs font-black">
-                            👎 <span x-text="focusedReport?.tidakCount ?? 0"></span>
+                            <span x-text="focusedReport?.tidakCount ?? 0"></span>
                         </div>
                         <button type="button" @click="openModal(focusedReport)"
                             :class="focusedReport?.hasVoted
@@ -1333,10 +1333,10 @@
                             <div class="flex items-center justify-between gap-2 pt-0.5">
                                 <div class="flex items-center gap-1.5 text-[11px] font-extrabold">
                                     <span class="px-1.5 py-0.5 rounded-xs bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                        👍 <strong x-text="item.setujuCount ?? 0"></strong>
+                                        <strong x-text="item.setujuCount ?? 0"></strong>
                                     </span>
                                     <span class="px-1.5 py-0.5 rounded-xs bg-red-50 text-red-800 border border-red-300">
-                                        👎 <strong x-text="item.tidakCount ?? 0"></strong>
+                                        <strong x-text="item.tidakCount ?? 0"></strong>
                                     </span>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
@@ -1345,7 +1345,7 @@
                                         title="Lihat titik di Peta"
                                         aria-label="Lihat titik di Peta"
                                         class="inline-flex items-center justify-center w-7 h-7 rounded-sm border border-neutral-400 bg-neutral-50 text-xs hover:border-neutral-900">
-                                        🗺️
+                                        
                                     </button>
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-sm border-2 text-[10px] font-black uppercase tracking-wide"
                                         :class="item.hasVoted
@@ -1417,17 +1417,17 @@
                                         <span class="font-black uppercase tracking-wider text-[11px]">✓ Sudah Anda Validasi</span>
                                         <span class="px-2 py-0.5 rounded-sm border border-neutral-900 text-[11px] font-black uppercase"
                                             :class="item.userVote === 'tidak' ? 'bg-red-100 text-red-900' : 'bg-emerald-200 text-emerald-950'"
-                                            x-text="item.userVote === 'tidak' ? '👎 Tidak Setuju' : '👍 Setuju'"></span>
+                                            x-text="item.userVote === 'tidak' ? 'Tidak Setuju' : 'Setuju'"></span>
                                     </div>
                                 </template>
 
                                 <!-- Ringkasan Suara Setuju & Tidak Setuju -->
                                 <div class="flex items-center gap-2 pt-2 border-t border-neutral-200 text-xs font-bold">
                                     <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                        👍 Setuju: <strong x-text="item.setujuCount ?? 0"></strong>
+                                        Setuju: <strong x-text="item.setujuCount ?? 0"></strong>
                                     </span>
                                     <span class="px-2 py-1 rounded bg-red-50 text-red-800 border border-red-300">
-                                        👎 Tidak: <strong x-text="item.tidakCount ?? 0"></strong>
+                                        Tidak: <strong x-text="item.tidakCount ?? 0"></strong>
                                     </span>
                                 </div>
                             </div>
@@ -1546,8 +1546,8 @@
                         <p class="flex items-start"><span class="w-24 inline-block text-neutral-500">Jarak Anda:</span> <span x-text="selectedDistanceText"></span></p>
                     </div>
                     <div class="mt-3 pt-2.5 border-t border-neutral-300 flex items-center gap-2 text-xs font-black">
-                        <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 border border-emerald-400">👍 Setuju: <span x-text="selected?.setujuCount ?? 0"></span></span>
-                        <span class="px-2.5 py-1 rounded bg-red-100 text-red-900 border border-red-400">👎 Tidak Setuju: <span x-text="selected?.tidakCount ?? 0"></span></span>
+                        <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 border border-emerald-400">Setuju: <span x-text="selected?.setujuCount ?? 0"></span></span>
+                        <span class="px-2.5 py-1 rounded bg-red-100 text-red-900 border border-red-400">Tidak Setuju: <span x-text="selected?.tidakCount ?? 0"></span></span>
                     </div>
                 </div>
 
@@ -1558,7 +1558,7 @@
                         <span class="text-xs font-black uppercase tracking-wider text-emerald-900">✓ Sudah Anda Validasi</span>
                         <span class="px-2.5 py-0.5 rounded-sm border-2 border-neutral-900 text-xs font-black uppercase"
                             :class="selected?.userVote === 'tidak' ? 'bg-red-100 text-red-900' : 'bg-emerald-200 text-emerald-950'"
-                            x-text="selected?.userVote === 'tidak' ? 'Pilihan Anda: 👎 Tidak Setuju' : 'Pilihan Anda: 👍 Setuju'"></span>
+                            x-text="selected?.userVote === 'tidak' ? 'Pilihan Anda: Tidak Setuju' : 'Pilihan Anda: Setuju'"></span>
                     </div>
                     <p class="text-xs font-semibold text-neutral-700">
                         Suara validasi Anda telah tercatat untuk laporan ini. Setiap pengguna hanya dapat memberikan satu suara per laporan.

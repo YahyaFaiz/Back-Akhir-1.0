@@ -846,7 +846,7 @@ class ReportRecapService
                     'area kampus untan',
                     'kawasan kampus untan',
                     'kawasan universitas tanjungpura (untan)',
-                    '📍 dalam zona kampus untan',
+                    'dalam zona kampus untan',
                     mb_strtolower($scopeRaw),
                 ];
 

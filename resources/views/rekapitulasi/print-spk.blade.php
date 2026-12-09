@@ -332,7 +332,7 @@
         <div class="toolbar-actions">
             <a href="{{ $backUrl }}" class="btn btn-back">&larr; Kembali ke Dashboard</a>
             @if ($spkItems->isNotEmpty())
-                <button type="button" onclick="window.print()" class="btn btn-print">🖨️ Cetak Dokumen SPK</button>
+                <button type="button" onclick="window.print()" class="btn btn-print">Cetak Dokumen SPK</button>
             @endif
         </div>
     </div>

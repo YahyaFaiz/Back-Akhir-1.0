@@ -19,6 +19,11 @@
 @fonts
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+<script>
+    if (!localStorage.getItem('flux.appearance')) {
+        localStorage.setItem('flux.appearance', 'light');
+    }
+</script>
 @fluxAppearance
 
 <!-- Global GIS Libraries (Loaded once in <head> for seamless Livewire wire:navigate & immediate page initialization) -->

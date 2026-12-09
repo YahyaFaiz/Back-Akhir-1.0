@@ -24,7 +24,7 @@
                     ]"
                     class="flex items-center justify-between gap-1.5 rounded-md px-2.5 py-2.5 text-left transition-all min-h-[42px] cursor-pointer">
                     <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="text-sm shrink-0 leading-none" x-text="grp.mobileIcon || grp.icon || '📌'"></span>
+                        <span class="text-sm shrink-0 leading-none" x-text="grp.mobileIcon || grp.icon || ''"></span>
                         <span class="text-xs font-extrabold leading-tight truncate" x-text="grp.shortLabel || grp.label"></span>
                     </div>
                     <span x-show="categoryGroup === grp.key"
@@ -204,7 +204,7 @@
                         ? 'bg-emerald-500 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#171717]'
                         : 'bg-transparent text-neutral-700 border-2 border-transparent hover:bg-neutral-100'"
                     class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-md text-xs font-black uppercase tracking-tight transition-all min-h-[40px] cursor-pointer">
-                    <span>🟢</span>
+                    <span></span>
                     <span>Ringan</span>
                 </button>
 
@@ -216,7 +216,7 @@
                         ? 'bg-amber-400 text-neutral-900 border-2 border-neutral-900 shadow-[2px_2px_0_#171717]'
                         : 'bg-transparent text-neutral-700 border-2 border-transparent hover:bg-neutral-100'"
                     class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-md text-xs font-black uppercase tracking-tight transition-all min-h-[40px] cursor-pointer">
-                    <span>⚠️</span>
+                    <span></span>
                     <span>Sedang</span>
                 </button>
 
@@ -228,7 +228,7 @@
                         ? 'bg-red-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0_#171717]'
                         : 'bg-transparent text-neutral-700 border-2 border-transparent hover:bg-neutral-100'"
                     class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-md text-xs font-black uppercase tracking-tight transition-all min-h-[40px] cursor-pointer">
-                    <span>🚨</span>
+                    <span></span>
                     <span>Darurat</span>
                 </button>
             </div>

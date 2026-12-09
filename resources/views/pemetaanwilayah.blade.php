@@ -419,8 +419,8 @@
 
                             const actionButtons = item.can_edit !== false
                                 ? `<div class="flex items-center gap-2 pt-1.5 mt-1.5 border-t border-neutral-200">
-                                        <button type="button" data-popup-edit-id="${item.id}" class="px-2 py-0.5 rounded bg-amber-500 text-white font-bold text-[10px] hover:bg-amber-600">✏️ Edit</button>
-                                        <button type="button" data-popup-delete-id="${item.id}" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] hover:bg-red-700">🗑️ Hapus</button>
+                                        <button type="button" data-popup-edit-id="${item.id}" class="px-2 py-0.5 rounded bg-amber-500 text-white font-bold text-[10px] hover:bg-amber-600">✏Edit</button>
+                                        <button type="button" data-popup-delete-id="${item.id}" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] hover:bg-red-700">Hapus</button>
                                    </div>`
                                 : '';
 
@@ -897,12 +897,12 @@
 
         <!-- ================= CARD 1: PETA INTERAKTIF & PANEL FILTER ================= -->
         <div
-            class="relative flex flex-col rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 space-y-4">
+            class="relative flex flex-col rounded-xl border-2 border-neutral-300 bg-white p-6 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none space-y-4">
 
             <!-- HEADER HALAMAN -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
-                    <h1 class="text-xl font-bold text-neutral-900 dark:text-neutral-100">
+                    <h1 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900 dark:text-neutral-100">
                         PEMETAAN WILAYAH / DIGITASI BATAS GEOFENCE (LEAFLET-GEOMAN)
                     </h1>
                     <p class="text-xs text-neutral-500 dark:text-neutral-400">
@@ -982,7 +982,7 @@
 
                 <!-- Input Pencarian Area / Geofence -->
                 <div class="relative w-full sm:w-72">
-                    <input type="text" x-model="searchQuery" placeholder="🔍 Cari Wilayah, Layer, atau Induk..."
+                    <input type="text" x-model="searchQuery" placeholder="Cari Wilayah, Layer, atau Induk..."
                         class="w-full rounded-lg border border-neutral-200 bg-white py-1.5 px-3 text-xs text-neutral-900 focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100" />
                 </div>
             </div>
@@ -993,24 +993,36 @@
                 <div id="leaflet-map" wire:ignore class="w-full h-full z-0"></div>
 
                 <!-- FLOATING PANEL OVERLAY (ATRIBUT & FORM CRUD) DI ATAS PETA -->
-                <div class="absolute top-3 right-3 z-10 pointer-events-none w-72 sm:w-80 max-h-[535px] flex flex-col">
+                <div x-data="{ panelMinimized: false }"
+                    :class="panelMinimized ? 'w-auto' : 'w-72 sm:w-80'"
+                    class="absolute top-3 right-3 z-10 pointer-events-none max-h-[535px] flex flex-col transition-all">
                     <div
-                        class="pointer-events-auto overflow-y-auto rounded-xl border border-neutral-200/90 bg-white/95 backdrop-blur-md p-4 shadow-xl dark:border-neutral-700/90 dark:bg-neutral-900/95 space-y-3">
+                        :class="panelMinimized ? 'px-3 py-2' : 'p-4 space-y-3'"
+                        class="pointer-events-auto overflow-y-auto rounded-xl border border-neutral-200/90 bg-white/95 backdrop-blur-md shadow-xl dark:border-neutral-700/90 dark:bg-neutral-900/95">
 
                         <div
-                            class="flex items-center justify-between border-b border-neutral-100 pb-2 dark:border-neutral-800">
-                            <span
-                                class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                                📐 Atribut & Geometri
-                            </span>
-                            <span class="rounded px-2 py-0.5 text-[10px] font-bold"
-                                :class="isEditMode ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' :
-                                    'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'"
-                                x-text="isEditMode ? 'Mode Edit #' + selectedId : 'Mode Buat Baru'"></span>
+                            :class="panelMinimized ? '' : 'border-b border-neutral-100 pb-2 dark:border-neutral-800'"
+                            class="flex items-center justify-between gap-2">
+                            <button type="button" @click="panelMinimized = !panelMinimized"
+                                class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1 cursor-pointer">
+                                Atribut & Geometri
+                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <span x-show="!panelMinimized" class="rounded px-2 py-0.5 text-[10px] font-bold"
+                                    :class="isEditMode ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' :
+                                        'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'"
+                                    x-text="isEditMode ? 'Mode Edit #' + selectedId : 'Mode Buat Baru'"></span>
+                                <button type="button" @click="panelMinimized = !panelMinimized"
+                                    :title="panelMinimized ? 'Buka Panel' : 'Minimize Panel'"
+                                    :aria-expanded="(!panelMinimized).toString()"
+                                    class="inline-flex h-6 w-6 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-xs font-bold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 transition-colors cursor-pointer">
+                                    <span x-text="panelMinimized ? '+' : '−'"></span>
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Pilihan Jenis Wilayah (Layer) -->
-                        <div class="space-y-2.5 text-xs">
+                        <div x-show="!panelMinimized" x-transition class="space-y-2.5 text-xs">
                             <div
                                 class="rounded-lg bg-indigo-50/70 p-2 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between gap-2">
                                 <span class="text-[10px] font-semibold text-neutral-600 dark:text-neutral-300">Jenis Layer Wilayah:</span>
@@ -1099,7 +1111,7 @@
                             <!-- Peringatan Validasi Spasial -->
                             <template x-if="validationWarning">
                                 <div class="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
-                                    x-text="'⚠️ ' + validationWarning">
+                                    x-text="'' + validationWarning">
                                 </div>
                             </template>
 
@@ -1119,7 +1131,7 @@
                         </div>
 
                         <!-- Tombol Aksi Simpan / Batal Edit / Reset -->
-                        <div class="flex items-center gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                        <div x-show="!panelMinimized" x-transition class="flex items-center gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
                             <template x-if="isEditMode">
                                 <button type="button" @click="cancelEdit()"
                                     class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300 transition-colors">
@@ -1135,7 +1147,7 @@
 
                             <button type="button" @click="saveGeofence()" :disabled="isSaving"
                                 class="flex-1 rounded-lg bg-indigo-600 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50 shadow-sm transition-colors">
-                                💾 <span x-text="isSaving ? 'Menyimpan...' : (isEditMode ? 'Update Poligon' : 'Simpan Poligon')"></span>
+                                <span x-text="isSaving ? 'Menyimpan...' : (isEditMode ? 'Update Poligon' : 'Simpan Poligon')"></span>
                             </button>
                         </div>
                     </div>
@@ -1145,11 +1157,11 @@
 
         <!-- ================= CARD 2: DAFTAR POLYGON AREA TERDAFTAR ================= -->
         <div
-            class="flex flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 space-y-4">
+            class="flex flex-col rounded-xl border-2 border-neutral-300 bg-white p-5 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h2 class="text-base font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-                        📋 DAFTAR POLYGON AREA TERDAFTAR
+                        DAFTAR POLYGON AREA TERDAFTAR
                         <span class="text-xs font-normal text-neutral-400"
                             x-text="'(Filter Scope: ' + activeScope + ')'"></span>
                     </h2>
@@ -1209,11 +1221,11 @@
                                 </td>
                                 <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
                                     <button type="button" @click="focusOnMap(item)"
-                                        class="text-xs font-bold text-indigo-600 hover:underline dark:text-indigo-400">[🔍 Fokus]</button>
+                                        class="text-xs font-bold text-indigo-600 hover:underline dark:text-indigo-400">[Fokus]</button>
                                     <button type="button" @click="editGeofence(item)"
-                                        class="text-xs font-bold text-amber-600 hover:underline dark:text-amber-400">[✏️ Edit]</button>
+                                        class="text-xs font-bold text-amber-600 hover:underline dark:text-amber-400">[✏Edit]</button>
                                     <button type="button" @click="deleteGeofence(item)"
-                                        class="text-xs font-bold text-red-600 hover:underline dark:text-red-400">[🗑️ Hapus]</button>
+                                        class="text-xs font-bold text-red-600 hover:underline dark:text-red-400">[Hapus]</button>
                                 </td>
                             </tr>
                         </template>
