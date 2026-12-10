@@ -14,6 +14,8 @@ Route::view('/offline', 'offline')->name('offline');
 Route::middleware('auth')->group(function () {
     Route::get('lapor', [PublicReportController::class, 'create'])->name('lapor');
     Route::post('/lapor', [PublicReportController::class, 'store'])->name('lapor.store');
+    Route::post('/lapor/check-duplicate', [PublicReportController::class, 'checkDuplicate'])->name('lapor.check-duplicate');
+    Route::post('/lapor/duplicate/{report}/support', [PublicReportController::class, 'supportDuplicate'])->name('lapor.duplicate.support');
     Route::post('/validasi/{report}/vote', [PublicReportController::class, 'vote'])->name('validasi.vote');
 });
 Route::get('validasi', [PublicReportController::class, 'validasi'])->name('validasi');

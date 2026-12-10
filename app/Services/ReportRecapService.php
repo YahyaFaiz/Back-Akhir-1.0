@@ -10,6 +10,12 @@ use App\Models\Geofence;
 use App\Models\Report;
 use App\Models\StudyProgram;
 use App\Models\User;
+use BaconQrCode\Renderer\Color\Rgb;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\Fill;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -23,6 +29,8 @@ class ReportRecapService
     public const FILTER_FASILITAS_FAKULTAS = '__FASILITAS_FAKULTAS__';
 
     public const LABEL_ZONA_UMUM = 'Zona Umum / Fasilitas Bersama UNTAN';
+
+    public const LABEL_LOKASI_LAINNYA = 'Lokasi Lainnya';
 
     private const INDONESIAN_MONTHS = [
         1 => 'Januari',
@@ -332,12 +340,19 @@ class ReportRecapService
             })
             ->values();
 
-        // 4. Compute executive summary, hierarchical matrix, and grouped detail records
+        // 4. Compute executive summary, hierarchical matrix, grouped detail records, and technician dispatch bundles
         $summary = $this->calculateExecutiveSummary($enriched);
         $matrix = $this->buildTerritoryMatrix($enriched);
         $groupedDetails = $this->groupDetailRecords($enriched);
         $roleInsights = $this->buildRoleSpecificInsights($user, $enriched);
         $officialMetadata = $this->buildDocumentMetadata($user, $filters, $now);
+
+        $spkDispatch = $this->sortAndGroupTasksByPriorityAndBuilding(
+            $enriched->where('has_spk', true)->values()
+        );
+        $operationalDispatch = $this->sortAndGroupTasksByPriorityAndBuilding(
+            $enriched->where('status', '!=', 'Ditolak')->values()
+        );
 
         $gedungOptions = collect($master['gedung_dropdown_options'])
             ->merge($enriched->pluck('gedung'))
@@ -352,6 +367,8 @@ class ReportRecapService
             'summary' => $summary,
             'matrix' => $matrix,
             'grouped_details' => $groupedDetails,
+            'spk_dispatch' => $spkDispatch,
+            'operational_dispatch' => $operationalDispatch,
             'role_insights' => $roleInsights,
             'metadata' => $officialMetadata,
             'master' => $master,
@@ -397,6 +414,8 @@ class ReportRecapService
         ];
 
         $item = $this->enrichReport($report, $master, $logs, $user, $defaultFilters, $now);
+        $item['qr_code_svg'] = $this->generateGoogleMapsQrSvg($item['google_maps_url']);
+        $item['dispatch_order'] = 1;
         $metadata = $this->buildDocumentMetadata($user, $defaultFilters, $now);
 
         return [
@@ -404,6 +423,145 @@ class ReportRecapService
             'metadata' => $metadata,
             'printed_at' => $now,
         ];
+    }
+
+    /**
+     * Sort and group SPK / field technician tasks strictly by:
+     * 1. Effective Priority: Darurat -> Sedang -> Ringan
+     * 2. Building Name (A-Z), with reports lacking a building grouped under "Lokasi Lainnya" at the end of each priority tier.
+     *
+     * Does NOT mutate the main report dataset order.
+     *
+     * @param  Collection<int, array<string, mixed>>  $items
+     * @return array{sorted_items: Collection<int, array<string, mixed>>, priority_groups: array<int, array<string, mixed>>}
+     */
+    public function sortAndGroupTasksByPriorityAndBuilding(Collection $items): array
+    {
+        $priorityTiers = [
+            Report::SEVERITY_DARURAT => [
+                'title' => 'PRIORITAS DARURAT',
+                'label' => Report::severityLabel(Report::SEVERITY_DARURAT),
+            ],
+            Report::SEVERITY_SEDANG => [
+                'title' => 'PRIORITAS SEDANG',
+                'label' => Report::severityLabel(Report::SEVERITY_SEDANG),
+            ],
+            Report::SEVERITY_RINGAN => [
+                'title' => 'PRIORITAS RINGAN',
+                'label' => Report::severityLabel(Report::SEVERITY_RINGAN),
+            ],
+        ];
+
+        $priorityGroups = [];
+        $sortedFlat = [];
+        $dispatchOrder = 1;
+
+        foreach ($priorityTiers as $sevKey => $tierMeta) {
+            $tierItems = $items->filter(
+                fn (array $item) => ($item['effective_severity_key'] ?? Report::SEVERITY_RINGAN) === $sevKey
+            );
+
+            if ($tierItems->isEmpty()) {
+                continue;
+            }
+
+            $byBuilding = [];
+            foreach ($tierItems as $item) {
+                $bLabel = $item['gedung_group_label'] ?? self::LABEL_LOKASI_LAINNYA;
+                $byBuilding[$bLabel][] = $item;
+            }
+
+            $buildingNames = array_keys($byBuilding);
+            usort($buildingNames, function (string $a, string $b): int {
+                $aFallback = $a === self::LABEL_LOKASI_LAINNYA;
+                $bFallback = $b === self::LABEL_LOKASI_LAINNYA;
+
+                if ($aFallback && ! $bFallback) {
+                    return 1;
+                }
+                if ($bFallback && ! $aFallback) {
+                    return -1;
+                }
+
+                return strnatcasecmp($a, $b);
+            });
+
+            $buildingsPayload = [];
+            foreach ($buildingNames as $bName) {
+                $bItems = [];
+                foreach ($byBuilding[$bName] as $taskItem) {
+                    $taskItem['dispatch_order'] = $dispatchOrder++;
+                    $bItems[] = $taskItem;
+                    $sortedFlat[] = $taskItem;
+                }
+
+                $buildingsPayload[] = [
+                    'gedung_label' => $bName,
+                    'is_fallback' => $bName === self::LABEL_LOKASI_LAINNYA,
+                    'count' => count($bItems),
+                    'items' => $bItems,
+                ];
+            }
+
+            $priorityGroups[] = [
+                'severity_key' => $sevKey,
+                'priority_title' => $tierMeta['title'],
+                'severity_label' => $tierMeta['label'],
+                'total_items' => $tierItems->count(),
+                'buildings' => $buildingsPayload,
+            ];
+        }
+
+        return [
+            'sorted_items' => collect($sortedFlat),
+            'priority_groups' => $priorityGroups,
+        ];
+    }
+
+    /**
+     * Attach locally generated SVG QR Codes (Google Maps URL) to SPK items ready for printing.
+     *
+     * @param  Collection<int, array<string, mixed>>  $items
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function attachQrCodesToSpkItems(Collection $items): Collection
+    {
+        return $items->map(function (array $item): array {
+            $item['qr_code_svg'] = $this->generateGoogleMapsQrSvg($item['google_maps_url'] ?? null);
+
+            return $item;
+        });
+    }
+
+    /**
+     * Generate pure black-and-white vector SVG QR Code locally using BaconQrCode (no external third-party calls).
+     */
+    public function generateGoogleMapsQrSvg(?string $googleMapsUrl): ?string
+    {
+        if ($googleMapsUrl === null || trim($googleMapsUrl) === '') {
+            return null;
+        }
+
+        try {
+            $svg = (new Writer(
+                new ImageRenderer(
+                    new RendererStyle(
+                        136,
+                        1,
+                        null,
+                        null,
+                        Fill::uniformColor(new Rgb(255, 255, 255), new Rgb(0, 0, 0))
+                    ),
+                    new SvgImageBackEnd
+                )
+            ))->writeString($googleMapsUrl);
+
+            $newlinePos = strpos($svg, "\n");
+
+            return $newlinePos !== false ? trim(substr($svg, $newlinePos + 1)) : trim($svg);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -635,19 +793,52 @@ class ReportRecapService
             }
         }
 
-        $geofencesById = Geofence::all()->keyBy('id');
+        $geofencesAll = Geofence::all();
+        $geofencesById = $geofencesAll->keyBy('id');
 
         $gedungs = Gedung::where('is_active', true)->orderBy('nama')->get();
         $gedungPolygons = [];
+        $seenPolygonBuildingLower = [];
+
         foreach ($gedungs as $gedung) {
             $poly = $this->extractPolygon($gedung->coordinates);
             if ($poly !== null) {
                 $gedungPolygons[] = [
-                    'model' => $gedung,
+                    'nama' => $gedung->nama,
                     'polygon' => $poly,
                 ];
+                if ($gedung->nama) {
+                    $seenPolygonBuildingLower[mb_strtolower($gedung->nama)] = true;
+                }
             }
         }
+
+        // Also include active building polygons stored in geofences (scope = Gedung) from Pemetaan Wilayah
+        $geofenceGedungs = $geofencesAll
+            ->where('scope', Geofence::SCOPE_GEDUNG)
+            ->where('is_active', true)
+            ->sortBy('nama');
+
+        $knownBuildingNames = $gedungs->pluck('nama')->filter()->values()->all();
+        foreach ($geofenceGedungs as $geoGedung) {
+            $gName = trim((string) $geoGedung->nama);
+            if ($gName === '') {
+                continue;
+            }
+            $knownBuildingNames[] = $gName;
+            $lower = mb_strtolower($gName);
+            if (! isset($seenPolygonBuildingLower[$lower])) {
+                $poly = $this->extractPolygon($geoGedung->coordinates);
+                if ($poly !== null) {
+                    $gedungPolygons[] = [
+                        'nama' => $gName,
+                        'polygon' => $poly,
+                    ];
+                    $seenPolygonBuildingLower[$lower] = true;
+                }
+            }
+        }
+        $knownBuildingNames = array_values(array_unique($knownBuildingNames));
 
         $allowedNames = $user->getAllowedGeofenceNames();
 
@@ -733,9 +924,9 @@ class ReportRecapService
             $lok = trim((string) ($row->lokasi_fisik ?? ''));
             if ($lok !== '') {
                 $baseLok = str_contains($lok, ' — ') ? trim(explode(' — ', $lok, 2)[0]) : $lok;
-                foreach ($gedungs as $g) {
-                    if ($g->nama && str_contains(mb_strtolower($baseLok), mb_strtolower($g->nama))) {
-                        $inferredGedungNames[] = $g->nama;
+                foreach ($knownBuildingNames as $bName) {
+                    if ($bName !== '' && str_contains(mb_strtolower($baseLok), mb_strtolower($bName))) {
+                        $inferredGedungNames[] = $bName;
                     }
                 }
             }
@@ -757,6 +948,7 @@ class ReportRecapService
             'all_org_names' => $allOrgNames,
             'prodi_options_by_faculty' => $prodiOptionsByFaculty,
             'gedungs_all' => $gedungs,
+            'known_building_names' => $knownBuildingNames,
             'gedung_polygons' => $gedungPolygons,
             'scoped_faculties' => $scopedFaculties,
             'scoped_prodis' => $scopedProdis,
@@ -810,23 +1002,25 @@ class ReportRecapService
             [$baseLokasi, $detailRuang] = array_map('trim', explode(' — ', $lokasiFisik, 2));
         }
 
+        $coordInfo = $this->resolveValidCoordinates($report->lat, $report->lng);
+
         $gedungName = null;
-        if ($report->lat !== null && $report->lng !== null) {
-            $pt = [(float) $report->lat, (float) $report->lng];
+        if ($coordInfo !== null) {
+            $pt = [$coordInfo['lat_float'], $coordInfo['lng_float']];
             foreach ($master['gedung_polygons'] as $entry) {
                 if ($this->pointInPolygon($pt, $entry['polygon'])) {
-                    $gedungName = $entry['model']->nama;
+                    $gedungName = $entry['nama'];
                     break;
                 }
             }
         }
 
-        // Fallback gedung matching from master gedung names or baseLokasi text
+        // Fallback gedung matching from master gedung/geofence names or baseLokasi text
         if ($gedungName === null && $baseLokasi !== '') {
             $baseLower = mb_strtolower($baseLokasi);
-            foreach ($master['gedungs_all'] as $g) {
-                if ($g->nama && str_contains($baseLower, mb_strtolower($g->nama))) {
-                    $gedungName = $g->nama;
+            foreach ($master['known_building_names'] as $bName) {
+                if ($bName !== '' && str_contains($baseLower, mb_strtolower($bName))) {
+                    $gedungName = $bName;
                     break;
                 }
             }
@@ -941,6 +1135,35 @@ class ReportRecapService
             $kategori
         );
 
+        $effectiveSeverityLabel = Report::severityLabel($effectiveSeverity);
+        $gedungGroupLabel = ($gedungName !== null && trim($gedungName) !== '')
+            ? trim($gedungName)
+            : self::LABEL_LOKASI_LAINNYA;
+        $googleMapsUrl = $coordInfo['google_maps_url'] ?? null;
+
+        $detailLokasiWa = $lokasiFisik !== ''
+            ? $lokasiFisik
+            : ($detailRuang ?? ($scopeRaw !== '' ? $scopeRaw : '-'));
+        $kategoriWa = ($subkategori !== '' && $subkategori !== '-')
+            ? "{$kategori} - {$subkategori}"
+            : "{$kategori} - -";
+
+        $waSummaryText = implode("\n", [
+            'TUGAS PERBAIKAN LaporUNTAN',
+            '',
+            "Kode Laporan: {$report->kode_laporan}",
+            "Prioritas: {$effectiveSeverityLabel}",
+            "Gedung: {$gedungGroupLabel}",
+            "Lokasi: {$detailLokasiWa}",
+            "Judul: {$report->judul}",
+            "Kategori: {$kategoriWa}",
+            '',
+            'Lokasi Google Maps:',
+            $googleMapsUrl ?? 'Lokasi Maps tidak tersedia',
+            '',
+            'Nomor SPK: '.($nomorSpk ?? '-'),
+        ]);
+
         return [
             'id' => (int) $report->id,
             'kode_laporan' => $report->kode_laporan,
@@ -954,6 +1177,7 @@ class ReportRecapService
             'prodi_display' => $prodiName ?? ($facultyName ? "Fasilitas Bersama {$facultyName}" : '-'),
             'gedung' => $gedungName,
             'gedung_display' => $gedungName ?? '-',
+            'gedung_group_label' => $gedungGroupLabel,
             'detail_ruang' => $detailRuang,
             'lokasi_fisik' => $lokasiFisik !== '' ? $lokasiFisik : ($scopeRaw !== '' ? $scopeRaw : '-'),
             'detail_lokasi_export' => $detailRuang ?? ($lokasiFisik !== '' ? $lokasiFisik : '-'),
@@ -970,7 +1194,7 @@ class ReportRecapService
             'verified_severity_key' => $verifiedSeverity,
             'verified_severity_label' => $verifiedSeverity ? Report::severityLabel($verifiedSeverity) : null,
             'effective_severity_key' => $effectiveSeverity,
-            'effective_severity_label' => Report::severityLabel($effectiveSeverity),
+            'effective_severity_label' => $effectiveSeverityLabel,
             'effective_severity_subtitle' => Report::severitySubtitle($effectiveSeverity),
             'is_severity_verified' => $verifiedSeverity !== null,
             'severity_verified_by' => $report->severityVerifier?->name,
@@ -989,6 +1213,11 @@ class ReportRecapService
             'follow_up_summary' => $this->summarizeFollowUp($followUpEntries),
             'lat' => $report->lat !== null ? number_format((float) $report->lat, 8, '.', '') : null,
             'lng' => $report->lng !== null ? number_format((float) $report->lng, 8, '.', '') : null,
+            'has_valid_coordinates' => $coordInfo !== null,
+            'lat_clean' => $coordInfo['lat_clean'] ?? null,
+            'lng_clean' => $coordInfo['lng_clean'] ?? null,
+            'google_maps_url' => $googleMapsUrl,
+            'wa_summary_text' => $waSummaryText,
             'foto_url' => ! empty($report->foto_url) ? asset($report->foto_url) : null,
             'foto_raw_path' => $report->foto_url,
         ];
@@ -1470,6 +1699,53 @@ class ReportRecapService
             'jabatan_pejabat' => $jabatanPejabat,
             'nama_pejabat' => $user->name,
             'nip_pejabat' => $nip,
+        ];
+    }
+
+    /**
+     * Validate report coordinates strictly and compose a verified Google Maps URL.
+     * Returns null when coordinates are missing, non-numeric, out of bounds, or (0, 0).
+     *
+     * @return array{lat_float: float, lng_float: float, lat_clean: string, lng_clean: string, google_maps_url: string}|null
+     */
+    private function resolveValidCoordinates(mixed $lat, mixed $lng): ?array
+    {
+        if ($lat === null || $lng === null || $lat === '' || $lng === '' || ! is_numeric($lat) || ! is_numeric($lng)) {
+            return null;
+        }
+
+        $latFloat = (float) $lat;
+        $lngFloat = (float) $lng;
+
+        if (! is_finite($latFloat) || ! is_finite($lngFloat)) {
+            return null;
+        }
+
+        if ($latFloat < -90.0 || $latFloat > 90.0 || $lngFloat < -180.0 || $lngFloat > 180.0) {
+            return null;
+        }
+
+        // Reject dummy (0, 0) null-island coordinates
+        if (abs($latFloat) < 0.000001 && abs($lngFloat) < 0.000001) {
+            return null;
+        }
+
+        $latClean = rtrim(rtrim(number_format($latFloat, 8, '.', ''), '0'), '.');
+        $lngClean = rtrim(rtrim(number_format($lngFloat, 8, '.', ''), '0'), '.');
+
+        if ($latClean === '' || $latClean === '-') {
+            $latClean = '0';
+        }
+        if ($lngClean === '' || $lngClean === '-') {
+            $lngClean = '0';
+        }
+
+        return [
+            'lat_float' => $latFloat,
+            'lng_float' => $lngFloat,
+            'lat_clean' => $latClean,
+            'lng_clean' => $lngClean,
+            'google_maps_url' => "https://maps.google.com/?q={$latClean},{$lngClean}",
         ];
     }
 

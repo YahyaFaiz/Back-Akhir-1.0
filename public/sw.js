@@ -71,6 +71,8 @@ const NETWORK_ONLY_PATH_PREFIXES = [
     '/broadcasting/',
     '/settings',
     '/lapor/settings',
+    '/lapor/check-duplicate',
+    '/lapor/duplicate/',
     '/admin',
     '/geofence',
     '/category',

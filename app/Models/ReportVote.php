@@ -10,11 +10,16 @@ class ReportVote extends Model
 {
     use HasFactory;
 
+    public const SOURCE_PUBLIC_VOTING = 'public_voting';
+
+    public const SOURCE_DUPLICATE_SUPPORT = 'duplicate_support';
+
     protected $fillable = [
         'report_id',
         'user_id',
         'voter_identifier',
         'vote',
+        'source',
         'comment',
         'photo_path',
         'lat',

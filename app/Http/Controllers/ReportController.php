@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Geofence;
 use App\Models\Report;
+use App\Models\ReportVote;
 use App\Services\ReportRecapService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -20,7 +21,11 @@ class ReportController extends Controller
         $activeRegion = $request->input('region', 'Semua Area');
         $searchQuery = $request->input('search', '');
 
-        $baseQuery = Report::with('severityVerifier:id,name')->orderBy('created_at', 'desc');
+        $baseQuery = Report::with([
+            'severityVerifier:id,name',
+            'gedung:id,nama,kode',
+            'votes' => fn ($q) => $q->with('user:id,name,email,role')->orderByDesc('created_at'),
+        ])->orderBy('created_at', 'desc');
         if ($allowedNames !== null) {
             $baseQuery->whereIn('status_geofence', $allowedNames);
         }
@@ -88,6 +93,8 @@ class ReportController extends Controller
             'activeQuery' => $dataset['active_query'],
             'summary' => $dataset['summary'],
             'matrix' => $dataset['matrix'],
+            'spkDispatch' => $dataset['spk_dispatch'],
+            'operationalDispatch' => $dataset['operational_dispatch'],
             'paginator' => $pagination['paginator'],
             'pageGroups' => $pagination['page_groups'],
             'roleInsights' => $dataset['role_insights'],
@@ -125,11 +132,13 @@ class ReportController extends Controller
         $filters = $recapService->validateAndNormalizeFilters($request, $user);
         $dataset = $recapService->buildRecapDataset($user, $filters);
 
-        $spkItems = $dataset['records']->where('has_spk', true)->values();
+        $spkDispatch = $dataset['spk_dispatch'];
+        $spkItems = $recapService->attachQrCodesToSpkItems($spkDispatch['sorted_items']);
 
         return view('rekapitulasi.print-spk', [
             'user' => $user,
             'spkItems' => $spkItems,
+            'spkPriorityGroups' => $spkDispatch['priority_groups'],
             'metadata' => $dataset['metadata'],
             'isSingle' => false,
             'backUrl' => route('rekapitulasi', $dataset['active_query']),
@@ -150,6 +159,7 @@ class ReportController extends Controller
         return view('rekapitulasi.print-spk', [
             'user' => $user,
             'spkItems' => collect([$singleData['item']]),
+            'spkPriorityGroups' => [],
             'metadata' => $singleData['metadata'],
             'isSingle' => true,
             'backUrl' => route('rekapitulasi'),
@@ -258,7 +268,11 @@ class ReportController extends Controller
 
         return response()->json([
             'message' => $message,
-            'report' => $this->formatReport($report->fresh(['severityVerifier:id,name'])),
+            'report' => $this->formatReport($report->fresh([
+                'severityVerifier:id,name',
+                'gedung:id,nama,kode',
+                'votes' => fn ($q) => $q->with('user:id,name,email,role')->orderByDesc('created_at'),
+            ])),
         ]);
     }
 
@@ -315,7 +329,11 @@ class ReportController extends Controller
 
         return response()->json([
             'message' => 'Status BMN berhasil diperbarui.',
-            'report' => $this->formatReport($report->fresh(['severityVerifier:id,name'])),
+            'report' => $this->formatReport($report->fresh([
+                'severityVerifier:id,name',
+                'gedung:id,nama,kode',
+                'votes' => fn ($q) => $q->with('user:id,name,email,role')->orderByDesc('created_at'),
+            ])),
         ]);
     }
 
@@ -354,8 +372,62 @@ class ReportController extends Controller
             $report->load('severityVerifier:id,name');
         }
 
-        $setujuCount = max((int) $report->voting, (int) ($report->setuju_count ?? 0));
-        $tidakCount = (int) ($report->tidak_count ?? 0);
+        if ($report->gedung_id !== null && ! $report->relationLoaded('gedung')) {
+            $report->load('gedung:id,nama,kode');
+        }
+
+        if (! $report->relationLoaded('votes')) {
+            $report->load([
+                'votes' => fn ($q) => $q->with('user:id,name,email,role')->orderByDesc('created_at'),
+            ]);
+        }
+
+        $votesCollection = $report->votes ?? collect();
+        $setujuCount = max(
+            (int) $report->voting,
+            (int) ($report->setuju_count ?? $votesCollection->where('vote', 'setuju')->count())
+        );
+        $tidakCount = (int) ($report->tidak_count ?? $votesCollection->where('vote', 'tidak')->count());
+        $duplicateSupportCount = $votesCollection
+            ->where('source', ReportVote::SOURCE_DUPLICATE_SUPPORT)
+            ->count();
+        $supportingPhotosCount = $votesCollection
+            ->filter(fn (ReportVote $v) => ! empty($v->photo_path))
+            ->count();
+        $supportingCommentsCount = $votesCollection
+            ->filter(fn (ReportVote $v) => trim((string) ($v->comment ?? '')) !== '')
+            ->count();
+
+        $supportingVotes = $votesCollection->map(function (ReportVote $v) use ($report) {
+            $isDuplicateSupport = $v->source === ReportVote::SOURCE_DUPLICATE_SUPPORT;
+            $distMeters = ($report->lat !== null && $report->lng !== null && $v->lat !== null && $v->lng !== null)
+                ? round($this->calculateHaversineDistance(
+                    (float) $report->lat,
+                    (float) $report->lng,
+                    (float) $v->lat,
+                    (float) $v->lng
+                ), 1)
+                : null;
+
+            return [
+                'id' => (int) $v->id,
+                'vote' => $v->vote,
+                'source' => $v->source ?: ReportVote::SOURCE_PUBLIC_VOTING,
+                'isDuplicateSupport' => $isDuplicateSupport,
+                'sourceLabel' => $isDuplicateSupport
+                    ? 'Pelapor Pendukung (Deteksi Duplikat)'
+                    : 'Validator Publik',
+                'supporterName' => $v->user?->name ?: 'Mahasiswa Terautentikasi',
+                'supporterEmail' => $v->user?->email ?: '-',
+                'comment' => trim((string) ($v->comment ?? '')) ?: null,
+                'hasPhoto' => ! empty($v->photo_path),
+                'photoUrl' => ! empty($v->photo_path) ? asset($v->photo_path) : null,
+                'lat' => $v->lat !== null ? (float) $v->lat : null,
+                'lng' => $v->lng !== null ? (float) $v->lng : null,
+                'distanceMeters' => $distMeters,
+                'tanggal' => $v->created_at ? $v->created_at->format('d/m/Y H:i') : '-',
+            ];
+        })->values()->all();
 
         $initialSeverity = $report->initial_severity;
         $verifiedSeverity = $report->verified_severity_level;
@@ -366,6 +438,7 @@ class ReportController extends Controller
             'kode' => $report->kode_laporan,
             'judul' => $report->judul,
             'subJudul' => 'Di '.$report->lokasi_fisik,
+            'areaGroup' => $report->area_group,
             'kategori' => $report->kategori,
             'detailKategori' => $report->detail_kategori,
             'severityLevel' => $initialSeverity,
@@ -382,6 +455,9 @@ class ReportController extends Controller
             'severityVerifiedAt' => $report->severity_verified_at ? $report->severity_verified_at->format('d/m/Y H:i') : null,
             'hasLegacySeverity' => $report->severity_level === null || $report->severity_level === '',
             'lokasiFisik' => $report->lokasi_fisik,
+            'gedungNama' => $report->gedung?->nama,
+            'lantai' => $report->lantai,
+            'ruangan' => $report->ruangan,
             'lat' => (float) $report->lat,
             'lng' => (float) $report->lng,
             'emailPelapor' => $report->email_pelapor,
@@ -391,15 +467,38 @@ class ReportController extends Controller
             'voting' => $setujuCount,
             'setujuCount' => $setujuCount,
             'tidakCount' => $tidakCount,
+            'duplicateSupportCount' => $duplicateSupportCount,
+            'supportingPhotosCount' => $supportingPhotosCount,
+            'supportingCommentsCount' => $supportingCommentsCount,
+            'supportingVotes' => $supportingVotes,
             'status' => $report->status,
             'statusGeofence' => $report->status_geofence,
             'catatanPelapor' => $report->catatan_pelapor,
+            'catatanModerasi' => $report->catatan_moderasi,
             'fotoUrl' => asset($report->foto_url),
             'nomorSPK' => $report->nomor_spk,
             'catatanTeknisi' => $report->catatan_teknisi,
             'votingRadius' => (int) ($report->voting_radius ?? 20),
             'tanggal' => $report->created_at ? $report->created_at->format('d/m/Y') : '-',
+            'tanggalLengkap' => $report->created_at ? $report->created_at->format('d M Y, H:i') : '-',
+            'waktuRelatif' => $report->created_at ? $report->created_at->diffForHumans() : '-',
+            'timestamp' => $report->created_at ? $report->created_at->getTimestamp() : 0,
             'tglSpk' => $report->updated_at ? $report->updated_at->format('d/m/Y') : '-',
         ];
+    }
+
+    private function calculateHaversineDistance(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+            * sin($dLng / 2) * sin($dLng / 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return $earthRadius * $c;
     }
 }

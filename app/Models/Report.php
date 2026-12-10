@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'user_id', 'judul', 'kategori', 'detail_kategori', 'severity_level',
+    'user_id', 'judul', 'area_group', 'kategori', 'detail_kategori', 'severity_level',
     'verified_severity_level', 'severity_verified_by', 'severity_verified_at',
-    'lokasi_fisik', 'lat', 'lng', 'email_pelapor', 'nama_pelapor', 'nim_pelapor',
-    'role_pelapor', 'voting', 'status', 'status_geofence',
+    'lokasi_fisik', 'lantai', 'ruangan', 'ruangan_norm', 'lat', 'lng',
+    'email_pelapor', 'nama_pelapor', 'nim_pelapor',
+    'role_pelapor', 'voting', 'status', 'status_geofence', 'gedung_id',
     'catatan_pelapor', 'foto_url', 'nomor_spk', 'catatan_teknisi', 'voting_radius', 'catatan_moderasi',
 ])]
 class Report extends Model
@@ -31,10 +32,17 @@ class Report extends Model
         self::SEVERITY_DARURAT,
     ];
 
+    public const ACTIVE_DUPLICATE_STATUSES = [
+        'Menunggu',
+        'Voting',
+        'Perbaikan',
+    ];
+
     protected function casts(): array
     {
         return [
             'user_id' => 'integer',
+            'gedung_id' => 'integer',
             'severity_verified_by' => 'integer',
             'severity_verified_at' => 'datetime',
             'lat' => 'decimal:8',
@@ -47,6 +55,11 @@ class Report extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function gedung(): BelongsTo
+    {
+        return $this->belongsTo(Gedung::class, 'gedung_id');
     }
 
     public function severityVerifier(): BelongsTo

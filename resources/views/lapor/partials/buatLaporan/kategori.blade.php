@@ -97,7 +97,7 @@
             <label class="block text-xs font-extrabold uppercase tracking-wider text-neutral-700">
                 Detail Kategori Lainnya <span class="text-red-500">*</span>
             </label>
-            <input type="text" x-model="categoryOther" @input="fieldErrors.categoryOther = ''" placeholder="Tulis detail kategori kerusakan…"
+            <input type="text" x-model="categoryOther" @input="fieldErrors.categoryOther = ''; resetDuplicateConfirmationIfChanged()" placeholder="Tulis detail kategori kerusakan…"
                 :class="fieldErrors.categoryOther ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
                 class="w-full rounded-lg border-2 px-4 py-2.5 text-sm font-medium text-black focus:border-neutral-900 focus:outline-none transition-all">
             <div x-show="fieldErrors.categoryOther" x-transition x-cloak
@@ -172,7 +172,7 @@
             <label class="block text-xs font-extrabold uppercase tracking-wider text-neutral-800">
                 Sebutkan Objek / Detail Subkategori <span class="text-red-500">*</span>
             </label>
-            <input type="text" x-model="subcategoryOther" @input="fieldErrors.subcategoryOther = ''"
+            <input type="text" x-model="subcategoryOther" @input="fieldErrors.subcategoryOther = ''; resetDuplicateConfirmationIfChanged()"
                 placeholder="Contoh: Kipas angin dinding kelas mati, keran koridor patah..."
                 :class="fieldErrors.subcategoryOther ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
                 class="w-full rounded-lg border-2 px-4 py-2.5 text-sm font-medium text-black focus:border-neutral-900 focus:outline-none transition-all">

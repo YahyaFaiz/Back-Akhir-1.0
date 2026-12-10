@@ -7,6 +7,8 @@
         return {
             reports: (@json($reports ?? [])).filter(r => r && r.status === 'Voting'),
             defaultVotingRadius: Number(@json($defaultVotingRadius ?? 20)) || 20,
+            highlightReportId: @json($highlightReportId ?? null),
+            highlightedReportInfo: @json($highlightedReportInfo ?? null),
             isAuthenticated: @json(auth()->check()),
             loginUrl: '{{ route('login', ['redirect' => route('validasi', [], false)]) }}',
             tag(s) {
@@ -106,7 +108,20 @@
                 this.$nextTick(() => {
                     this.initMap();
                     this.startGpsTracking();
+                    this.applyInitialHighlight();
                 });
+            },
+
+            applyInitialHighlight() {
+                if (!this.highlightReportId) return;
+                const target = this.reports.find(r => Number(r.id) === Number(this.highlightReportId));
+                if (target) {
+                    this.focusedReport = target;
+                    setTimeout(() => {
+                        this.focusReportOnMap(target);
+                        this.openModal(target);
+                    }, 280);
+                }
             },
 
             setMobileViewMode(mode) {
@@ -1050,6 +1065,45 @@
         </div>
     </div>
 
+    <!-- NOTIFIKASI DUKUNGAN & FOTO PENDUKUNG DARI DETEKSI DUPLIKAT -->
+    @if (session('duplicate_support_success'))
+        @php
+            $supportedMeta = session('duplicate_support_report', $highlightedReportInfo);
+        @endphp
+        <div x-data="{ showBanner: true }" x-show="showBanner" x-transition
+            class="mb-4 rounded-md border-2 border-neutral-900 bg-emerald-50 p-3.5 sm:p-4 text-emerald-950 shadow-[4px_4px_0_#171717]">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-emerald-600 text-white font-black text-xs">
+                        ✓
+                    </span>
+                    <div class="space-y-1 min-w-0">
+                        <p class="text-xs font-black uppercase tracking-wider text-neutral-900">
+                            Dukungan Partisipatif Tercatat
+                        </p>
+                        <p class="text-xs sm:text-sm font-bold text-emerald-900">
+                            {{ session('duplicate_support_success') }}
+                        </p>
+                        @if (! empty($supportedMeta))
+                            <p class="text-xs font-semibold text-neutral-700 leading-snug">
+                                Laporan <span class="font-mono font-black text-neutral-900">{{ $supportedMeta['kode'] ?? ('#' . ($supportedMeta['id'] ?? '')) }}</span>
+                                ({{ $supportedMeta['judul'] ?? '-' }})
+                                @if (($supportedMeta['status'] ?? '') === 'Menunggu')
+                                    saat ini berstatus <strong>Menunggu Verifikasi Admin</strong>. Dukungan awal dan foto bukti tambahan Anda sudah diteruskan ke halaman moderasi Admin.
+                                @else
+                                    sedang aktif dalam tahap <strong>Voting Publik</strong>.
+                                @endif
+                            </p>
+                        @endif
+                    </div>
+                </div>
+                <button type="button" @click="showBanner = false"
+                    class="shrink-0 rounded-sm border-2 border-neutral-900 bg-white px-2 py-0.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
+                    aria-label="Tutup notifikasi">✕</button>
+            </div>
+        </div>
+    @endif
+
     <!-- MOBILE: CHIP STATUS GPS RINGKAS + SEGMENTED SWITCH MODE TAMPILAN -->
     <div class="sm:hidden space-y-2.5 mb-3">
         <div class="rounded-md border-2 border-neutral-900 px-3 py-2 shadow-[2px_2px_0_#171717]"
@@ -1297,7 +1351,11 @@
         <!-- GRID CARDS -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             <template x-for="item in filteredReports" :key="item.id">
-                <article class="bg-white border-2 border-neutral-400 shadow-[3px_3px_0_#9ca3af] sm:shadow-[4px_4px_0_#9ca3af] rounded-md overflow-hidden hover:border-black transition-colors duration-150">
+                <article
+                    :class="Number(highlightReportId) === Number(item.id)
+                        ? 'border-neutral-900 ring-2 ring-amber-400 shadow-[4px_4px_0_#171717]'
+                        : 'border-neutral-400 shadow-[3px_3px_0_#9ca3af] sm:shadow-[4px_4px_0_#9ca3af]'"
+                    class="bg-white border-2 rounded-md overflow-hidden hover:border-black transition-colors duration-150">
                     <!-- MOBILE: Kartu Laporan Ringkas (Thumbnail, Judul, Chip Jarak & Status Radius, Jumlah Setuju/Tidak) -->
                     <div @click="openModal(item)" class="sm:hidden p-3 flex items-start gap-3 cursor-pointer active:bg-neutral-50">
                         <div class="w-20 h-20 rounded-sm border-2 border-neutral-900 bg-neutral-100 overflow-hidden shrink-0 relative">

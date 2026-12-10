@@ -23,7 +23,7 @@
     </style>
 
     <div class="mx-auto max-w-3xl sm:px-6 lg:px-8 py-1 sm:py-6" x-data="pinesForm()" x-init="init()"
-        @keydown.window.escape="if (captureCheck.showModal) { captureCheck.showModal = false } else if (map.open) { closeMapModal() } else if (camera.open) { closeCamera() }"
+        @keydown.window.escape="if (duplicateModal.previewImageUrl) { duplicateModal.previewImageUrl = null } else if (duplicateModal.open && !duplicateModal.supportingId) { duplicateModal.open = false } else if (captureCheck.showModal) { captureCheck.showModal = false } else if (map.open) { closeMapModal() } else if (camera.open) { closeCamera() }"
         x-cloak>
 
         <!-- HEADER -->
@@ -240,7 +240,7 @@
                     <span class="font-mono text-[10px] font-bold text-neutral-400" x-text="`${(judulText || '').length}/60`"></span>
                 </div>
                 <input id="judul" x-ref="judulInput" x-model="judulText" name="judul" type="text" maxlength="60" value="{{ old('judul') }}"
-                    @input="fieldErrors.judul = ''"
+                    @input="fieldErrors.judul = ''; resetDuplicateConfirmationIfChanged()"
                     placeholder="Contoh: Lampu taman mati / Proyektor kelas rusak"
                     :class="fieldErrors.judul ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
                     class="w-full rounded-lg border-2 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
@@ -395,8 +395,74 @@
                 @include('lapor.partials.buatLaporan.kategori')
             </div>
 
-            <!-- TOMBOL TOGGLE FIELD OPSIONAL KHUSUS MOBILE (Progressive Disclosure) -->
-            <div class="order-5 sm:hidden">
+            <!-- DETAIL LOKASI INDOOR: LANTAI & NAMA/KODE RUANGAN (Tampil saat Indoor & foto diambil; Sembunyi saat Outdoor) -->
+            <div x-show="categoryOpen && !isOutdoorArea" x-transition x-cloak
+                id="section-indoor-lokasi"
+                class="order-5 sm:order-4 rounded-xl border-2 border-neutral-400 bg-neutral-50/70 p-3.5 sm:p-4 shadow-[3px_3px_0_#9ca3af] space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <span class="text-xs font-black uppercase tracking-wider text-neutral-900">
+                        Detail Lokasi dalam Gedung (Indoor)
+                    </span>
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+                        Membantu teknisi & mencegah laporan ganda
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- A. Lantai -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="lantai">
+                            Lantai <span class="text-neutral-500 font-bold">(Jika di Gedung)</span>
+                        </label>
+                        <div class="relative">
+                            <select id="lantai"
+                                x-model="lantaiText"
+                                name="lantai"
+                                :disabled="isOutdoorArea"
+                                @change="fieldErrors.lantai = ''; resetDuplicateConfirmationIfChanged()"
+                                :class="fieldErrors.lantai ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                                class="w-full appearance-none rounded-lg border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
+                                <option value="">-- Pilih Lantai --</option>
+                                <template x-for="fl in floorOptions" :key="fl">
+                                    <option :value="fl" x-text="fl" :selected="lantaiText === fl"></option>
+                                </template>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-600">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- B. Nama atau Kode Ruangan -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="ruangan">
+                            Nama / Kode Ruangan
+                        </label>
+                        <input id="ruangan"
+                            x-model="ruanganText"
+                            name="ruangan"
+                            type="text"
+                            maxlength="100"
+                            :disabled="isOutdoorArea"
+                            @input="fieldErrors.ruangan = ''; resetDuplicateConfirmationIfChanged()"
+                            value="{{ old('ruangan') }}"
+                            placeholder="Contoh: B203, Lab Komputer, Toilet Pria"
+                            :class="fieldErrors.ruangan ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
+                            class="w-full rounded-lg border-2 px-3.5 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
+                    </div>
+                </div>
+
+                <div x-show="fieldErrors.lantai || fieldErrors.ruangan" x-transition x-cloak
+                    class="border-2 border-red-600 bg-red-50 text-red-700 text-xs font-bold p-2.5 rounded-md shadow-[2px_2px_0_#171717] flex items-center gap-2">
+                    <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-red-600 text-white font-black text-[10px]">!</span>
+                    <span x-text="fieldErrors.lantai || fieldErrors.ruangan"></span>
+                </div>
+            </div>
+
+            <!-- TOMBOL TOGGLE CATATAN TAMBAHAN KHUSUS MOBILE (Progressive Disclosure) -->
+            <div class="order-6 sm:hidden">
                 <button type="button"
                     @click="optionalFieldsOpen = !optionalFieldsOpen"
                     :aria-expanded="optionalFieldsOpen.toString()"
@@ -404,25 +470,14 @@
                     <span class="flex items-center gap-1.5">
                         <span class="inline-flex h-5 w-5 items-center justify-center rounded-xs border border-neutral-900 bg-white font-black text-xs leading-none"
                             x-text="optionalFieldsOpen ? '−' : '+'"></span>
-                        <span x-text="optionalFieldsOpen ? 'Sembunyikan Patokan Ruangan / Catatan' : 'Tambah Patokan Ruangan / Catatan (Opsional)'"></span>
+                        <span x-text="optionalFieldsOpen ? 'Sembunyikan Catatan Tambahan' : 'Tambah Catatan / Patokan Lokasi (Opsional)'"></span>
                     </span>
-                    <span x-show="(ruanganText && ruanganText.trim().length > 0) || (catatanText && catatanText.trim().length > 0)"
+                    <span x-show="catatanText && catatanText.trim().length > 0"
                         x-cloak
                         class="shrink-0 rounded-xs border border-neutral-900 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-900">
                         Terisi
                     </span>
                 </button>
-            </div>
-
-            <!-- FIELD OPSIONAL: LANTAI / NAMA RUANGAN (Desktop selalu tampil; Mobile mengikuti toggle tanpa menghapus nilai) -->
-            <div x-show="optionalFieldsOpen" x-transition x-cloak
-                class="desktop-always-show order-6 sm:order-4 space-y-2">
-                <label class="block text-xs font-black uppercase tracking-wider text-neutral-800" for="ruangan">
-                    Lantai / Nama Ruangan <span class="text-neutral-500 font-bold">(Opsional)</span>
-                </label>
-                <input id="ruangan" x-model="ruanganText" name="ruangan" type="text" maxlength="100" value="{{ old('ruangan') }}"
-                    placeholder="Contoh: Lt. 2 / Ruang B203, Lab Komputer"
-                    class="w-full rounded-lg border-2 border-neutral-400 bg-white px-3.5 sm:px-4 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
             </div>
 
             <!-- FIELD OPSIONAL: CATATAN TAMBAHAN (Desktop selalu tampil; Mobile mengikuti toggle tanpa menghapus nilai) -->
@@ -452,21 +507,310 @@
             <input type="hidden" name="subcategory_name" :value="subcategoryName">
             <input type="hidden" name="subcategory_other" :value="subcategoryOther">
             <input type="hidden" name="severity_level" :value="severityLevel">
+            <input type="hidden" name="confirm_not_duplicate" :value="confirmNotDuplicate ? '1' : '0'">
 
             <!-- ACTIONS -->
             <div class="order-8 sm:order-7 pt-1 sm:pt-3">
-                <button type="submit" :disabled="isSubmissionBlocked || isSubmitting"
+                <button type="submit" :disabled="isSubmissionBlocked || isSubmitting || isCheckingDuplicate"
                     class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider rounded-lg text-white bg-neutral-900 border-2 border-neutral-900 hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 transition-all">
-                    <template x-if="isSubmitting">
+                    <template x-if="isSubmitting || isCheckingDuplicate">
                         <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
                     </template>
-                    <span x-text="isSubmitting ? 'Mengirim Laporan...' : (captureCheck.blocked ? 'Pengiriman Diblokir — Lokasi Tidak Valid' : (captureCheck.checking ? 'Memverifikasi Lokasi GPS...' : 'Kirim Laporan'))"></span>
+                    <span x-text="isCheckingDuplicate ? 'Memeriksa Laporan Serupa...' : (isSubmitting ? 'Mengirim Laporan...' : (captureCheck.blocked ? 'Pengiriman Diblokir — Lokasi Tidak Valid' : (captureCheck.checking ? 'Memverifikasi Lokasi GPS...' : 'Kirim Laporan')))"></span>
                 </button>
             </div>
         </form>
+
+        <!-- MODAL / BOTTOM SHEET DETEKSI LAPORAN DUPLIKAT (SOFT-BLOCK / HUMAN CONFIRMATION) -->
+        <div x-show="duplicateModal.open" x-transition.opacity x-cloak
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-4">
+            <div @click.outside="if (!duplicateModal.supportingId) { duplicateModal.open = false }"
+                x-transition:enter="transition ease-out duration-200 transform"
+                x-transition:enter-start="translate-y-full sm:translate-y-0 sm:scale-95"
+                x-transition:enter-end="translate-y-0 sm:scale-100"
+                x-transition:leave="transition ease-in duration-150 transform"
+                x-transition:leave-start="translate-y-0 sm:scale-100"
+                x-transition:leave-end="translate-y-full sm:translate-y-0 sm:scale-95"
+                class="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-md border-t-2 sm:border-2 border-neutral-900 bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.28)] sm:shadow-[8px_8px_0_#171717] overflow-hidden">
+
+                <!-- Drag Handle Mobile -->
+                <div class="sm:hidden flex justify-center pt-2 pb-1 bg-amber-50 shrink-0"
+                    @touchstart.passive="sheetStartY = $event.touches[0].clientY; sheetDragY = 0"
+                    @touchmove.passive="if (sheetStartY !== null) { sheetDragY = Math.max(0, $event.touches[0].clientY - sheetStartY) }"
+                    @touchend="if (sheetDragY > 85 && !duplicateModal.supportingId) { duplicateModal.open = false } sheetStartY = null; sheetDragY = 0">
+                    <span class="h-1.5 w-11 rounded-full bg-neutral-400"></span>
+                </div>
+
+                <!-- Header Modal Peringatan Duplikat -->
+                <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b-2 border-neutral-900 bg-amber-50 shrink-0">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-lg shadow-[2px_2px_0_#171717]">
+                                !
+                            </span>
+                            <div class="space-y-1">
+                                <span class="inline-block rounded-sm border border-neutral-900 bg-neutral-900 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                                    Konfirmasi Kemiripan Laporan
+                                </span>
+                                <h3 class="text-base sm:text-xl font-black uppercase tracking-tight text-neutral-900">
+                                    Kerusakan Serupa Telah Dilaporkan!
+                                </h3>
+                                <p class="text-xs sm:text-sm font-semibold text-neutral-700 leading-snug">
+                                    Kami menemukan laporan kerusakan yang kemungkinan sama dengan fasilitas yang Anda laporkan. Periksa terlebih dahulu sebelum melanjutkan.
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button"
+                            :disabled="duplicateModal.supportingId !== null"
+                            @click="duplicateModal.open = false"
+                            class="shrink-0 rounded-sm border-2 border-neutral-900 bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[2px_2px_0_#171717] hover:bg-neutral-100 disabled:opacity-50"
+                            aria-label="Tutup modal">✕</button>
+                    </div>
+                </div>
+
+                <!-- Body: Daftar Maksimal 3 Kandidat + Bukti Pendukung Pelapor 2 -->
+                <div class="px-4 sm:px-6 py-4 overflow-y-auto overscroll-contain space-y-4 bg-neutral-50/70">
+
+                    <!-- Error Feedback Inline jika dukungan gagal -->
+                    <div x-show="duplicateModal.error" x-transition x-cloak
+                        class="rounded-md border-2 border-red-600 bg-red-50 p-3 text-xs font-bold text-red-800 shadow-[3px_3px_0_#171717] flex items-start justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs bg-red-600 text-white font-black text-[10px] mt-0.5">!</span>
+                            <span x-text="duplicateModal.error"></span>
+                        </div>
+                        <button type="button" @click="duplicateModal.error = ''" class="font-black text-red-900 shrink-0">✕</button>
+                    </div>
+
+                    <!-- Info Bukti Kamera & Catatan Pendukung Pelapor 2 -->
+                    <div x-show="duplicateModal.candidates.some(c => c.can_support_status)"
+                        class="rounded-md border-2 border-neutral-900 bg-white p-3 shadow-[3px_3px_0_#9ca3af] space-y-2.5">
+                        <div class="flex items-center gap-3">
+                            <template x-if="photoData">
+                                <img :src="photoData" alt="Foto Bukti Anda"
+                                    class="h-12 w-12 rounded-sm border-2 border-neutral-900 object-cover shrink-0">
+                            </template>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[11px] font-black uppercase tracking-wider text-emerald-800">
+                                    Foto Kamera Anda Siap Dijadikan Bukti Tambahan
+                                </p>
+                                <p class="text-xs font-medium text-neutral-600 leading-snug">
+                                    Jika kerusakannya sama, foto yang baru Anda ambil tidak akan terbuang dan otomatis dilampirkan sebagai foto pendukung.
+                                </p>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="duplicateSupportComment" class="block text-[11px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                                Catatan / Komentar Pendukung <span class="text-neutral-500 font-bold">(Opsional)</span>
+                            </label>
+                            <input id="duplicateSupportComment"
+                                type="text"
+                                maxlength="500"
+                                x-model="duplicateModal.supportComment"
+                                placeholder="Tambahkan keterangan kondisi terkini fasilitas (opsional)..."
+                                class="w-full rounded-md border-2 border-neutral-400 bg-neutral-50 px-3 py-2 text-xs font-medium text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Kartu Kandidat Laporan (Maksimal 3) -->
+                    <div class="space-y-3.5">
+                        <template x-for="(cand, cIdx) in duplicateModal.candidates" :key="'dup-cand-' + cand.id">
+                            <article class="rounded-md border-2 border-neutral-900 bg-white shadow-[4px_4px_0_#9ca3af] overflow-hidden">
+                                <!-- Top Bar Kandidat: Kode, Kemiripan, Status -->
+                                <div class="px-3.5 py-2 bg-neutral-900 text-white flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono text-[11px] font-black px-2 py-0.5 rounded-xs bg-amber-400 text-neutral-900"
+                                            x-text="cand.kode || ('#' + cand.id)"></span>
+                                        <span class="text-[11px] font-extrabold text-neutral-200"
+                                            x-text="`Kemiripan ${cand.score}%`"></span>
+                                    </div>
+                                    <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-xs border"
+                                        :class="{
+                                            'bg-amber-100 text-amber-900 border-amber-400': cand.status === 'Menunggu',
+                                            'bg-blue-100 text-blue-900 border-blue-400': cand.status === 'Voting',
+                                            'bg-indigo-100 text-indigo-900 border-indigo-400': cand.status === 'Perbaikan'
+                                        }"
+                                        x-text="cand.status === 'Menunggu' ? 'Menunggu Verifikasi' : (cand.status === 'Voting' ? 'Voting Publik' : 'Perbaikan BMN')"></span>
+                                </div>
+
+                                <!-- Banner Konteks Berdasarkan Status Laporan (Bagian 8) -->
+                                <div class="px-3.5 py-2 border-b-2 border-neutral-200 text-xs font-bold flex items-center justify-between gap-2"
+                                    :class="{
+                                        'bg-blue-50 text-blue-900': cand.status === 'Voting',
+                                        'bg-amber-50 text-amber-900': cand.status === 'Menunggu',
+                                        'bg-indigo-50 text-indigo-900': cand.status === 'Perbaikan'
+                                    }">
+                                    <span x-text="cand.status_notice"></span>
+                                    <span class="shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded-xs border border-current/30 bg-white/80"
+                                        x-text="`Dukungan: ${cand.support_count || 0}`"></span>
+                                </div>
+
+                                <!-- Konten Utama Kandidat: Foto + Metadata -->
+                                <div class="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
+                                    <!-- Foto Laporan Sebelumnya -->
+                                    <div class="sm:col-span-5">
+                                        <div class="relative h-40 sm:h-36 w-full rounded-sm border-2 border-neutral-900 bg-neutral-100 overflow-hidden group">
+                                            <template x-if="cand.foto_url">
+                                                <img :src="cand.foto_url" :alt="cand.judul"
+                                                    @click="duplicateModal.previewImageUrl = cand.foto_url; duplicateModal.previewImageTitle = cand.judul"
+                                                    class="w-full h-full object-cover cursor-zoom-in">
+                                            </template>
+                                            <template x-if="!cand.foto_url">
+                                                <div class="w-full h-full flex items-center justify-center text-xs font-bold text-neutral-500">
+                                                    Foto tidak tersedia
+                                                </div>
+                                            </template>
+                                            <template x-if="cand.foto_url">
+                                                <button type="button"
+                                                    @click="duplicateModal.previewImageUrl = cand.foto_url; duplicateModal.previewImageTitle = cand.judul"
+                                                    class="absolute bottom-2 right-2 rounded-xs border border-neutral-900 bg-white/95 px-2 py-0.5 text-[10px] font-black uppercase text-neutral-900 shadow-[1px_1px_0_#171717]">
+                                                    Perbesar Foto
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <!-- Rincian Fasilitas, Lokasi, Tanggal (Bebas Data Pribadi Pelapor) -->
+                                    <div class="sm:col-span-7 space-y-2">
+                                        <div>
+                                            <p class="text-[11px] font-black uppercase tracking-wider text-neutral-500"
+                                                x-text="cand.subkategori || cand.kategori"></p>
+                                            <h4 class="text-sm sm:text-base font-black text-neutral-900 leading-snug"
+                                                x-text="cand.judul"></h4>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 gap-1 text-xs text-neutral-700 bg-neutral-50 border border-neutral-300 rounded-sm p-2.5">
+                                            <div class="flex items-start gap-1.5">
+                                                <span class="font-extrabold text-neutral-900 w-20 shrink-0">Kategori:</span>
+                                                <span class="font-medium" x-text="`${cand.kategori}${cand.subkategori && cand.subkategori !== cand.kategori ? ' • ' + cand.subkategori : ''}`"></span>
+                                            </div>
+                                            <template x-if="cand.gedung">
+                                                <div class="flex items-start gap-1.5">
+                                                    <span class="font-extrabold text-neutral-900 w-20 shrink-0">Gedung:</span>
+                                                    <span class="font-semibold text-neutral-900" x-text="cand.gedung"></span>
+                                                </div>
+                                            </template>
+                                            <template x-if="cand.lantai || cand.ruangan">
+                                                <div class="flex items-start gap-1.5">
+                                                    <span class="font-extrabold text-neutral-900 w-20 shrink-0">Lantai/Ruang:</span>
+                                                    <span class="font-semibold text-neutral-900"
+                                                        x-text="[cand.lantai, cand.ruangan].filter(Boolean).join(' • ')"></span>
+                                                </div>
+                                            </template>
+                                            <template x-if="!cand.gedung && !cand.lantai && !cand.ruangan">
+                                                <div class="flex items-start gap-1.5">
+                                                    <span class="font-extrabold text-neutral-900 w-20 shrink-0">Lokasi:</span>
+                                                    <span class="font-medium" x-text="cand.lokasi_fisik"></span>
+                                                </div>
+                                            </template>
+                                            <div class="flex items-start gap-1.5">
+                                                <span class="font-extrabold text-neutral-900 w-20 shrink-0">Dilaporkan:</span>
+                                                <span class="font-medium" x-text="`${cand.tanggal} (${cand.waktu_relatif})`"></span>
+                                            </div>
+                                            <template x-if="cand.distance_meters !== null">
+                                                <div class="flex items-start gap-1.5">
+                                                    <span class="font-extrabold text-neutral-900 w-20 shrink-0">Jarak GPS:</span>
+                                                    <span class="font-mono font-bold"
+                                                        :class="cand.within_voting_radius ? 'text-emerald-700' : 'text-amber-700'"
+                                                        x-text="`±${Math.round(cand.distance_meters)}m (Radius dukung maks. ${cand.voting_radius}m)`"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <!-- Tombol Aksi Opsi 1 Berdasarkan Status & Kelayakan -->
+                                        <div class="pt-1">
+                                            <!-- Kasus 1: Status Voting atau Menunggu -->
+                                            <template x-if="cand.can_support_status">
+                                                <div>
+                                                    <template x-if="cand.is_own_report">
+                                                        <div class="rounded-sm border-2 border-neutral-400 bg-neutral-100 px-3 py-2 text-[11px] font-black uppercase tracking-wide text-neutral-700 text-center">
+                                                            Ini Adalah Laporan yang Anda Kirim Sebelumnya
+                                                        </div>
+                                                    </template>
+
+                                                    <template x-if="!cand.is_own_report && cand.already_supported">
+                                                        <div class="rounded-sm border-2 border-emerald-600 bg-emerald-50 px-3 py-2 text-[11px] font-black uppercase tracking-wide text-emerald-900 text-center">
+                                                            ✓ Anda Sudah Memberikan Dukungan pada Laporan Ini
+                                                        </div>
+                                                    </template>
+
+                                                    <template x-if="!cand.is_own_report && !cand.already_supported && !cand.within_voting_radius">
+                                                        <div class="rounded-sm border-2 border-amber-500 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-950">
+                                                            Posisi GPS Anda saat ini (±<span x-text="Math.round(cand.distance_meters)"></span>m) berada di luar radius dukungan laporan ini (<span x-text="cand.voting_radius"></span>m). Dekati titik objek untuk mendukung, atau lanjutkan buat laporan baru jika objek berbeda.
+                                                        </div>
+                                                    </template>
+
+                                                    <template x-if="cand.can_support">
+                                                        <button type="button"
+                                                            @click="supportCandidateReport(cand)"
+                                                            :disabled="duplicateModal.supportingId !== null"
+                                                            class="w-full inline-flex items-center justify-center gap-2 rounded-md border-2 border-neutral-900 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer">
+                                                            <template x-if="duplicateModal.supportingId === cand.id">
+                                                                <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                                </svg>
+                                                            </template>
+                                                            <span x-text="duplicateModal.supportingId === cand.id ? 'Menyimpan Dukungan & Foto...' : 'Setuju & Dukung Laporan Ini'"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </template>
+
+                                            <!-- Kasus 2: Status Perbaikan BMN -->
+                                            <template x-if="cand.status === 'Perbaikan'">
+                                                <div class="space-y-2">
+                                                    <p class="text-[11px] font-semibold text-indigo-900 leading-snug">
+                                                        Laporan untuk fasilitas ini sudah diverifikasi dan sedang ditangani tim BMN. Anda tidak perlu melapor ulang apabila objeknya sama.
+                                                    </p>
+                                                    <a href="{{ route('home') }}"
+                                                        class="w-full inline-flex items-center justify-center rounded-md border-2 border-neutral-900 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] transition-all">
+                                                        Mengerti, Kembali ke Beranda
+                                                    </a>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Footer Modal: Opsi Kedua (Bukan Objek yang Sama -> Tetap Buat Laporan Baru) -->
+                <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t-2 border-neutral-900 bg-white shrink-0 space-y-2.5"
+                    style="padding-bottom: max(0.875rem, env(safe-area-inset-bottom));">
+                    <button type="button"
+                        @click="confirmNotDuplicateAndSubmit()"
+                        :disabled="duplicateModal.supportingId !== null || isSubmitting"
+                        class="w-full inline-flex items-center justify-center gap-2 rounded-md border-2 border-neutral-900 bg-white hover:bg-neutral-100 text-neutral-900 px-4 py-3 text-xs sm:text-sm font-black uppercase tracking-wider shadow-[4px_4px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer">
+                        <span>Bukan, Ini Objek Berbeda (Tetap Buat Laporan Baru)</span>
+                    </button>
+                    <button type="button"
+                        @click="duplicateModal.open = false"
+                        :disabled="duplicateModal.supportingId !== null"
+                        class="w-full text-center py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 hover:text-neutral-900 transition cursor-pointer">
+                        Kembali Periksa Formulir Saya
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIGHTBOX PRATINJAU FOTO KANDIDAT DUPLIKAT -->
+        <div x-show="duplicateModal.previewImageUrl" x-transition.opacity x-cloak
+            @click="duplicateModal.previewImageUrl = null"
+            class="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4">
+            <div @click.stop class="relative max-w-2xl w-full rounded-md border-2 border-neutral-900 bg-white p-2 shadow-[6px_6px_0_#171717]">
+                <div class="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-neutral-200 mb-2">
+                    <span class="text-xs font-black uppercase tracking-wide text-neutral-900 truncate" x-text="duplicateModal.previewImageTitle || 'Foto Laporan Sebelumnya'"></span>
+                    <button type="button" @click="duplicateModal.previewImageUrl = null"
+                        class="rounded-xs border border-neutral-900 bg-neutral-900 text-white px-2 py-0.5 text-xs font-black">✕</button>
+                </div>
+                <img :src="duplicateModal.previewImageUrl || ''" alt="Foto Laporan Sebelumnya" class="max-h-[75dvh] w-full object-contain rounded-xs bg-neutral-100">
+            </div>
+        </div>
 
         <!-- MODAL PERINGATAN LOKASI SETELAH AMBIL FOTO (Bottom Sheet pada Mobile, Modal Tengah pada Desktop) -->
         <div x-show="captureCheck.showModal" x-transition.opacity x-cloak
@@ -684,21 +1028,39 @@
     <!-- JS: kamera, geolokasi, peta -->
     <script>
         const RESOLVE_ENDPOINT = '/api/geo/resolve';
+        const CHECK_DUPLICATE_ENDPOINT = '{{ route('lapor.check-duplicate') }}';
         const INITIAL_UNTAN_POLYGONS = @json($untanPolygons ?? []);
         const INITIAL_GATE_STATE = @json($gateState ?? null);
+        const INITIAL_DUPLICATE_CANDIDATES = @json(session('duplicate_candidates', []));
+        const ALLOWED_FLOOR_OPTIONS = @json(\App\Services\DuplicateReportDetectionService::ALLOWED_FLOORS);
         const MAX_GPS_ACCURACY_METERS = {{ \App\Http\Controllers\PublicReportController::MAX_GPS_ACCURACY_METERS }};
 
         function pinesForm() {
             const initialSeverity = @json(old('severity_level', 'ringan'));
             const initialJudul = @json(old('judul', ''));
+            const initialLantai = @json(old('lantai', ''));
             const initialRuangan = @json(old('ruangan', ''));
             const initialCatatan = @json(old('catatan', ''));
+            const initialPhotoData = @json(old('photo_data', ''));
+            const initialCategoryGroup = @json(old('category_group', 'Ruang Kuliah / Kelas'));
+            const hasRestoredPhoto = Boolean(initialPhotoData && String(initialPhotoData).startsWith('data:image/'));
+            const initialDupCandidates = Array.isArray(INITIAL_DUPLICATE_CANDIDATES) ? INITIAL_DUPLICATE_CANDIDATES.slice(0, 3) : [];
             return {
                 impact: 'tidak',
                 judulText: initialJudul || '',
+                lantaiText: initialLantai || '',
                 ruanganText: initialRuangan || '',
                 catatanText: initialCatatan || '',
-                optionalFieldsOpen: Boolean((initialRuangan && String(initialRuangan).trim()) || (initialCatatan && String(initialCatatan).trim())),
+                floorOptions: Array.isArray(ALLOWED_FLOOR_OPTIONS) ? ALLOWED_FLOOR_OPTIONS : [
+                    'Dasar / Lantai 1',
+                    'Lantai 2',
+                    'Lantai 3',
+                    'Lantai 4',
+                    'Lantai 5',
+                    'Basement / Lantai Bawah',
+                    'Lantai Lainnya'
+                ],
+                optionalFieldsOpen: Boolean(initialCatatan && String(initialCatatan).trim()),
                 showGpsInfo: false,
                 showCategoryHint: false,
                 showSubHint: false,
@@ -706,22 +1068,37 @@
                 sheetStartY: null,
                 sheetDragY: 0,
                 severityLevel: ['ringan', 'sedang', 'darurat'].includes(initialSeverity) ? initialSeverity : 'ringan',
-                photoData: '',
+                photoData: hasRestoredPhoto ? initialPhotoData : '',
                 photoMeta: null,
                 previousPhotoBackup: null,
                 untanPolygons: Array.isArray(INITIAL_UNTAN_POLYGONS) ? INITIAL_UNTAN_POLYGONS : [],
                 maxGpsAccuracy: MAX_GPS_ACCURACY_METERS,
                 gps: {
-                    lat: INITIAL_GATE_STATE?.lat || '',
-                    lng: INITIAL_GATE_STATE?.lng || '',
-                    initialLat: INITIAL_GATE_STATE?.lat || '',
-                    initialLng: INITIAL_GATE_STATE?.lng || '',
+                    lat: @json(old('lat')) || INITIAL_GATE_STATE?.lat || '',
+                    lng: @json(old('lng')) || INITIAL_GATE_STATE?.lng || '',
+                    initialLat: @json(old('initial_lat')) || INITIAL_GATE_STATE?.lat || '',
+                    initialLng: @json(old('initial_lng')) || INITIAL_GATE_STATE?.lng || '',
                     accuracy: INITIAL_GATE_STATE?.accuracy ?? null,
                     originLat: INITIAL_GATE_STATE?.lat ? Number(INITIAL_GATE_STATE.lat) : null,
                     originLng: INITIAL_GATE_STATE?.lng ? Number(INITIAL_GATE_STATE.lng) : null
                 },
-                faculty: INITIAL_GATE_STATE?.faculty || '',
-                building: INITIAL_GATE_STATE?.building || '',
+                faculty: @json(old('faculty')) || INITIAL_GATE_STATE?.faculty || '',
+                building: @json(old('building')) || INITIAL_GATE_STATE?.building || '',
+                buildingId: INITIAL_GATE_STATE?.building_id ?? null,
+
+                // Deteksi Laporan Duplikat (Soft-Block)
+                isCheckingDuplicate: false,
+                confirmNotDuplicate: false,
+                confirmedDuplicateSignature: '',
+                duplicateModal: {
+                    open: initialDupCandidates.length > 0,
+                    candidates: initialDupCandidates,
+                    supportingId: null,
+                    supportComment: initialCatatan || '',
+                    error: '',
+                    previewImageUrl: null,
+                    previewImageTitle: ''
+                },
 
                 // Gate Pemeriksaan Lokasi 1: Sebelum Masuk Halaman Buat Laporan
                 entryGate: {
@@ -735,12 +1112,17 @@
                 // Pemeriksaan Lokasi 2: Setelah Pengambilan Foto (Capture)
                 captureCheck: {
                     checking: false,
-                    verified: false,
+                    verified: hasRestoredPhoto,
                     blocked: false,
                     showModal: false,
-                    status: 'idle',
+                    status: hasRestoredPhoto ? 'inside_zone' : 'idle',
                     title: '',
                     message: ''
+                },
+
+                get isOutdoorArea() {
+                    const g = String(this.categoryGroup || '').toLowerCase();
+                    return g.includes('outdoor') || g.includes('area luar');
                 },
 
                 get isSubmissionBlocked() {
@@ -756,8 +1138,11 @@
                         return ['Proyektor Kelas Mati', 'AC Ruangan Tidak Dingin', 'Lampu Koridor Padam'];
                     }
 
-                    const locSuffix = this.ruanganText && this.ruanganText.trim()
-                        ? ` (${this.ruanganText.trim().slice(0, 16)})`
+                    const roomPart = !this.isOutdoorArea && this.ruanganText && this.ruanganText.trim()
+                        ? this.ruanganText.trim()
+                        : (!this.isOutdoorArea && this.lantaiText ? this.lantaiText.trim() : '');
+                    const locSuffix = roomPart
+                        ? ` (${roomPart.slice(0, 16)})`
                         : '';
 
                     return [
@@ -774,11 +1159,12 @@
                         this.$refs.judulInput.value = clean;
                     }
                     this.fieldErrors.judul = '';
+                    this.resetDuplicateConfirmationIfChanged();
                 },
 
                 // DB-driven (5 Tab Group + Kategori & Subkategori)
-                categoryOpen: false,
-                categoryGroup: 'Ruang Kuliah / Kelas',
+                categoryOpen: hasRestoredPhoto || Boolean(initialLantai || initialRuangan),
+                categoryGroup: initialCategoryGroup || 'Ruang Kuliah / Kelas',
                 groupTabs: [
                     {
                         key: 'Ruang Kuliah / Kelas',
@@ -845,6 +1231,8 @@
                     categoryOther: '',
                     subcategory: '',
                     subcategoryOther: '',
+                    lantai: '',
+                    ruangan: '',
                     severity: ''
                 },
 
@@ -868,16 +1256,25 @@
 
                 async init() {
                     const syncOverlayScrollLock = () => {
-                        const anyOverlayOpen = Boolean(this.camera.open || this.map.open || this.captureCheck.showModal);
+                        const anyOverlayOpen = Boolean(
+                            this.camera.open ||
+                            this.map.open ||
+                            this.captureCheck.showModal ||
+                            this.duplicateModal.open ||
+                            this.duplicateModal.previewImageUrl
+                        );
                         document.body.classList.toggle('overflow-hidden', anyOverlayOpen);
                     };
 
                     this.$watch('camera.open', syncOverlayScrollLock);
                     this.$watch('map.open', syncOverlayScrollLock);
                     this.$watch('captureCheck.showModal', syncOverlayScrollLock);
+                    this.$watch('duplicateModal.open', syncOverlayScrollLock);
+                    this.$watch('duplicateModal.previewImageUrl', syncOverlayScrollLock);
 
                     window.addEventListener('pageshow', () => {
                         this.isSubmitting = false;
+                        this.isCheckingDuplicate = false;
                         syncOverlayScrollLock();
                     });
 
@@ -950,6 +1347,27 @@
                             const firstAvailable = this.groupTabs.find(g => (this.categories[g.key] || []).length > 0);
                             if (firstAvailable) {
                                 this.categoryGroup = firstAvailable.key;
+                            }
+                        }
+
+                        const restoredCatId = @json(old('category_id', ''));
+                        const restoredSubId = @json(old('subcategory_id', ''));
+                        const restoredCatOther = @json(old('category_other', ''));
+                        const restoredSubOther = @json(old('subcategory_other', ''));
+                        if (restoredCatId !== null && restoredCatId !== '') {
+                            const catList = this.categories[this.categoryGroup] || [];
+                            const foundCat = catList.find(c => String(c.value) === String(restoredCatId));
+                            if (foundCat) {
+                                this.setCategory(foundCat);
+                                if (restoredCatOther) this.categoryOther = restoredCatOther;
+                                if (restoredSubId !== null && restoredSubId !== '') {
+                                    const subList = this.subs[this.category] || [];
+                                    const foundSub = subList.find(s => String(s.value) === String(restoredSubId));
+                                    if (foundSub) {
+                                        this.setSubcategory(foundSub);
+                                        if (restoredSubOther) this.subcategoryOther = restoredSubOther;
+                                    }
+                                }
                             }
                         }
                     } catch (e) {
@@ -1199,6 +1617,7 @@
                 selectGroup(groupKey) {
                     this.categoryGroup = groupKey;
                     this.resetCategory();
+                    this.resetDuplicateConfirmationIfChanged();
                 },
                 resetCategory() {
                     this.category = '';
@@ -1241,6 +1660,7 @@
                     this.showSubHint = false;
                     this.fieldErrors.subcategory = '';
                     this.fieldErrors.subcategoryOther = '';
+                    this.resetDuplicateConfirmationIfChanged();
                 },
                 setSubcategory(opt) {
                     if (!opt) {
@@ -1260,6 +1680,7 @@
                     if (!this.subAllowManual) this.subcategoryOther = '';
                     this.fieldErrors.subcategory = '';
                     this.fieldErrors.subcategoryOther = '';
+                    this.resetDuplicateConfirmationIfChanged();
                 },
                 onCategoryChange(val) {
                     const list = this.categories[this.categoryGroup] || [];
@@ -1553,9 +1974,11 @@
                         const data = await res.json();
                         this.faculty = data?.faculty || '';
                         this.building = data?.building || '';
+                        this.buildingId = data?.building_id ?? null;
                         if (Array.isArray(data?.untan_polygons)) {
                             this.untanPolygons = data.untan_polygons;
                         }
+                        this.resetDuplicateConfirmationIfChanged();
                         return data;
                     } catch (_) {
                         this.faculty = this.faculty || '';
@@ -1714,6 +2137,8 @@
                         categoryOther: '',
                         subcategory: '',
                         subcategoryOther: '',
+                        lantai: '',
+                        ruangan: '',
                         severity: ''
                     };
                 },
@@ -1779,6 +2204,17 @@
                         }
                     }
 
+                    if (!this.isOutdoorArea) {
+                        if (this.lantaiText && !this.floorOptions.includes(this.lantaiText)) {
+                            this.fieldErrors.lantai = 'Pilihan lantai tidak valid.';
+                            firstInvalidSection = firstInvalidSection || 'section-indoor-lokasi';
+                        }
+                        if (this.ruanganText && this.ruanganText.trim().length > 100) {
+                            this.fieldErrors.ruangan = 'Nama atau kode ruangan maksimal 100 karakter.';
+                            firstInvalidSection = firstInvalidSection || 'section-indoor-lokasi';
+                        }
+                    }
+
                     if (!['ringan', 'sedang', 'darurat'].includes(this.severityLevel)) {
                         this.categoryOpen = true;
                         this.fieldErrors.severity = 'Pilih tingkat dampak kerusakan fasilitas (Ringan, Sedang, atau Darurat).';
@@ -1796,8 +2232,110 @@
                     return true;
                 },
 
-                submitForm() {
-                    if (this.isSubmitting) return;
+                buildDuplicateCheckPayload() {
+                    const judulVal = (this.$refs.judulInput ? this.$refs.judulInput.value : (this.judulText || '')).trim();
+                    return {
+                        lat: this.gps.lat,
+                        lng: this.gps.lng,
+                        category_group: this.categoryGroup || '',
+                        gedung_id: this.buildingId || null,
+                        building: this.building || '',
+                        category_name: this.categoryName || '',
+                        category_other: this.categoryAllowManual ? (this.categoryOther || '').trim() : '',
+                        subcategory_name: this.subcategoryName || '',
+                        subcategory_other: this.subAllowManual ? (this.subcategoryOther || '').trim() : '',
+                        lantai: this.isOutdoorArea ? '' : (this.lantaiText || ''),
+                        ruangan: this.isOutdoorArea ? '' : (this.ruanganText || '').trim(),
+                        judul: judulVal
+                    };
+                },
+
+                buildDuplicateSignature() {
+                    return JSON.stringify(this.buildDuplicateCheckPayload());
+                },
+
+                resetDuplicateConfirmationIfChanged() {
+                    if (!this.confirmNotDuplicate) return;
+                    if (this.confirmedDuplicateSignature !== this.buildDuplicateSignature()) {
+                        this.confirmNotDuplicate = false;
+                        this.confirmedDuplicateSignature = '';
+                    }
+                },
+
+                confirmNotDuplicateAndSubmit() {
+                    if (this.isSubmitting || this.duplicateModal.supportingId !== null) return;
+                    this.confirmNotDuplicate = true;
+                    this.confirmedDuplicateSignature = this.buildDuplicateSignature();
+                    this.duplicateModal.open = false;
+                    this.duplicateModal.error = '';
+                    this.proceedSubmitReport();
+                },
+
+                async supportCandidateReport(candidate) {
+                    if (!candidate || !candidate.id || this.duplicateModal.supportingId !== null) return;
+                    if (!navigator.onLine) {
+                        this.duplicateModal.error = 'Koneksi internet terputus. Pengiriman dukungan membutuhkan koneksi internet ke server.';
+                        return;
+                    }
+                    if (!this.photoData) {
+                        this.duplicateModal.error = 'Foto kamera belum tersedia untuk dijadikan foto bukti pendukung.';
+                        return;
+                    }
+
+                    this.duplicateModal.supportingId = candidate.id;
+                    this.duplicateModal.error = '';
+
+                    try {
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        const commentText = (this.duplicateModal.supportComment || this.catatanText || '').trim();
+                        const res = await fetch(`/lapor/duplicate/${candidate.id}/support`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: JSON.stringify({
+                                lat: this.gps.lat,
+                                lng: this.gps.lng,
+                                comment: commentText,
+                                photo_data: this.photoData
+                            })
+                        });
+
+                        if (res.status === 401) {
+                            window.location.href = '{{ route('login', ['redirect' => route('lapor', [], false)]) }}';
+                            return;
+                        }
+
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.duplicateModal.error = data?.message || 'Gagal menambahkan dukungan pada laporan tersebut.';
+                            this.duplicateModal.supportingId = null;
+                            return;
+                        }
+
+                        window.location.href = data?.redirect_url || `/validasi?highlight=${candidate.id}`;
+                    } catch (err) {
+                        console.error(err);
+                        this.duplicateModal.error = 'Terjadi gangguan koneksi saat mengirim dukungan. Silakan coba kembali.';
+                        this.duplicateModal.supportingId = null;
+                    }
+                },
+
+                proceedSubmitReport() {
+                    this.isSubmitting = true;
+                    this.$nextTick(() => {
+                        if (this.$refs.form) {
+                            this.$refs.form.submit();
+                        } else {
+                            this.isSubmitting = false;
+                        }
+                    });
+                },
+
+                async submitForm() {
+                    if (this.isSubmitting || this.isCheckingDuplicate) return;
                     if (!navigator.onLine) {
                         this.isSubmitting = false;
                         this.fieldErrors.location = 'Koneksi internet sedang terputus. Pengiriman laporan membutuhkan koneksi internet ke server. Laporan Anda belum terkirim.';
@@ -1811,14 +2349,54 @@
                         this.isSubmitting = false;
                         return;
                     }
-                    this.isSubmitting = true;
-                    this.$nextTick(() => {
-                        if (this.$refs.form) {
-                            this.$refs.form.submit();
-                        } else {
-                            this.isSubmitting = false;
+
+                    const currentSignature = this.buildDuplicateSignature();
+                    const alreadyConfirmed = this.confirmNotDuplicate && this.confirmedDuplicateSignature === currentSignature;
+
+                    if (!alreadyConfirmed) {
+                        this.confirmNotDuplicate = false;
+                        this.isCheckingDuplicate = true;
+                        this.duplicateModal.error = '';
+
+                        try {
+                            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                            const res = await fetch(CHECK_DUPLICATE_ENDPOINT, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify(this.buildDuplicateCheckPayload())
+                            });
+
+                            if (res.status === 401) {
+                                window.location.href = '{{ route('login', ['redirect' => route('lapor', [], false)]) }}';
+                                return;
+                            }
+
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data && data.has_duplicates && Array.isArray(data.candidates) && data.candidates.length > 0) {
+                                    this.duplicateModal.candidates = data.candidates.slice(0, 3);
+                                    if (!this.duplicateModal.supportComment && this.catatanText) {
+                                        this.duplicateModal.supportComment = this.catatanText.trim();
+                                    }
+                                    this.duplicateModal.supportingId = null;
+                                    this.duplicateModal.error = '';
+                                    this.duplicateModal.open = true;
+                                    this.isCheckingDuplicate = false;
+                                    return;
+                                }
+                            }
+                        } catch (err) {
+                            console.warn('Gagal memeriksa kandidat duplikat via AJAX, melanjutkan pengiriman ke backend:', err);
+                        } finally {
+                            this.isCheckingDuplicate = false;
                         }
-                    });
+                    }
+
+                    this.proceedSubmitReport();
                 }
             };
         }

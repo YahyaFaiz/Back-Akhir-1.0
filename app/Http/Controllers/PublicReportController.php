@@ -10,12 +10,14 @@ use App\Models\Geofence;
 use App\Models\Report;
 use App\Models\ReportVote;
 use App\Models\StudyProgram;
+use App\Services\DuplicateReportDetectionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -159,6 +161,7 @@ class PublicReportController extends Controller
             'accuracy' => null,
             'faculty' => '',
             'building' => '',
+            'building_id' => null,
         ];
 
         $httpStatus = 200;
@@ -219,6 +222,7 @@ class PublicReportController extends Controller
                     $gateState['accuracy'] = $accuracy !== null ? round($accuracy, 1) : null;
                     $gateState['faculty'] = $spatial['faculty'] ?? '';
                     $gateState['building'] = $spatial['building'] ?? '';
+                    $gateState['building_id'] = $spatial['building_id'] ?? null;
 
                     if (! $spatial['in_campus']) {
                         $gateState['status'] = 'outside_zone';
@@ -311,7 +315,24 @@ class PublicReportController extends Controller
             ? (int) $reports->first()['votingRadius']
             : 20;
 
-        return view('lapor.pages.validasi', compact('reports', 'defaultVotingRadius'));
+        $highlightReportId = $request->filled('highlight') && is_numeric($request->query('highlight'))
+            ? (int) $request->query('highlight')
+            : null;
+        $highlightedReportInfo = null;
+
+        if ($highlightReportId !== null && $highlightReportId > 0) {
+            $hlReport = Report::select('id', 'judul', 'status', 'created_at')->find($highlightReportId);
+            if ($hlReport && in_array($hlReport->status, Report::ACTIVE_DUPLICATE_STATUSES, true)) {
+                $highlightedReportInfo = [
+                    'id' => (int) $hlReport->id,
+                    'kode' => $hlReport->kode_laporan,
+                    'judul' => $hlReport->judul,
+                    'status' => $hlReport->status,
+                ];
+            }
+        }
+
+        return view('lapor.pages.validasi', compact('reports', 'defaultVotingRadius', 'highlightReportId', 'highlightedReportInfo'));
     }
 
     public function riwayat(Request $request, ?Report $report = null): View|JsonResponse
@@ -527,6 +548,7 @@ class PublicReportController extends Controller
         return response()->json([
             'faculty' => $spatial['faculty'],
             'building' => $spatial['building'],
+            'building_id' => $spatial['building_id'],
             'in_campus' => $spatial['in_campus'],
             'geofence_name' => $spatial['geofence_name'],
             'has_untan_polygon' => $spatial['has_untan_polygon'],
@@ -539,7 +561,257 @@ class PublicReportController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    /**
+     * Check potential duplicate active reports without modifying report data (Soft-Block recommendation).
+     */
+    public function checkDuplicate(Request $request, DuplicateReportDetectionService $duplicateService): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json([
+                'message' => 'Silakan login terlebih dahulu.',
+            ], 401);
+        }
+
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+            'category_group' => ['nullable', 'string', 'max:100'],
+            'gedung_id' => ['nullable', 'integer', 'exists:gedungs,id'],
+            'building' => ['nullable', 'string', 'max:255'],
+            'category_name' => ['nullable', 'string', 'max:150'],
+            'category_other' => ['nullable', 'string', 'max:150'],
+            'subcategory_name' => ['nullable', 'string', 'max:150'],
+            'subcategory_other' => ['nullable', 'string', 'max:150'],
+            'lantai' => ['nullable', 'string', 'max:50'],
+            'ruangan' => ['nullable', 'string', 'max:100'],
+            'judul' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $lat = (float) $validated['lat'];
+        $lng = (float) $validated['lng'];
+
+        // Always re-resolve spatial building polygon on backend (do not blindly trust client payload)
+        $spatial = $this->detectSpatialLocation($lat, $lng);
+
+        $categoryName = trim((string) ($validated['category_other'] ?? ''))
+            ?: trim((string) ($validated['category_name'] ?? ''));
+        $subcategoryName = trim((string) ($validated['subcategory_other'] ?? ''))
+            ?: trim((string) ($validated['subcategory_name'] ?? ''));
+
+        $gedungId = $spatial['building_id']
+            ?? (isset($validated['gedung_id']) ? (int) $validated['gedung_id'] : null);
+        $buildingName = $spatial['building']
+            ?: trim((string) ($validated['building'] ?? ''));
+
+        $voterIdentifier = $this->resolveVoterIdentifier($request);
+
+        $candidates = $duplicateService->findDuplicates([
+            'lat' => $lat,
+            'lng' => $lng,
+            'area_group' => $validated['category_group'] ?? null,
+            'gedung_id' => $gedungId,
+            'building' => $buildingName,
+            'category_name' => $categoryName,
+            'subcategory_name' => $subcategoryName,
+            'lantai' => $validated['lantai'] ?? null,
+            'ruangan' => $validated['ruangan'] ?? null,
+            'judul' => $validated['judul'] ?? null,
+        ], Auth::id(), $voterIdentifier);
+
+        return response()->json([
+            'has_duplicates' => count($candidates) > 0,
+            'threshold' => DuplicateReportDetectionService::DUPLICATE_SCORE_THRESHOLD,
+            'count' => count($candidates),
+            'candidates' => $candidates,
+        ]);
+    }
+
+    /**
+     * Support an existing duplicate candidate report (status Voting or Menunggu) and attach reporter 2's camera photo.
+     */
+    public function supportDuplicate(Request $request, Report $report): JsonResponse|RedirectResponse
+    {
+        if (! Auth::check()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Silakan login terlebih dahulu untuk memberikan dukungan.',
+                    'redirect' => route('login', ['redirect' => route('lapor', [], false)]),
+                ], 401);
+            }
+
+            return redirect()->guest(route('login'));
+        }
+
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+            'photo_data' => ['required_without:photo', 'nullable', 'string'],
+            'photo' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp,gif',
+                'mimetypes:image/jpeg,image/png,image/webp,image/gif',
+                'max:5120',
+            ],
+        ], [
+            'photo_data.required_without' => 'Foto bukti pendukung wajib disertakan.',
+            'photo.image' => 'File pendukung harus berupa gambar yang valid.',
+            'photo.mimes' => 'Format foto pendukung harus berupa JPG, JPEG, PNG, atau WEBP.',
+            'photo.mimetypes' => 'Tipe MIME foto pendukung tidak didukung. Gunakan JPEG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto pendukung maksimal 5 MB.',
+        ]);
+
+        if (! in_array($report->status, ['Voting', 'Menunggu'], true)) {
+            $statusMessage = $report->status === 'Perbaikan'
+                ? 'Fasilitas pada laporan ini sedang dalam proses penanganan atau perbaikan BMN.'
+                : 'Laporan ini sudah tidak aktif menerima dukungan.';
+
+            return response()->json([
+                'message' => $statusMessage,
+            ], 422);
+        }
+
+        if ($report->user_id !== null && (int) $report->user_id === (int) Auth::id()) {
+            return response()->json([
+                'message' => 'Anda adalah pelapor utama laporan ini sehingga tidak dapat menambahkan dukungan sendiri.',
+            ], 422);
+        }
+
+        if ($report->lat === null || $report->lng === null) {
+            return response()->json([
+                'message' => 'Koordinat laporan kandidat tidak valid untuk diverifikasi radiusnya.',
+            ], 422);
+        }
+
+        $voterLat = (float) $validated['lat'];
+        $voterLng = (float) $validated['lng'];
+        $distance = $this->calculateHaversineDistance(
+            (float) $report->lat,
+            (float) $report->lng,
+            $voterLat,
+            $voterLng
+        );
+
+        $maxRadius = (float) ($report->voting_radius ?: 20);
+        if ($distance > $maxRadius) {
+            return response()->json([
+                'message' => 'Anda harus berada dalam radius maksimal ' . (int) $maxRadius . ' meter dari lokasi kerusakan untuk mendukung laporan ini (jarak saat ini: ' . round($distance, 1) . ' meter).',
+                'distance' => round($distance, 1),
+                'voting_radius' => (int) $maxRadius,
+            ], 422);
+        }
+
+        $voterIdentifier = $this->resolveVoterIdentifier($request);
+        $currentUserId = (int) Auth::id();
+
+        $alreadySupported = ReportVote::where('report_id', $report->id)
+            ->where(function ($q) use ($voterIdentifier, $currentUserId) {
+                $q->where('voter_identifier', $voterIdentifier)
+                    ->orWhere('user_id', $currentUserId);
+            })
+            ->exists();
+
+        if ($alreadySupported) {
+            return response()->json([
+                'message' => 'Anda sudah pernah memberikan dukungan atau suara pada laporan ini.',
+            ], 422);
+        }
+
+        if ($request->hasFile('photo')) {
+            $photoResult = $this->storeUploadedPhoto($request->file('photo'), 'votes');
+        } else {
+            $photoResult = $this->storeBase64Photo((string) ($validated['photo_data'] ?? ''), 'votes');
+        }
+
+        if (! $photoResult['ok']) {
+            return response()->json([
+                'message' => $photoResult['error'],
+                'errors' => ['photo' => [$photoResult['error']]],
+            ], 422);
+        }
+
+        $storedRelativePath = $photoResult['path'] ?? null;
+        $photoUrl = $photoResult['url'];
+        $commentText = trim((string) ($validated['comment'] ?? ''));
+
+        try {
+            DB::transaction(function () use ($report, $currentUserId, $voterIdentifier, $commentText, $photoUrl, $voterLat, $voterLng) {
+                $lockedReport = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
+
+                if (! in_array($lockedReport->status, ['Voting', 'Menunggu'], true)) {
+                    throw new \RuntimeException('Status laporan telah berubah dan tidak lagi menerima dukungan.');
+                }
+
+                $existsInTx = ReportVote::where('report_id', $lockedReport->id)
+                    ->where(function ($q) use ($voterIdentifier, $currentUserId) {
+                        $q->where('voter_identifier', $voterIdentifier)
+                            ->orWhere('user_id', $currentUserId);
+                    })
+                    ->exists();
+
+                if ($existsInTx) {
+                    throw new \RuntimeException('Anda sudah pernah memberikan dukungan atau suara pada laporan ini.');
+                }
+
+                ReportVote::create([
+                    'report_id' => $lockedReport->id,
+                    'user_id' => $currentUserId,
+                    'voter_identifier' => $voterIdentifier,
+                    'vote' => 'setuju',
+                    'source' => ReportVote::SOURCE_DUPLICATE_SUPPORT,
+                    'comment' => $commentText !== '' ? $commentText : null,
+                    'photo_path' => $photoUrl,
+                    'lat' => $voterLat,
+                    'lng' => $voterLng,
+                ]);
+
+                // Increment support count WITHOUT changing report status (Menunggu stays Menunggu, Voting stays Voting)
+                $lockedReport->increment('voting');
+            });
+        } catch (\RuntimeException $e) {
+            if ($storedRelativePath) {
+                Storage::disk('public')->delete($storedRelativePath);
+            }
+
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        } catch (\Throwable $e) {
+            if ($storedRelativePath) {
+                Storage::disk('public')->delete($storedRelativePath);
+            }
+
+            throw $e;
+        }
+
+        $successNotification = 'Dukungan dan foto pendukung Anda berhasil ditambahkan ke laporan tersebut!';
+        $redirectUrl = route('validasi', ['highlight' => $report->id]);
+
+        if ($request->hasSession()) {
+            $request->session()->flash('duplicate_support_success', $successNotification);
+            $request->session()->flash('duplicate_support_report', [
+                'id' => (int) $report->id,
+                'kode' => $report->kode_laporan,
+                'judul' => $report->judul,
+                'status' => $report->status,
+            ]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $successNotification,
+                'redirect_url' => $redirectUrl,
+                'report_id' => (int) $report->id,
+                'status' => $report->status,
+            ]);
+        }
+
+        return redirect()->to($redirectUrl);
+    }
+
+    public function store(Request $request, DuplicateReportDetectionService $duplicateService)
     {
         if (! Auth::check()) {
             return redirect()->guest(route('login'));
@@ -561,8 +833,11 @@ class PublicReportController extends Controller
             'initial_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'initial_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric'],
+            'category_group' => ['nullable', 'string', 'max:100'],
+            'lantai' => ['nullable', 'string', 'max:50'],
             'ruangan' => ['nullable', 'string', 'max:100'],
             'severity_level' => ['sometimes', 'required', 'string', 'in:ringan,sedang,darurat'],
+            'confirm_not_duplicate' => ['nullable', 'boolean'],
         ], [
             'photo_data.required_without' => 'Foto bukti kerusakan wajib disertakan.',
             'photo.image' => 'File bukti harus berupa gambar yang valid.',
@@ -575,8 +850,11 @@ class PublicReportController extends Controller
             'lng.required' => 'Koordinat lokasi (longitude) wajib disertakan.',
             'lng.numeric' => 'Koordinat lokasi (longitude) tidak valid.',
             'lng.between' => 'Koordinat lokasi (longitude) berada di luar rentang yang valid.',
+            'lantai.max' => 'Pilihan lantai tidak valid (maksimal 50 karakter).',
+            'ruangan.max' => 'Nama atau kode ruangan maksimal 100 karakter.',
             'severity_level.required' => 'Tingkat dampak kerusakan wajib dipilih.',
             'severity_level.in' => 'Pilihan tingkat dampak kerusakan tidak valid. Pilih Ringan, Sedang, atau Darurat.',
+            'confirm_not_duplicate.boolean' => 'Status konfirmasi laporan duplikat tidak valid.',
         ]);
 
         $lat = (float) $request->input('lat');
@@ -630,6 +908,68 @@ class PublicReportController extends Controller
                 ->with('error', 'Lokasi di Luar Zona UNTAN. Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.');
         }
 
+        // Handle category names & area group
+        $categoryName = trim((string) $request->input('category_name', ''));
+        if ($request->filled('category_other')) {
+            $categoryName = trim((string) $request->input('category_other'));
+        }
+
+        $subcategoryName = trim((string) $request->input('subcategory_name', ''));
+        if ($request->filled('subcategory_other')) {
+            $subcategoryName = trim((string) $request->input('subcategory_other'));
+        }
+        $subcategoryName = $subcategoryName !== '' ? $subcategoryName : null;
+
+        $areaGroup = $duplicateService->resolveAreaGroup(
+            $request->input('category_group'),
+            $categoryName
+        );
+        $isOutdoor = $duplicateService->isOutdoorArea($areaGroup, $categoryName);
+
+        // Handle spatial geofence, building relation, & indoor floor/room separation
+        $statusGeofence = $spatial['scope_geofence']
+            ?: ($request->filled('faculty') ? trim((string) $request->input('faculty')) : null)
+            ?: ($spatial['geofence_name'] ?: 'Kawasan Kampus UNTAN');
+
+        $facultyLabel = $spatial['faculty'] ?: trim((string) $request->input('faculty'));
+        $buildingLabel = $spatial['building'] ?: trim((string) $request->input('building'));
+        $gedungId = $spatial['building_id'] ?? $duplicateService->resolveGedungIdByName($buildingLabel);
+
+        $lantaiValue = $duplicateService->sanitizeFloorInput($request->input('lantai'), $isOutdoor);
+        $ruanganOriginal = $isOutdoor ? null : (trim((string) $request->input('ruangan', '')) ?: null);
+        $ruanganNorm = $isOutdoor ? null : $duplicateService->normalizeRoom($ruanganOriginal);
+
+        // Soft-Block duplicate detection safeguard on backend when not yet confirmed by user
+        $confirmedNotDuplicate = $request->boolean('confirm_not_duplicate');
+        if (! $confirmedNotDuplicate) {
+            $duplicateCandidates = $duplicateService->findDuplicates([
+                'lat' => $lat,
+                'lng' => $lng,
+                'area_group' => $areaGroup,
+                'gedung_id' => $gedungId,
+                'building' => $buildingLabel,
+                'category_name' => $categoryName,
+                'subcategory_name' => $subcategoryName,
+                'lantai' => $lantaiValue,
+                'ruangan' => $ruanganOriginal,
+                'judul' => (string) $request->input('judul', ''),
+            ], Auth::id(), $this->resolveVoterIdentifier($request));
+
+            if (! empty($duplicateCandidates)) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'message' => 'Ditemukan laporan kerusakan serupa yang telah dilaporkan sebelumnya. Silakan konfirmasi terlebih dahulu.',
+                        'requires_duplicate_confirmation' => true,
+                        'candidates' => $duplicateCandidates,
+                    ], 409);
+                }
+
+                return back()
+                    ->withInput()
+                    ->with('duplicate_candidates', $duplicateCandidates);
+            }
+        }
+
         // Process & validate image (Multipart file or Base64 payload)
         if ($request->hasFile('photo')) {
             $photoResult = $this->storeUploadedPhoto($request->file('photo'), 'reports');
@@ -643,32 +983,14 @@ class PublicReportController extends Controller
 
         $fotoUrl = $photoResult['url'];
 
-        // Handle category names
-        $categoryName = $request->input('category_name');
-        if ($request->input('category_other')) {
-            $categoryName = $request->input('category_other');
-        }
-
-        $subcategoryName = $request->input('subcategory_name');
-        if ($request->input('subcategory_other')) {
-            $subcategoryName = $request->input('subcategory_other');
-        }
-
-        // Handle spatial geofence & physical location logic
-        $statusGeofence = $spatial['scope_geofence']
-            ?: ($request->filled('faculty') ? trim((string) $request->input('faculty')) : null)
-            ?: ($spatial['geofence_name'] ?: 'Kawasan Kampus UNTAN');
-
-        $facultyLabel = $spatial['faculty'] ?: trim((string) $request->input('faculty'));
-        $buildingLabel = $spatial['building'] ?: trim((string) $request->input('building'));
         $lokasiFisik = trim($facultyLabel . ' ' . $buildingLabel);
         if (empty($lokasiFisik)) {
             $lokasiFisik = $statusGeofence ?: 'Area Kampus UNTAN';
         }
 
-        $ruanganLabel = trim((string) $request->input('ruangan', ''));
-        if ($ruanganLabel !== '') {
-            $lokasiFisik .= ' — ' . $ruanganLabel;
+        $indoorParts = array_values(array_filter([$lantaiValue, $ruanganOriginal], fn ($v) => $v !== null && $v !== ''));
+        if (! empty($indoorParts)) {
+            $lokasiFisik .= ' — ' . implode(', ', $indoorParts);
         }
 
         $reporterEmail = $this->resolveReporterEmail($request, true);
@@ -680,10 +1002,14 @@ class PublicReportController extends Controller
         Report::create([
             'user_id' => Auth::id(),
             'judul' => $request->input('judul'),
-            'kategori' => $categoryName ?: 'Umum',
+            'area_group' => $areaGroup,
+            'kategori' => $categoryName !== '' ? $categoryName : 'Umum',
             'detail_kategori' => $subcategoryName,
             'severity_level' => $severityLevel,
             'lokasi_fisik' => $lokasiFisik,
+            'lantai' => $lantaiValue,
+            'ruangan' => $ruanganOriginal,
+            'ruangan_norm' => $ruanganNorm,
             'lat' => $lat,
             'lng' => $lng,
             'email_pelapor' => $reporterEmail,
@@ -693,6 +1019,7 @@ class PublicReportController extends Controller
             'voting' => 0,
             'status' => 'Menunggu',
             'status_geofence' => $statusGeofence,
+            'gedung_id' => $gedungId,
             'catatan_pelapor' => $request->input('catatan'),
             'foto_url' => $fotoUrl,
         ]);
@@ -811,6 +1138,7 @@ class PublicReportController extends Controller
         return [
             'faculty' => $matchedFacultyName,
             'building' => $buildingName,
+            'building_id' => $matchedBuilding?->id,
             'in_campus' => $inCampus,
             'geofence_name' => $geofenceName,
             'scope_geofence' => $scopeGeofence,
@@ -981,7 +1309,12 @@ class PublicReportController extends Controller
         $voterIdentifier = $this->resolveVoterIdentifier($request);
 
         $alreadyVoted = ReportVote::where('report_id', $report->id)
-            ->where('voter_identifier', $voterIdentifier)
+            ->where(function ($q) use ($voterIdentifier) {
+                $q->where('voter_identifier', $voterIdentifier);
+                if (Auth::check()) {
+                    $q->orWhere('user_id', Auth::id());
+                }
+            })
             ->exists();
 
         if ($alreadyVoted) {
