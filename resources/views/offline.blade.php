@@ -69,7 +69,7 @@
             background-color: #ffffff;
             border: 2px solid #171717;
             box-shadow: 6px 6px 0 #171717;
-            border-radius: 0.5rem;
+            border-radius: 0.375rem;
             overflow: hidden;
         }
         .offline-header-bar {
@@ -100,10 +100,10 @@
         <div class="offline-navbar-inner mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <a href="{{ route('home') }}" class="offline-brand text-xl font-black text-neutral-900 tracking-wider flex items-center gap-2">
-                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-7 h-7 rounded-xs border-2 border-neutral-900 bg-white">
+                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-7 h-7 rounded-sm border-2 border-neutral-900 bg-white">
                     <span>TA</span>
                 </a>
-                <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border-2 border-neutral-900 bg-amber-300 text-neutral-900 rounded-xs">
+                <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border-2 border-neutral-900 bg-neutral-100 text-neutral-900 rounded-sm">
                     LaporUNTAN WebGIS
                 </span>
             </div>
@@ -119,7 +119,7 @@
 
     <main class="offline-main px-4 py-6">
         <div class="offline-fallback-wrap mx-auto max-w-2xl py-2 sm:py-8 px-1 sm:px-4">
-            <div class="offline-card bg-white border-2 border-neutral-900 shadow-[6px_6px_0_#171717] rounded-lg overflow-hidden">
+            <div class="offline-card bg-white border-2 border-neutral-900 shadow-[6px_6px_0_#171717] rounded-md overflow-hidden">
                 <!-- Top Bar (Controlled Comic Window Header) -->
                 <div class="offline-header-bar bg-neutral-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-neutral-900">
                     <div class="flex items-center gap-2.5">

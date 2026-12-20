@@ -504,6 +504,10 @@
                         ? `<div class="text-[10px] font-semibold text-neutral-600">Dukungan: <strong>${supportCount}</strong>${photoCount > 0 ? ` &bull; <strong>${photoCount}</strong> Foto Pendukung` : ''}</div>`
                         : '';
 
+                    const kategoriText = report.kategori
+                        ? `${report.kategori}${report.detailKategori ? ' • ' + report.detailKategori : ''}`
+                        : 'Umum';
+
                     return `
                         <div class="min-w-[205px] max-w-[245px] space-y-1.5 text-xs">
                             <div class="flex items-center justify-between gap-1.5">
@@ -511,6 +515,7 @@
                                 <span class="text-[10px] text-neutral-400">${this.escapeHtml(report.tanggal || '-')}</span>
                             </div>
                             <div class="font-bold text-neutral-900 leading-snug">${this.escapeHtml(report.judul)}</div>
+                            <div class="text-[11px] font-semibold text-neutral-700 leading-tight">${this.escapeHtml(kategoriText)}</div>
                             <div class="text-[11px] text-neutral-600 leading-tight">${this.escapeHtml(report.lokasiFisik || '-')}</div>
                             <div class="flex flex-wrap items-center gap-1 pt-0.5">
                                 <span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-white" style="background:${sevHex}">
@@ -1345,6 +1350,8 @@
                                     <span class="text-[10px] text-neutral-400" x-text="item.waktuRelatif || item.tanggal"></span>
                                 </div>
                                 <div class="font-bold text-neutral-900 dark:text-neutral-100 leading-snug" x-text="item.judul"></div>
+                                <div class="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 truncate"
+                                     x-text="`${item.kategori || 'Umum'}${item.detailKategori ? ' • ' + item.detailKategori : ''}`"></div>
                                 <div class="text-[11px] text-neutral-500 dark:text-neutral-400 truncate" x-text="item.lokasiFisik"></div>
                             </div>
                         </div>

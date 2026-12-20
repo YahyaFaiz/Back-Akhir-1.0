@@ -47,6 +47,7 @@
                         String(r.id).includes(q) ||
                         (r.judul && r.judul.toLowerCase().includes(q)) ||
                         (r.kategori && r.kategori.toLowerCase().includes(q)) ||
+                        (r.detail_kategori && r.detail_kategori.toLowerCase().includes(q)) ||
                         (r.lokasi && r.lokasi.toLowerCase().includes(q));
                     return matchesFilter && matchesSearch;
                 });
@@ -58,12 +59,12 @@
 
             tagClass(status) {
                 return {
-                    'Menunggu': 'bg-amber-50 text-amber-800 border-amber-300',
-                    'Voting': 'bg-blue-50 text-blue-700 border-blue-200',
-                    'Perbaikan': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-                    'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                    'Ditolak': 'bg-red-50 text-red-700 border-red-200'
-                }[status] || 'bg-neutral-100 text-neutral-800 border-neutral-300';
+                    'Menunggu': 'bg-amber-50 text-amber-800 border-amber-400',
+                    'Voting': 'bg-blue-50 text-blue-700 border-blue-400',
+                    'Perbaikan': 'bg-indigo-50 text-indigo-700 border-indigo-400',
+                    'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-400',
+                    'Ditolak': 'bg-red-50 text-red-700 border-red-400'
+                }[status] || 'bg-neutral-100 text-neutral-800 border-neutral-400';
             },
 
             tagIcon(status) {
@@ -155,7 +156,7 @@
     }
 </script>
 
-<div class="mx-auto max-w-6xl sm:px-6 lg:px-8 py-2 sm:py-4" x-data="riwayatManager()" x-init="init()" @keydown.escape.window="modalOpen=false">
+<div class="mx-auto max-w-7xl sm:px-6 lg:px-8 py-2 sm:py-4" x-data="riwayatManager()" x-init="init()" @keydown.escape.window="modalOpen=false">
     <style>
         [x-cloak] { display: none !important; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -254,32 +255,32 @@
             <span class="text-2xl font-black text-neutral-900" x-text="reports.length"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
-            <div class="flex items-center text-amber-800 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1"></span> MENUNGGU
+            <div class="flex items-center justify-center text-amber-800 text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                MENUNGGU
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Menunggu')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
-            <div class="flex items-center text-blue-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1"></span> VOTING
+            <div class="flex items-center justify-center text-blue-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                VOTING
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Voting')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
-            <div class="flex items-center text-indigo-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1"></span> PERBAIKAN
+            <div class="flex items-center justify-center text-indigo-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                PERBAIKAN
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Perbaikan')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
-            <div class="flex items-center text-emerald-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1"></span> SELESAI
+            <div class="flex items-center justify-center text-emerald-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                SELESAI
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Selesai')"></span>
         </div>
         <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
-            <div class="flex items-center text-red-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
-                <span class="mr-1"></span> DITOLAK
+            <div class="flex items-center justify-center text-red-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                DITOLAK
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Ditolak')"></span>
         </div>
@@ -293,29 +294,28 @@
                 :class="filterStatus === 'Semua'
                     ? 'bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
                     : 'bg-white text-neutral-800 border-neutral-400'"
-                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 border-2 rounded-md text-xs font-extrabold uppercase tracking-wide transition-all min-h-[36px]">
+                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 border-2 rounded-sm text-xs font-extrabold uppercase tracking-wide transition-all min-h-[36px]">
                 <span>Semua</span>
-                <span class="px-1.5 py-0.5 rounded-xs font-mono text-[11px] font-black"
+                <span class="px-1.5 py-0.5 rounded-sm font-mono text-[11px] font-black"
                     :class="filterStatus === 'Semua' ? 'bg-amber-400 text-neutral-900' : 'bg-neutral-100 text-neutral-800'"
                     x-text="reports.length"></span>
             </button>
 
             <template x-for="st in [
-                { key: 'Menunggu', icon: '', label: 'Menunggu' },
-                { key: 'Voting', icon: '', label: 'Voting' },
-                { key: 'Perbaikan', icon: '', label: 'Perbaikan' },
-                { key: 'Selesai', icon: '', label: 'Selesai' },
-                { key: 'Ditolak', icon: '', label: 'Ditolak' }
+                { key: 'Menunggu', label: 'Menunggu' },
+                { key: 'Voting', label: 'Voting' },
+                { key: 'Perbaikan', label: 'Perbaikan' },
+                { key: 'Selesai', label: 'Selesai' },
+                { key: 'Ditolak', label: 'Ditolak' }
             ]" :key="'mob-chip-' + st.key">
                 <button type="button" @click="filterStatus = st.key"
                     :aria-selected="(filterStatus === st.key).toString()"
                     :class="filterStatus === st.key
                         ? 'bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
                         : 'bg-white text-neutral-800 border-neutral-400'"
-                    class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 border-2 rounded-md text-xs font-extrabold uppercase tracking-wide transition-all min-h-[36px]">
-                    <span class="leading-none" x-text="st.icon"></span>
+                    class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 border-2 rounded-sm text-xs font-extrabold uppercase tracking-wide transition-all min-h-[36px]">
                     <span x-text="st.label"></span>
-                    <span class="px-1.5 py-0.5 rounded-xs font-mono text-[11px] font-black"
+                    <span class="px-1.5 py-0.5 rounded-sm font-mono text-[11px] font-black"
                         :class="filterStatus === st.key ? 'bg-amber-400 text-neutral-900' : 'bg-neutral-100 text-neutral-800'"
                         x-text="countStatus(st.key)"></span>
                 </button>
@@ -373,10 +373,7 @@
                     <div class="flex-1 min-w-0 space-y-1">
                         <div class="flex items-center justify-between gap-1.5">
                             <span class="font-mono text-[10px] font-bold text-neutral-600 truncate" x-text="item.kode"></span>
-                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-extrabold uppercase border shrink-0" :class="tagClass(item.status)">
-                                <span class="mr-1 leading-none" x-text="tagIcon(item.status)"></span>
-                                <span x-text="item.status"></span>
-                            </span>
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-extrabold uppercase border shrink-0" :class="tagClass(item.status)" x-text="item.status"></span>
                         </div>
 
                         <h3 class="text-sm font-black text-neutral-900 leading-snug line-clamp-2" x-text="item.judul"></h3>
@@ -385,16 +382,14 @@
 
                         <div class="flex items-center justify-between gap-2 pt-1">
                             <div class="flex items-center gap-1.5 text-[10px] font-extrabold">
-                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs border"
-                                    :class="severityClass(item.effective_severity_level || item.severity_level)">
-                                    <span x-text="severityIcon(item.effective_severity_level || item.severity_level)"></span>
-                                    <span x-text="item.effective_severity_label || severityLabel(item.effective_severity_level || item.severity_level)"></span>
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm border"
+                                    :class="severityClass(item.effective_severity_level || item.severity_level)"
+                                    x-text="item.effective_severity_label || severityLabel(item.effective_severity_level || item.severity_level)"></span>
+                                <span class="px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-400">
+                                    +<span x-text="item.setuju_count ?? 0"></span>
                                 </span>
-                                <span class="px-1.5 py-0.5 rounded-xs bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                    <span x-text="item.setuju_count ?? 0"></span>
-                                </span>
-                                <span class="px-1.5 py-0.5 rounded-xs bg-red-50 text-red-800 border border-red-300">
-                                    <span x-text="item.tidak_count ?? 0"></span>
+                                <span class="px-1.5 py-0.5 rounded-sm bg-red-50 text-red-800 border border-red-400">
+                                    -<span x-text="item.tidak_count ?? 0"></span>
                                 </span>
                             </div>
                             <span class="text-[11px] font-black uppercase text-neutral-900 shrink-0">Detail ›</span>
@@ -430,10 +425,7 @@
                                     </div>
                                     <h3 class="text-lg font-black text-neutral-900 leading-snug" x-text="item.judul"></h3>
                                 </div>
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-extrabold uppercase tracking-wider border-2 flex-shrink-0" :class="tagClass(item.status)">
-                                    <span class="mr-1.5" x-text="tagIcon(item.status)"></span>
-                                    <span x-text="item.status"></span>
-                                </span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-extrabold uppercase tracking-wider border-2 flex-shrink-0" :class="tagClass(item.status)" x-text="item.status"></span>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-4 text-sm mt-3">
@@ -453,11 +445,9 @@
                                     <span class="text-neutral-500 w-24 shrink-0 font-semibold">Dampak</span>
                                     <span class="text-neutral-800 font-bold flex flex-wrap items-center gap-1.5">
                                         <span>:</span>
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-xs font-extrabold"
-                                            :class="severityClass(item.severity_level)">
-                                            <span x-text="severityIcon(item.severity_level)"></span>
-                                            <span x-text="'Awal: ' + (item.severity_label || severityLabel(item.severity_level))"></span>
-                                        </span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-sm border text-xs font-extrabold"
+                                            :class="severityClass(item.severity_level)"
+                                            x-text="'Awal: ' + (item.severity_label || severityLabel(item.severity_level))"></span>
                                         <template x-if="item.is_severity_verified">
                                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-xs font-extrabold"
                                                 :class="severityClass(item.verified_severity_level)">
@@ -592,10 +582,7 @@
                         <!-- Info Lengkap -->
                         <div class="bg-neutral-50 border-2 border-neutral-900 rounded-md p-5 mb-6 shadow-[4px_4px_0_#a3a3a3]">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-extrabold uppercase tracking-wider border-2" :class="tagClass(selected?.status)">
-                                    <span class="mr-1.5" x-text="tagIcon(selected?.status)"></span>
-                                    <span x-text="selected?.status"></span>
-                                </span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-extrabold uppercase tracking-wider border-2" :class="tagClass(selected?.status)" x-text="selected?.status"></span>
                                 <template x-if="selected?.spk">
                                     <div class="font-mono text-xs font-bold text-neutral-900 bg-white border-2 border-neutral-900 px-2.5 py-1 rounded-sm shadow-[2px_2px_0_#171717]">
                                         No. SPK: <span x-text="selected.spk"></span>
@@ -611,7 +598,7 @@
                                     <span class="font-mono font-bold text-neutral-900" x-text="selected?.kode"></span>
                                 </div>
                                 <div>
-                                    <span class="block text-neutral-500 font-bold uppercase">Kategori Kerusakan</span>
+                                    <span class="block text-neutral-500 font-bold uppercase">Kategori &amp; Objek</span>
                                     <span class="font-bold text-neutral-900" x-text="selected?.kategori + (selected?.detail_kategori && selected?.detail_kategori !== '-' ? ' — ' + selected?.detail_kategori : '')"></span>
                                 </div>
                                 <div>
@@ -626,11 +613,9 @@
                                 </div>
                                 <div>
                                     <span class="block text-neutral-500 font-bold uppercase mb-1">Tingkat Dampak (Penilaian Pelapor)</span>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm border text-xs font-extrabold"
-                                        :class="severityClass(selected?.severity_level)">
-                                        <span x-text="severityIcon(selected?.severity_level)"></span>
-                                        <span x-text="(selected?.severity_label || severityLabel(selected?.severity_level)) + (selected?.severity_subtitle ? ' — ' + selected.severity_subtitle : '')"></span>
-                                    </span>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm border text-xs font-extrabold"
+                                        :class="severityClass(selected?.severity_level)"
+                                        x-text="(selected?.severity_label || severityLabel(selected?.severity_level)) + (selected?.severity_subtitle ? ' — ' + selected.severity_subtitle : '')"></span>
                                 </div>
                                 <div>
                                     <span class="block text-neutral-500 font-bold uppercase mb-1">Tingkat Dampak (Verifikasi Admin)</span>

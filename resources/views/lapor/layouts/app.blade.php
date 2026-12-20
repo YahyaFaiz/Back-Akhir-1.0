@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     @include('lapor.partials.head')
 </head>
 
-<body class="min-h-screen overflow-x-clip @yield('body-class')">
+<body class="min-h-screen overflow-x-clip bg-white text-neutral-900 font-sans antialiased @yield('body-class')">
     @include('lapor.partials.navbar')
 
 

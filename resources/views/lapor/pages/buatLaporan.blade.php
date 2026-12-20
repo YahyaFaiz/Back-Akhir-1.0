@@ -22,7 +22,7 @@
         }
     </style>
 
-    <div class="mx-auto max-w-3xl sm:px-6 lg:px-8 py-1 sm:py-6" x-data="pinesForm()" x-init="init()"
+    <div class="mx-auto max-w-3xl sm:px-6 lg:px-8 py-2 sm:py-4" x-data="pinesForm()" x-init="init()"
         @keydown.window.escape="if (duplicateModal.previewImageUrl) { duplicateModal.previewImageUrl = null } else if (duplicateModal.open && !duplicateModal.supportingId) { duplicateModal.open = false } else if (captureCheck.showModal) { captureCheck.showModal = false } else if (map.open) { closeMapModal() } else if (camera.open) { closeCamera() }"
         x-cloak>
 
@@ -175,7 +175,7 @@
         <!-- CARD FORM BUAT LAPORAN (HANYA AKTIF JIKA PENGGUNA DI DALAM ZONA UNTAN) -->
         <form x-ref="form" x-show="entryGate.allowed" method="POST" action="{{ route('lapor.store') }}" enctype="multipart/form-data"
             @submit.prevent="submitForm()"
-            class="bg-white rounded-xl border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-3.5 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-7">
+            class="bg-white rounded-md border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-4 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-7">
             @csrf
 
             <!-- 1. STATUS ZONA UNTAN RINGKAS (Mobile & Desktop) -->
@@ -183,10 +183,10 @@
                 <div>
                     <template x-if="!captureCheck.blocked">
                         <div class="space-y-1.5">
-                            <div class="rounded-md border-2 border-neutral-900 px-3 py-2 flex items-center justify-between gap-2 shadow-[2px_2px_0_#171717]"
+                            <div class="rounded-sm border-2 border-neutral-900 px-3 py-2 flex items-center justify-between gap-2 shadow-[2px_2px_0_#171717]"
                                 :class="captureCheck.checking ? 'bg-amber-50 text-amber-950' : 'bg-emerald-50 text-emerald-950'">
                                 <div class="flex items-center gap-1.5 min-w-0 text-xs font-extrabold">
-                                    <span x-show="!captureCheck.checking" class="leading-none shrink-0"></span>
+                                    <span x-show="!captureCheck.checking" class="inline-block h-2 w-2 rounded-full bg-emerald-600 shrink-0"></span>
                                     <span x-show="captureCheck.checking" class="inline-block h-2.5 w-2.5 rounded-full bg-amber-500 animate-ping shrink-0"></span>
                                     <span class="truncate"
                                         x-text="captureCheck.checking ? 'Memverifikasi GPS...' : 'Dalam Zona UNTAN'"></span>
@@ -243,7 +243,7 @@
                     @input="fieldErrors.judul = ''; resetDuplicateConfirmationIfChanged()"
                     placeholder="Contoh: Lampu taman mati / Proyektor kelas rusak"
                     :class="fieldErrors.judul ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
-                    class="w-full rounded-lg border-2 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
+                    class="w-full rounded-sm border-2 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
 
                 <!-- Chip Rekomendasi Judul Cepat -->
                 <div x-show="titleSuggestions.length > 0" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
@@ -274,7 +274,7 @@
                             fieldErrors.photo ? 'border-red-600 bg-red-50/30' : 'border-neutral-400 bg-neutral-50',
                             photoData ? 'h-48 sm:h-auto sm:min-h-[190px]' : 'min-h-[132px] sm:min-h-[190px]'
                         ]"
-                        class="relative rounded-lg border-2 border-dashed p-3.5 sm:p-4 flex flex-col items-center justify-center text-center overflow-hidden group">
+                        class="relative rounded-md border-2 border-dashed p-3.5 sm:p-4 flex flex-col items-center justify-center text-center overflow-hidden group">
                         <template x-if="!photoData">
                             <div class="space-y-2.5 w-full flex flex-col items-center">
                                 <div class="hidden sm:flex mx-auto w-12 h-12 bg-white border-2 border-neutral-400 rounded-full items-center justify-center shadow-[2px_2px_0_#9ca3af]">
@@ -319,9 +319,12 @@
 
                     <!-- 3 & 4. MOBILE: Baris Ringkas Lokasi Gedung + Tombol Ubah Titik -->
                     <div :class="fieldErrors.location ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-neutral-50'"
-                        class="sm:hidden rounded-lg border-2 px-3 py-2.5 flex items-center justify-between gap-2 shadow-[2px_2px_0_#9ca3af]">
+                        class="sm:hidden rounded-md border-2 px-3 py-2.5 flex items-center justify-between gap-2 shadow-[2px_2px_0_#9ca3af]">
                         <div class="flex items-center gap-2 min-w-0">
-                            <span class="text-sm shrink-0 leading-none"></span>
+                            <svg class="w-4 h-4 text-neutral-900 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
                             <div class="min-w-0">
                                 <span class="block text-xs font-extrabold text-neutral-900 truncate"
                                     x-text="building || faculty || (gps.lat && gps.lng ? 'Kawasan Kampus UNTAN' : 'Lokasi otomatis saat ambil foto')"></span>
@@ -330,15 +333,14 @@
                             </div>
                         </div>
                         <button type="button" @click="openMapModal()" :disabled="!gps.lat || !gps.lng || captureCheck.blocked"
-                            class="shrink-0 inline-flex items-center gap-1 rounded-md border-2 border-neutral-900 bg-white px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-neutral-900 shadow-[2px_2px_0_#171717] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 disabled:cursor-not-allowed transition">
-                            <span></span>
+                            class="shrink-0 inline-flex items-center gap-1 rounded-sm border-2 border-neutral-900 bg-white px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-neutral-900 shadow-[2px_2px_0_#171717] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 disabled:cursor-not-allowed transition">
                             <span>Ubah Titik</span>
                         </button>
                     </div>
 
                     <!-- DESKTOP: Kotak Detail Lokasi GPS Lengkap -->
                     <div :class="fieldErrors.location ? 'border-red-600 bg-red-50/30' : 'border-neutral-400 bg-white'"
-                        class="hidden sm:flex rounded-lg border-2 p-4 flex-col justify-between min-h-[190px] shadow-[2px_2px_0_#9ca3af]">
+                        class="hidden sm:flex rounded-md border-2 p-4 flex-col justify-between min-h-[190px] shadow-[2px_2px_0_#9ca3af]">
                         <div>
                             <div class="text-[11px] font-extrabold text-neutral-500 uppercase tracking-wider mb-3">Detail Lokasi GPS</div>
                             <template x-if="gps.lat && gps.lng">
@@ -395,10 +397,10 @@
                 @include('lapor.partials.buatLaporan.kategori')
             </div>
 
-            <!-- DETAIL LOKASI INDOOR: LANTAI & NAMA/KODE RUANGAN (Tampil saat Indoor & foto diambil; Sembunyi saat Outdoor) -->
-            <div x-show="categoryOpen && !isOutdoorArea" x-transition x-cloak
+            <!-- DETAIL LOKASI INDOOR: LANTAI & NAMA/KODE RUANGAN (Tampil saat kategori Indoor dipilih; Sembunyi & dikosongkan saat Outdoor) -->
+            <div x-show="categoryOpen && Boolean(category) && !isOutdoorArea" x-transition x-cloak
                 id="section-indoor-lokasi"
-                class="order-5 sm:order-4 rounded-xl border-2 border-neutral-400 bg-neutral-50/70 p-3.5 sm:p-4 shadow-[3px_3px_0_#9ca3af] space-y-3">
+                class="order-5 sm:order-4 rounded-md border-2 border-neutral-400 bg-neutral-50/70 p-3.5 sm:p-4 shadow-[3px_3px_0_#9ca3af] space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <span class="text-xs font-black uppercase tracking-wider text-neutral-900">
                         Detail Lokasi dalam Gedung (Indoor)
@@ -421,7 +423,7 @@
                                 :disabled="isOutdoorArea"
                                 @change="fieldErrors.lantai = ''; resetDuplicateConfirmationIfChanged()"
                                 :class="fieldErrors.lantai ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
-                                class="w-full appearance-none rounded-lg border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
+                                class="w-full appearance-none rounded-sm border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all cursor-pointer">
                                 <option value="">-- Pilih Lantai --</option>
                                 <template x-for="fl in floorOptions" :key="fl">
                                     <option :value="fl" x-text="fl" :selected="lantaiText === fl"></option>
@@ -450,7 +452,7 @@
                             value="{{ old('ruangan') }}"
                             placeholder="Contoh: B203, Lab Komputer, Toilet Pria"
                             :class="fieldErrors.ruangan ? 'border-red-600 bg-red-50/40' : 'border-neutral-400 bg-white'"
-                            class="w-full rounded-lg border-2 px-3.5 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
+                            class="w-full rounded-sm border-2 px-3.5 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">
                     </div>
                 </div>
 
@@ -466,7 +468,7 @@
                 <button type="button"
                     @click="optionalFieldsOpen = !optionalFieldsOpen"
                     :aria-expanded="optionalFieldsOpen.toString()"
-                    class="w-full flex items-center justify-between gap-2 rounded-lg border-2 border-dashed border-neutral-400 bg-neutral-50 hover:border-neutral-900 px-3.5 py-2.5 text-left text-xs font-extrabold text-neutral-800 transition">
+                    class="w-full flex items-center justify-between gap-2 rounded-md border-2 border-dashed border-neutral-400 bg-neutral-50 hover:border-neutral-900 px-3.5 py-2.5 text-left text-xs font-extrabold text-neutral-800 transition">
                     <span class="flex items-center gap-1.5">
                         <span class="inline-flex h-5 w-5 items-center justify-center rounded-xs border border-neutral-900 bg-white font-black text-xs leading-none"
                             x-text="optionalFieldsOpen ? '−' : '+'"></span>
@@ -487,7 +489,7 @@
                     Catatan Tambahan <span class="text-neutral-500 font-bold">(Opsional)</span>
                 </label>
                 <textarea id="catatan" x-model="catatanText" name="catatan" rows="3" placeholder="Tambahkan detail penting atau patokan lokasi kerusakan (opsional)"
-                    class="w-full rounded-lg border-2 border-neutral-400 bg-white px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">{{ old('catatan') }}</textarea>
+                    class="w-full rounded-sm border-2 border-neutral-400 bg-white px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none transition-all">{{ old('catatan') }}</textarea>
             </div>
 
             <!-- HIDDEN -->
@@ -502,17 +504,15 @@
             <input type="hidden" name="category_group" :value="categoryGroup">
             <input type="hidden" name="category_id" :value="category">
             <input type="hidden" name="category_name" :value="categoryName">
-            <input type="hidden" name="category_other" :value="categoryOther">
             <input type="hidden" name="subcategory_id" :value="subcategory">
             <input type="hidden" name="subcategory_name" :value="subcategoryName">
-            <input type="hidden" name="subcategory_other" :value="subcategoryOther">
             <input type="hidden" name="severity_level" :value="severityLevel">
             <input type="hidden" name="confirm_not_duplicate" :value="confirmNotDuplicate ? '1' : '0'">
 
             <!-- ACTIONS -->
             <div class="order-8 sm:order-7 pt-1 sm:pt-3">
                 <button type="submit" :disabled="isSubmissionBlocked || isSubmitting || isCheckingDuplicate"
-                    class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider rounded-lg text-white bg-neutral-900 border-2 border-neutral-900 hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 transition-all">
+                    class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider rounded-md text-white bg-neutral-900 border-2 border-neutral-900 hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] shadow-[4px_4px_0_#9ca3af] hover:shadow-[2px_2px_0_#9ca3af] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 transition-all">
                     <template x-if="isSubmitting || isCheckingDuplicate">
                         <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -571,10 +571,10 @@
                     </div>
                 </div>
 
-                <!-- Body: Daftar Maksimal 3 Kandidat + Bukti Pendukung Pelapor 2 -->
+                <!-- Body: Daftar Maksimal 3 Kandidat + Panel Voting Setuju -->
                 <div class="px-4 sm:px-6 py-4 overflow-y-auto overscroll-contain space-y-4 bg-neutral-50/70">
 
-                    <!-- Error Feedback Inline jika dukungan gagal -->
+                    <!-- Error Feedback Inline jika pengiriman voting gagal -->
                     <div x-show="duplicateModal.error" x-transition x-cloak
                         class="rounded-md border-2 border-red-600 bg-red-50 p-3 text-xs font-bold text-red-800 shadow-[3px_3px_0_#171717] flex items-start justify-between gap-2">
                         <div class="flex items-start gap-2">
@@ -584,33 +584,13 @@
                         <button type="button" @click="duplicateModal.error = ''" class="font-black text-red-900 shrink-0">✕</button>
                     </div>
 
-                    <!-- Info Bukti Kamera & Catatan Pendukung Pelapor 2 -->
-                    <div x-show="duplicateModal.candidates.some(c => c.can_support_status)"
-                        class="rounded-md border-2 border-neutral-900 bg-white p-3 shadow-[3px_3px_0_#9ca3af] space-y-2.5">
-                        <div class="flex items-center gap-3">
-                            <template x-if="photoData">
-                                <img :src="photoData" alt="Foto Bukti Anda"
-                                    class="h-12 w-12 rounded-sm border-2 border-neutral-900 object-cover shrink-0">
-                            </template>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-[11px] font-black uppercase tracking-wider text-emerald-800">
-                                    Foto Kamera Anda Siap Dijadikan Bukti Tambahan
-                                </p>
-                                <p class="text-xs font-medium text-neutral-600 leading-snug">
-                                    Jika kerusakannya sama, foto yang baru Anda ambil tidak akan terbuang dan otomatis dilampirkan sebagai foto pendukung.
-                                </p>
-                            </div>
-                        </div>
-                        <div>
-                            <label for="duplicateSupportComment" class="block text-[11px] font-black uppercase tracking-wider text-neutral-700 mb-1">
-                                Catatan / Komentar Pendukung <span class="text-neutral-500 font-bold">(Opsional)</span>
-                            </label>
-                            <input id="duplicateSupportComment"
-                                type="text"
-                                maxlength="500"
-                                x-model="duplicateModal.supportComment"
-                                placeholder="Tambahkan keterangan kondisi terkini fasilitas (opsional)..."
-                                class="w-full rounded-md border-2 border-neutral-400 bg-neutral-50 px-3 py-2 text-xs font-medium text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none">
+                    <!-- Success Feedback Inline saat voting setuju berhasil dikirim -->
+                    <div x-show="duplicateModal.successMessage" x-transition x-cloak
+                        class="rounded-md border-2 border-neutral-900 bg-emerald-50 p-3 text-xs font-bold text-emerald-950 shadow-[3px_3px_0_#171717] flex items-start gap-2.5">
+                        <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs border border-neutral-900 bg-emerald-600 text-white font-black text-[11px]">✓</span>
+                        <div class="space-y-0.5">
+                            <p class="font-black uppercase tracking-wider text-neutral-900">Voting Setuju Terkirim</p>
+                            <p x-text="duplicateModal.successMessage"></p>
                         </div>
                     </div>
 
@@ -620,22 +600,27 @@
                             <article class="rounded-md border-2 border-neutral-900 bg-white shadow-[4px_4px_0_#9ca3af] overflow-hidden">
                                 <!-- Top Bar Kandidat: Kode, Kemiripan, Status -->
                                 <div class="px-3.5 py-2 bg-neutral-900 text-white flex flex-wrap items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
                                         <span class="font-mono text-[11px] font-black px-2 py-0.5 rounded-xs bg-amber-400 text-neutral-900"
                                             x-text="cand.kode || ('#' + cand.id)"></span>
                                         <span class="text-[11px] font-extrabold text-neutral-200"
                                             x-text="`Kemiripan ${cand.score}%`"></span>
+                                        <template x-if="cand.is_own_report">
+                                            <span class="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-xs border border-neutral-600 bg-neutral-800 text-neutral-200">
+                                                Laporan Akun Anda
+                                            </span>
+                                        </template>
                                     </div>
-                                    <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-xs border"
+                                    <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-sm border"
                                         :class="{
-                                            'bg-amber-100 text-amber-900 border-amber-400': cand.status === 'Menunggu',
-                                            'bg-blue-100 text-blue-900 border-blue-400': cand.status === 'Voting',
-                                            'bg-indigo-100 text-indigo-900 border-indigo-400': cand.status === 'Perbaikan'
+                                            'bg-amber-50 text-amber-800 border-amber-400': cand.status === 'Menunggu',
+                                            'bg-blue-50 text-blue-700 border-blue-400': cand.status === 'Voting',
+                                            'bg-indigo-50 text-indigo-700 border-indigo-400': cand.status === 'Perbaikan'
                                         }"
                                         x-text="cand.status === 'Menunggu' ? 'Menunggu Verifikasi' : (cand.status === 'Voting' ? 'Voting Publik' : 'Perbaikan BMN')"></span>
                                 </div>
 
-                                <!-- Banner Konteks Berdasarkan Status Laporan (Bagian 8) -->
+                                <!-- Banner Konteks Berdasarkan Status Laporan -->
                                 <div class="px-3.5 py-2 border-b-2 border-neutral-200 text-xs font-bold flex items-center justify-between gap-2"
                                     :class="{
                                         'bg-blue-50 text-blue-900': cand.status === 'Voting',
@@ -643,8 +628,8 @@
                                         'bg-indigo-50 text-indigo-900': cand.status === 'Perbaikan'
                                     }">
                                     <span x-text="cand.status_notice"></span>
-                                    <span class="shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded-xs border border-current/30 bg-white/80"
-                                        x-text="`Dukungan: ${cand.support_count || 0}`"></span>
+                                    <span class="shrink-0 font-mono text-[10px] font-black px-2 py-0.5 rounded-xs border border-neutral-900/30 bg-white text-neutral-900"
+                                        x-text="`Setuju: ${cand.support_count || 0}`"></span>
                                 </div>
 
                                 <!-- Konten Utama Kandidat: Foto + Metadata -->
@@ -714,65 +699,149 @@
                                                     <span class="font-extrabold text-neutral-900 w-20 shrink-0">Jarak GPS:</span>
                                                     <span class="font-mono font-bold"
                                                         :class="cand.within_voting_radius ? 'text-emerald-700' : 'text-amber-700'"
-                                                        x-text="`±${Math.round(cand.distance_meters)}m (Radius dukung maks. ${cand.voting_radius}m)`"></span>
-                                                </div>
-                                            </template>
-                                        </div>
-
-                                        <!-- Tombol Aksi Opsi 1 Berdasarkan Status & Kelayakan -->
-                                        <div class="pt-1">
-                                            <!-- Kasus 1: Status Voting atau Menunggu -->
-                                            <template x-if="cand.can_support_status">
-                                                <div>
-                                                    <template x-if="cand.is_own_report">
-                                                        <div class="rounded-sm border-2 border-neutral-400 bg-neutral-100 px-3 py-2 text-[11px] font-black uppercase tracking-wide text-neutral-700 text-center">
-                                                            Ini Adalah Laporan yang Anda Kirim Sebelumnya
-                                                        </div>
-                                                    </template>
-
-                                                    <template x-if="!cand.is_own_report && cand.already_supported">
-                                                        <div class="rounded-sm border-2 border-emerald-600 bg-emerald-50 px-3 py-2 text-[11px] font-black uppercase tracking-wide text-emerald-900 text-center">
-                                                            ✓ Anda Sudah Memberikan Dukungan pada Laporan Ini
-                                                        </div>
-                                                    </template>
-
-                                                    <template x-if="!cand.is_own_report && !cand.already_supported && !cand.within_voting_radius">
-                                                        <div class="rounded-sm border-2 border-amber-500 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-950">
-                                                            Posisi GPS Anda saat ini (±<span x-text="Math.round(cand.distance_meters)"></span>m) berada di luar radius dukungan laporan ini (<span x-text="cand.voting_radius"></span>m). Dekati titik objek untuk mendukung, atau lanjutkan buat laporan baru jika objek berbeda.
-                                                        </div>
-                                                    </template>
-
-                                                    <template x-if="cand.can_support">
-                                                        <button type="button"
-                                                            @click="supportCandidateReport(cand)"
-                                                            :disabled="duplicateModal.supportingId !== null"
-                                                            class="w-full inline-flex items-center justify-center gap-2 rounded-md border-2 border-neutral-900 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer">
-                                                            <template x-if="duplicateModal.supportingId === cand.id">
-                                                                <svg class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                                                </svg>
-                                                            </template>
-                                                            <span x-text="duplicateModal.supportingId === cand.id ? 'Menyimpan Dukungan & Foto...' : 'Setuju & Dukung Laporan Ini'"></span>
-                                                        </button>
-                                                    </template>
-                                                </div>
-                                            </template>
-
-                                            <!-- Kasus 2: Status Perbaikan BMN -->
-                                            <template x-if="cand.status === 'Perbaikan'">
-                                                <div class="space-y-2">
-                                                    <p class="text-[11px] font-semibold text-indigo-900 leading-snug">
-                                                        Laporan untuk fasilitas ini sudah diverifikasi dan sedang ditangani tim BMN. Anda tidak perlu melapor ulang apabila objeknya sama.
-                                                    </p>
-                                                    <a href="{{ route('home') }}"
-                                                        class="w-full inline-flex items-center justify-center rounded-md border-2 border-neutral-900 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] transition-all">
-                                                        Mengerti, Kembali ke Beranda
-                                                    </a>
+                                                        x-text="`±${Math.round(cand.distance_meters)}m (Radius maks. ${cand.voting_radius}m)`"></span>
                                                 </div>
                                             </template>
                                         </div>
                                     </div>
+                                </div>
+
+                                <!-- Panel Aksi Bawah Kartu Kandidat: Voting Setuju & Kirim Voting -->
+                                <div class="px-3.5 sm:px-4 py-3 border-t-2 border-neutral-200 bg-neutral-50/90">
+                                    <!-- Kasus 1: Status Voting atau Menunggu -->
+                                    <template x-if="cand.can_support_status">
+                                        <div class="space-y-2.5">
+                                            <!-- State A: Pengguna sudah memberikan suara pada laporan ini -->
+                                            <template x-if="cand.already_supported">
+                                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-sm border-2 border-emerald-600 bg-emerald-50 px-3 py-2">
+                                                    <span class="text-[11px] font-black uppercase tracking-wide text-emerald-900">
+                                                        ✓ Anda Sudah Voting Setuju pada Laporan Ini
+                                                    </span>
+                                                    <a :href="`/validasi?highlight=${cand.id}`"
+                                                        class="inline-flex items-center justify-center rounded-xs border-2 border-neutral-900 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-900 shadow-[2px_2px_0_#171717] hover:bg-neutral-100 shrink-0">
+                                                        Lihat di Validasi →
+                                                    </a>
+                                                </div>
+                                            </template>
+
+                                            <!-- State B: Belum memberikan suara -> Tampilkan Tombol Voting Setuju & Kirim Voting -->
+                                            <template x-if="!cand.already_supported">
+                                                <div class="space-y-2.5" :id="'dup-vote-box-' + cand.id">
+                                                    <!-- Peringatan jika posisi GPS di luar radius voting laporan -->
+                                                    <template x-if="!cand.within_voting_radius">
+                                                        <div class="rounded-sm border-2 border-amber-500 bg-amber-50 p-2.5 text-[11px] font-bold text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                            <span>
+                                                                Posisi GPS Anda (±<span x-text="Math.round(cand.distance_meters)"></span>m) berada di luar radius voting laporan ini (<span x-text="cand.voting_radius"></span>m). Dekati titik lokasi lalu perbarui GPS untuk voting.
+                                                            </span>
+                                                            <button type="button"
+                                                                @click="refreshDuplicateGps()"
+                                                                :disabled="duplicateModal.refreshingGps || duplicateModal.supportingId !== null"
+                                                                class="shrink-0 inline-flex items-center justify-center gap-1 rounded-xs border-2 border-neutral-900 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-900 shadow-[2px_2px_0_#171717] hover:bg-neutral-100 disabled:opacity-50 cursor-pointer">
+                                                                <span x-text="duplicateModal.refreshingGps ? 'Memeriksa...' : 'Perbarui GPS'"></span>
+                                                            </button>
+                                                        </div>
+                                                    </template>
+
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <span class="text-[11px] font-black uppercase tracking-wider text-neutral-800">
+                                                            Objek Kerusakan Sama? Beri Suara Validasi:
+                                                        </span>
+                                                        <span x-show="duplicateModal.selectedVoteCandidateId === cand.id" x-cloak
+                                                            class="px-2 py-0.5 rounded-xs border border-neutral-900 bg-emerald-100 text-[10px] font-black uppercase tracking-wider text-emerald-900">
+                                                            Setuju Dipilih
+                                                        </span>
+                                                    </div>
+
+                                                    <!-- Kotak Bukti Foto Kamera & Catatan Voting (Tampil saat Voting Setuju dipilih) -->
+                                                    <div x-show="duplicateModal.selectedVoteCandidateId === cand.id" x-transition x-cloak
+                                                        class="rounded-sm border-2 border-neutral-900 bg-white p-2.5 shadow-[2px_2px_0_#9ca3af] space-y-2">
+                                                        <template x-if="photoData">
+                                                            <div class="flex items-center gap-2.5">
+                                                                <img :src="photoData" alt="Foto Bukti Anda"
+                                                                    class="h-11 w-11 rounded-xs border border-neutral-900 object-cover shrink-0">
+                                                                <div class="min-w-0 flex-1">
+                                                                    <p class="text-[10px] font-black uppercase tracking-wider text-emerald-800">
+                                                                        Foto Bukti Kamera Ikut Dilampirkan
+                                                                    </p>
+                                                                    <p class="text-[11px] font-medium text-neutral-600 leading-snug">
+                                                                        Foto yang baru Anda ambil otomatis dilampirkan sebagai foto pendukung voting.
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                        <div>
+                                                            <label :for="'duplicate-vote-comment-' + cand.id"
+                                                                class="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                                                                Catatan Voting <span class="text-neutral-500 font-bold">(Opsional)</span>
+                                                            </label>
+                                                            <input :id="'duplicate-vote-comment-' + cand.id"
+                                                                type="text"
+                                                                maxlength="500"
+                                                                x-model="duplicateModal.supportComment"
+                                                                placeholder="Tambahkan keterangan kondisi terkini di lokasi (opsional)..."
+                                                                class="w-full rounded-sm border-2 border-neutral-400 bg-neutral-50 px-2.5 py-1.5 text-xs font-medium text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none">
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Baris 2 Tombol Utama: [Voting Setuju] & [Kirim Voting] -->
+                                                    <div class="grid grid-cols-2 gap-2.5">
+                                                        <!-- Tombol 1: Voting Setuju -->
+                                                        <button type="button"
+                                                            @click="toggleSelectDuplicateVote(cand)"
+                                                            :disabled="!cand.within_voting_radius || duplicateModal.supportingId !== null || Boolean(duplicateModal.successMessage)"
+                                                            :aria-pressed="(duplicateModal.selectedVoteCandidateId === cand.id).toString()"
+                                                            :class="!cand.within_voting_radius
+                                                                ? 'bg-neutral-100 text-neutral-400 border-neutral-300 cursor-not-allowed'
+                                                                : (duplicateModal.selectedVoteCandidateId === cand.id
+                                                                    ? 'bg-emerald-600 text-white border-neutral-900 shadow-[3px_3px_0_#171717]'
+                                                                    : 'bg-white text-neutral-900 border-neutral-900 hover:bg-emerald-50 shadow-[3px_3px_0_#171717] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#171717] cursor-pointer')"
+                                                            class="min-h-[42px] px-2.5 sm:px-3.5 py-2 rounded-md border-2 text-[11px] sm:text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-all">
+                                                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                            </svg>
+                                                            <span x-text="duplicateModal.selectedVoteCandidateId === cand.id ? 'Voting Setuju ✓' : 'Voting Setuju'"></span>
+                                                        </button>
+
+                                                        <!-- Tombol 2: Kirim Voting -->
+                                                        <button type="button"
+                                                            @click="submitDuplicateVote(cand)"
+                                                            :disabled="duplicateModal.selectedVoteCandidateId !== cand.id || !cand.within_voting_radius || duplicateModal.supportingId !== null || Boolean(duplicateModal.successMessage)"
+                                                            :title="duplicateModal.selectedVoteCandidateId !== cand.id ? 'Pilih tombol Voting Setuju terlebih dahulu' : 'Kirim voting setuju ke laporan ini'"
+                                                            :class="(duplicateModal.selectedVoteCandidateId === cand.id && cand.within_voting_radius && duplicateModal.supportingId === null && !duplicateModal.successMessage)
+                                                                ? 'bg-neutral-900 hover:bg-neutral-800 text-white border-neutral-900 shadow-[3px_3px_0_#9ca3af] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#9ca3af] cursor-pointer'
+                                                                : 'bg-neutral-200 text-neutral-500 border-neutral-300 cursor-not-allowed'"
+                                                            class="min-h-[42px] px-2.5 sm:px-3.5 py-2 rounded-md border-2 text-[11px] sm:text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-all">
+                                                            <template x-if="duplicateModal.supportingId === cand.id">
+                                                                <svg class="animate-spin h-3.5 w-3.5 text-current shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                                </svg>
+                                                            </template>
+                                                            <template x-if="duplicateModal.supportingId !== cand.id">
+                                                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7" />
+                                                                </svg>
+                                                            </template>
+                                                            <span x-text="duplicateModal.supportingId === cand.id ? 'Mengirim...' : (duplicateModal.votedCandidateId === cand.id ? 'Terkirim ✓' : 'Kirim Voting')"></span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Kasus 2: Status Perbaikan BMN -->
+                                    <template x-if="cand.status === 'Perbaikan'">
+                                        <div class="space-y-2">
+                                            <p class="text-[11px] font-semibold text-indigo-900 leading-snug">
+                                                Laporan untuk fasilitas ini sudah diverifikasi dan sedang ditangani tim BMN. Anda tidak perlu melapor ulang apabila objeknya sama.
+                                            </p>
+                                            <a href="{{ route('home') }}"
+                                                class="w-full inline-flex items-center justify-center rounded-md border-2 border-neutral-900 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] transition-all">
+                                                Mengerti, Kembali ke Beranda
+                                            </a>
+                                        </div>
+                                    </template>
                                 </div>
                             </article>
                         </template>
@@ -950,7 +1019,7 @@
                 x-transition:leave="transition ease-in duration-150 transform"
                 x-transition:leave-start="translate-y-0 sm:scale-100"
                 x-transition:leave-end="translate-y-full sm:translate-y-0 sm:scale-95"
-                class="w-full sm:max-w-4xl h-[84dvh] sm:h-full max-h-[88dvh] sm:max-h-[85dvh] bg-white rounded-t-2xl sm:rounded-xl overflow-hidden border-t-2 sm:border-2 border-neutral-900 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] flex flex-col">
+                class="w-full sm:max-w-4xl h-[84dvh] sm:h-full max-h-[88dvh] sm:max-h-[85dvh] bg-white rounded-t-2xl sm:rounded-md overflow-hidden border-t-2 sm:border-2 border-neutral-900 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] flex flex-col">
                 <div class="sm:hidden flex justify-center pt-2 pb-0.5 bg-neutral-50">
                     <span class="h-1.5 w-11 rounded-full bg-neutral-300"></span>
                 </div>
@@ -1031,6 +1100,7 @@
         const CHECK_DUPLICATE_ENDPOINT = '{{ route('lapor.check-duplicate') }}';
         const INITIAL_UNTAN_POLYGONS = @json($untanPolygons ?? []);
         const INITIAL_GATE_STATE = @json($gateState ?? null);
+        const INITIAL_CATEGORIES = @json($initialCategories ?? []);
         const INITIAL_DUPLICATE_CANDIDATES = @json(session('duplicate_candidates', []));
         const ALLOWED_FLOOR_OPTIONS = @json(\App\Services\DuplicateReportDetectionService::ALLOWED_FLOORS);
         const MAX_GPS_ACCURACY_METERS = {{ \App\Http\Controllers\PublicReportController::MAX_GPS_ACCURACY_METERS }};
@@ -1042,7 +1112,9 @@
             const initialRuangan = @json(old('ruangan', ''));
             const initialCatatan = @json(old('catatan', ''));
             const initialPhotoData = @json(old('photo_data', ''));
-            const initialCategoryGroup = @json(old('category_group', 'Ruang Kuliah / Kelas'));
+            const initialCategoryId = @json(old('category_id', ''));
+            const initialCategoryName = @json(old('category_name', ''));
+            const initialSubcategoryName = @json(old('subcategory_name', ''));
             const hasRestoredPhoto = Boolean(initialPhotoData && String(initialPhotoData).startsWith('data:image/'));
             const initialDupCandidates = Array.isArray(INITIAL_DUPLICATE_CANDIDATES) ? INITIAL_DUPLICATE_CANDIDATES.slice(0, 3) : [];
             return {
@@ -1093,9 +1165,13 @@
                 duplicateModal: {
                     open: initialDupCandidates.length > 0,
                     candidates: initialDupCandidates,
+                    selectedVoteCandidateId: null,
+                    votedCandidateId: null,
                     supportingId: null,
+                    refreshingGps: false,
                     supportComment: initialCatatan || '',
                     error: '',
+                    successMessage: '',
                     previewImageUrl: null,
                     previewImageTitle: ''
                 },
@@ -1120,7 +1196,21 @@
                     message: ''
                 },
 
+                get currentCategoryObj() {
+                    if (!this.category) return null;
+                    return this.categoryList.find(c => String(c.id) === String(this.category)) || null;
+                },
+
+                get currentCategoryObjects() {
+                    const current = this.currentCategoryObj;
+                    return current && Array.isArray(current.objects) ? current.objects : [];
+                },
+
                 get isOutdoorArea() {
+                    const current = this.currentCategoryObj;
+                    if (current) {
+                        return !!current.is_outdoor;
+                    }
                     const g = String(this.categoryGroup || '').toLowerCase();
                     return g.includes('outdoor') || g.includes('area luar');
                 },
@@ -1130,12 +1220,9 @@
                 },
 
                 get titleSuggestions() {
-                    const manualSub = this.subAllowManual && this.subcategoryOther ? this.subcategoryOther.trim() : '';
-                    const manualCat = this.categoryAllowManual && this.categoryOther ? this.categoryOther.trim() : '';
-                    const baseObj = manualSub || (this.subcategoryName && !/lainnya/i.test(this.subcategoryName) ? this.subcategoryName.trim() : '') || manualCat || (this.categoryName ? this.categoryName.trim() : '');
-
+                    const baseObj = (this.subcategoryName || '').trim();
                     if (!baseObj) {
-                        return ['Proyektor Kelas Mati', 'AC Ruangan Tidak Dingin', 'Lampu Koridor Padam'];
+                        return [];
                     }
 
                     const roomPart = !this.isOutdoorArea && this.ruanganText && this.ruanganText.trim()
@@ -1162,65 +1249,18 @@
                     this.resetDuplicateConfirmationIfChanged();
                 },
 
-                // DB-driven (5 Tab Group + Kategori & Subkategori)
-                categoryOpen: hasRestoredPhoto || Boolean(initialLantai || initialRuangan),
-                categoryGroup: initialCategoryGroup || 'Ruang Kuliah / Kelas',
-                groupTabs: [
-                    {
-                        key: 'Ruang Kuliah / Kelas',
-                        label: 'Ruang Kuliah / Kelas',
-                        shortLabel: 'Ruang Kelas',
-                        examples: 'meja, kursi kuliah, proyektor, papan tulis',
-                        icon: '',
-                        mobileIcon: ''
-                    },
-                    {
-                        key: 'Laboratorium / Studio',
-                        label: 'Laboratorium / Studio',
-                        shortLabel: 'Lab / Studio',
-                        examples: 'komputer, alat praktikum, AC lab',
-                        icon: '',
-                        mobileIcon: ''
-                    },
-                    {
-                        key: 'Fasilitas Umum / Servis',
-                        label: 'Fasilitas Umum / Servis',
-                        shortLabel: 'Fasilitas Umum',
-                        examples: 'toilet, wastafel, koridor, tangga, hall',
-                        icon: '',
-                        mobileIcon: ''
-                    },
-                    {
-                        key: 'Ruang Kantor / Administrasi',
-                        label: 'Ruang Kantor / Administrasi',
-                        shortLabel: 'Kantor',
-                        examples: 'ruang dosen, tata usaha, ruang senat',
-                        icon: '',
-                        mobileIcon: ''
-                    },
-                    {
-                        key: 'Area Luar / Outdoor Gedung',
-                        label: 'Area Luar / Outdoor Gedung',
-                        shortLabel: 'Area Luar',
-                        examples: 'parkiran, taman gedung, papan penunjuk arah',
-                        icon: '',
-                        mobileIcon: ''
-                    }
-                ],
-                categories: {}, // { [groupKey]: [{value,icon,label,hint,allow_manual}] }
-                subs: {}, // { [categoryId]: [{value,label,allow_manual,petunjuk}] }
+                // DB-driven Kategori Utama + Chip Objek (tanpa hardcode kategori/objek di JS)
+                categoryOpen: hasRestoredPhoto || Boolean(initialCategoryId || initialCategoryName || initialLantai || initialRuangan),
+                categoriesLoading: false,
+                categoryList: Array.isArray(INITIAL_CATEGORIES) ? INITIAL_CATEGORIES : [],
+                categoryGroup: '',
 
                 category: '',
                 categoryName: '',
                 categoryHint: '',
-                categoryOther: '',
-                categoryAllowManual: false,
 
                 subcategory: '',
                 subcategoryName: '',
-                subcategoryPetunjuk: '',
-                subcategoryOther: '',
-                subAllowManual: false,
 
                 isSubmitting: false,
                 fieldErrors: {
@@ -1228,9 +1268,7 @@
                     photo: '',
                     location: '',
                     category: '',
-                    categoryOther: '',
                     subcategory: '',
-                    subcategoryOther: '',
                     lantai: '',
                     ruangan: '',
                     severity: ''
@@ -1288,90 +1326,100 @@
                     await this.verifyEntryLocation();
                 },
 
+                normalizeCategoriesResponse(rawList) {
+                    if (!Array.isArray(rawList)) return [];
+                    return rawList.map(c => {
+                        const rawObjects = Array.isArray(c.objects)
+                            ? c.objects
+                            : (Array.isArray(c.subcategories) ? c.subcategories : []);
+                        const objects = rawObjects
+                            .filter(o => o && String(o.name || o.nama || '').trim() !== '')
+                            .map((o, idx) => ({
+                                id: o.id ?? idx,
+                                name: String(o.name || o.nama).trim()
+                            }));
+
+                        const areaType = c.area_type || c.group || 'Indoor';
+                        const isOutdoor = typeof c.is_outdoor === 'boolean'
+                            ? c.is_outdoor
+                            : (String(areaType).toLowerCase().includes('outdoor') || String(areaType).toLowerCase().includes('area luar'));
+
+                        return {
+                            id: c.id,
+                            icon: c.icon || '',
+                            name: String(c.name || c.nama || '').trim(),
+                            area_type: isOutdoor ? 'Outdoor' : 'Indoor',
+                            is_outdoor: isOutdoor,
+                            hint: c.hint || '',
+                            objects: objects
+                        };
+                    }).filter(c => c.id && c.name !== '');
+                },
+
+                restoreOldTaxonomySelection() {
+                    if (!this.categoryList.length) return;
+                    let foundCat = null;
+                    if (initialCategoryId !== null && initialCategoryId !== '') {
+                        foundCat = this.categoryList.find(c => String(c.id) === String(initialCategoryId)) || null;
+                    }
+                    if (!foundCat && initialCategoryName) {
+                        const targetLower = String(initialCategoryName).trim().toLowerCase();
+                        foundCat = this.categoryList.find(c => c.name.toLowerCase() === targetLower) || null;
+                    }
+                    if (foundCat) {
+                        this.selectCategory(foundCat, true);
+                        if (initialSubcategoryName) {
+                            const subLower = String(initialSubcategoryName).trim().toLowerCase();
+                            const foundObj = (foundCat.objects || []).find(o => o.name.toLowerCase() === subLower);
+                            if (foundObj) {
+                                this.selectObjectChip(foundObj);
+                            }
+                        }
+                    }
+                },
+
                 async loadCategories() {
+                    if (Array.isArray(INITIAL_CATEGORIES) && INITIAL_CATEGORIES.length > 0) {
+                        this.categoryList = this.normalizeCategoriesResponse(INITIAL_CATEGORIES);
+                        this.restoreOldTaxonomySelection();
+                    }
+
+                    this.categoriesLoading = true;
                     try {
                         const res = await fetch('/api/categories', {
+                            cache: 'no-store',
                             headers: {
                                 'Accept': 'application/json'
                             }
                         });
                         if (!res.ok) throw new Error('Bad response');
                         const data = await res.json();
+                        const freshList = this.normalizeCategoriesResponse(data);
+                        this.categoryList = freshList;
 
-                        const byGroup = {};
-                        for (const tab of this.groupTabs) {
-                            byGroup[tab.key] = [];
-                        }
-                        const subsMap = {};
-
-                        for (const c of data) {
-                            let groupKey = (c.group || 'Ruang Kuliah / Kelas').trim();
-                            if (groupKey === 'internal' || groupKey === 'kelas' || groupKey === 'Fasilitas Kelas') {
-                                groupKey = 'Ruang Kuliah / Kelas';
-                            } else if (groupKey === 'external' || groupKey === 'luar' || groupKey === 'Fasilitas Gedung') {
-                                groupKey = 'Fasilitas Umum / Servis';
-                            }
-
-                            if (!byGroup[groupKey]) {
-                                byGroup[groupKey] = [];
-                                if (!this.groupTabs.some(g => g.key === groupKey)) {
-                                    this.groupTabs.push({
-                                        key: groupKey,
-                                        label: groupKey,
-                                        examples: '',
-                                        icon: c.icon || ''
-                                    });
-                                }
-                            }
-
-                            byGroup[groupKey].push({
-                                value: c.id,
-                                icon: c.icon || '',
-                                label: c.name,
-                                hint: c.hint || '',
-                                allow_manual: !!c.allow_manual
-                            });
-
-                            subsMap[c.id] = (c.subcategories || []).map(s => ({
-                                value: s.id,
-                                label: s.name,
-                                allow_manual: !!s.allow_manual,
-                                petunjuk: s.petunjuk || ''
-                            }));
-                        }
-
-                        this.categories = byGroup;
-                        this.subs = subsMap;
-
-                        if (!(this.categories[this.categoryGroup] || []).length) {
-                            const firstAvailable = this.groupTabs.find(g => (this.categories[g.key] || []).length > 0);
-                            if (firstAvailable) {
-                                this.categoryGroup = firstAvailable.key;
-                            }
-                        }
-
-                        const restoredCatId = @json(old('category_id', ''));
-                        const restoredSubId = @json(old('subcategory_id', ''));
-                        const restoredCatOther = @json(old('category_other', ''));
-                        const restoredSubOther = @json(old('subcategory_other', ''));
-                        if (restoredCatId !== null && restoredCatId !== '') {
-                            const catList = this.categories[this.categoryGroup] || [];
-                            const foundCat = catList.find(c => String(c.value) === String(restoredCatId));
-                            if (foundCat) {
-                                this.setCategory(foundCat);
-                                if (restoredCatOther) this.categoryOther = restoredCatOther;
-                                if (restoredSubId !== null && restoredSubId !== '') {
-                                    const subList = this.subs[this.category] || [];
-                                    const foundSub = subList.find(s => String(s.value) === String(restoredSubId));
-                                    if (foundSub) {
-                                        this.setSubcategory(foundSub);
-                                        if (restoredSubOther) this.subcategoryOther = restoredSubOther;
+                        if (this.category) {
+                            const stillExists = this.categoryList.find(c => String(c.id) === String(this.category));
+                            if (!stillExists) {
+                                this.resetCategory();
+                            } else {
+                                const previousObject = this.subcategoryName;
+                                this.selectCategory(stillExists, true);
+                                if (previousObject) {
+                                    const matchingObj = (stillExists.objects || []).find(
+                                        o => o.name.toLowerCase() === previousObject.toLowerCase()
+                                    );
+                                    if (matchingObj) {
+                                        this.selectObjectChip(matchingObj);
                                     }
                                 }
                             }
+                        } else {
+                            this.restoreOldTaxonomySelection();
                         }
                     } catch (e) {
                         console.error(e);
+                    } finally {
+                        this.categoriesLoading = false;
                     }
                 },
 
@@ -1613,84 +1661,64 @@
                     return true;
                 },
 
-                // Helpers kategori/subkategori
-                selectGroup(groupKey) {
-                    this.categoryGroup = groupKey;
-                    this.resetCategory();
-                    this.resetDuplicateConfirmationIfChanged();
-                },
+                // Helpers Kategori Utama & Chip Objek Tunggal
                 resetCategory() {
                     this.category = '';
                     this.categoryName = '';
+                    this.categoryGroup = '';
                     this.categoryHint = '';
-                    this.categoryOther = '';
-                    this.categoryAllowManual = false;
                     this.showCategoryHint = false;
                     this.subcategory = '';
                     this.subcategoryName = '';
-                    this.subcategoryPetunjuk = '';
-                    this.subcategoryOther = '';
-                    this.subAllowManual = false;
-                    this.showSubHint = false;
                     this.fieldErrors.category = '';
-                    this.fieldErrors.categoryOther = '';
                     this.fieldErrors.subcategory = '';
-                    this.fieldErrors.subcategoryOther = '';
                 },
-                setCategory(opt) {
-                    if (!opt) {
+                selectCategory(cat, preserveIndoorInputs = false) {
+                    if (!cat) {
                         this.resetCategory();
                         return;
                     }
-                    this.category = String(opt.value);
-                    this.categoryName = opt.label || '';
-                    this.categoryHint = opt.hint || '';
-                    this.showCategoryHint = false;
-                    this.categoryAllowManual = !!opt.allow_manual || /lainnya/i.test(opt.label || '');
-                    if (!this.categoryAllowManual) this.categoryOther = '';
-                    this.fieldErrors.category = '';
-                    this.fieldErrors.categoryOther = '';
 
-                    // reset sub
-                    this.subcategory = '';
-                    this.subcategoryName = '';
-                    this.subcategoryPetunjuk = '';
-                    this.subcategoryOther = '';
-                    this.subAllowManual = false;
-                    this.showSubHint = false;
-                    this.fieldErrors.subcategory = '';
-                    this.fieldErrors.subcategoryOther = '';
-                    this.resetDuplicateConfirmationIfChanged();
-                },
-                setSubcategory(opt) {
-                    if (!opt) {
+                    const isChanged = String(this.category) !== String(cat.id);
+                    this.category = String(cat.id);
+                    this.categoryName = cat.name || '';
+                    this.categoryGroup = cat.area_type || (cat.is_outdoor ? 'Outdoor' : 'Indoor');
+                    this.categoryHint = cat.hint || '';
+                    if (isChanged) {
+                        this.showCategoryHint = false;
+                    }
+                    this.fieldErrors.category = '';
+
+                    // Saat kategori berubah, wajib reset pilihan chip objek sebelumnya
+                    if (isChanged) {
                         this.subcategory = '';
                         this.subcategoryName = '';
-                        this.subcategoryPetunjuk = '';
-                        this.subcategoryOther = '';
-                        this.subAllowManual = false;
-                        this.showSubHint = false;
-                        return;
+                        this.fieldErrors.subcategory = '';
                     }
-                    this.subcategory = String(opt.value);
-                    this.subcategoryName = opt.label || '';
-                    this.subcategoryPetunjuk = opt.petunjuk || '';
-                    this.showSubHint = false;
-                    this.subAllowManual = !!opt.allow_manual || /lainnya/i.test(opt.label || '');
-                    if (!this.subAllowManual) this.subcategoryOther = '';
-                    this.fieldErrors.subcategory = '';
-                    this.fieldErrors.subcategoryOther = '';
+
+                    // Outdoor wajib menyembunyikan sekaligus mengosongkan input lantai dan ruangan
+                    if (cat.is_outdoor && !preserveIndoorInputs) {
+                        this.lantaiText = '';
+                        this.ruanganText = '';
+                        this.fieldErrors.lantai = '';
+                        this.fieldErrors.ruangan = '';
+                    } else if (cat.is_outdoor) {
+                        this.lantaiText = '';
+                        this.ruanganText = '';
+                    }
+
                     this.resetDuplicateConfirmationIfChanged();
                 },
-                onCategoryChange(val) {
-                    const list = this.categories[this.categoryGroup] || [];
-                    const opt = list.find(c => String(c.value) === String(val));
-                    this.setCategory(opt);
-                },
-                onSubcategoryChange(val) {
-                    const list = this.subs[this.category] || [];
-                    const opt = list.find(s => String(s.value) === String(val));
-                    this.setSubcategory(opt);
+                selectObjectChip(obj) {
+                    if (!obj) {
+                        this.subcategory = '';
+                        this.subcategoryName = '';
+                        return;
+                    }
+                    this.subcategory = String(obj.id);
+                    this.subcategoryName = obj.name || '';
+                    this.fieldErrors.subcategory = '';
+                    this.resetDuplicateConfirmationIfChanged();
                 },
                 selectSeverity(level) {
                     if (['ringan', 'sedang', 'darurat'].includes(level)) {
@@ -1874,9 +1902,6 @@
                     this.fieldErrors.location = '';
                     this.closeCamera();
                     this.categoryOpen = true;
-                    if (!this.category && (!this.categoryGroup || !(this.categories[this.categoryGroup] || []).length)) {
-                        this.categoryGroup = this.groupTabs[0]?.key || 'Ruang Kuliah / Kelas';
-                    }
                 },
                 closeCamera() {
                     if (this.camera.stream) this.camera.stream.getTracks().forEach(t => t.stop());
@@ -2134,9 +2159,7 @@
                         photo: '',
                         location: '',
                         category: '',
-                        categoryOther: '',
                         subcategory: '',
-                        subcategoryOther: '',
                         lantai: '',
                         ruangan: '',
                         severity: ''
@@ -2184,22 +2207,15 @@
                         firstInvalidSection = firstInvalidSection || 'section-media-lokasi';
                     }
 
-                    if (!this.category) {
+                    if (!this.category || !this.currentCategoryObj) {
                         this.categoryOpen = true;
-                        this.fieldErrors.category = 'Pilih kategori kerusakan fasilitas.';
+                        this.fieldErrors.category = 'Pilih kategori utama kerusakan fasilitas.';
                         firstInvalidSection = firstInvalidSection || 'section-kategori';
                     } else {
-                        if (this.categoryAllowManual && !this.categoryOther.trim()) {
-                            this.fieldErrors.categoryOther = 'Isi detail kategori kerusakan.';
-                            firstInvalidSection = firstInvalidSection || 'section-kategori';
-                        }
-
-                        const hasSubs = Array.isArray(this.subs[this.category]) && this.subs[this.category].length > 0;
-                        if (hasSubs && (this.subcategory === '' || this.subcategory === null || this.subcategory === undefined)) {
-                            this.fieldErrors.subcategory = 'Pilih subkategori atau objek fasilitas yang rusak.';
-                            firstInvalidSection = firstInvalidSection || 'section-kategori';
-                        } else if (this.subAllowManual && !this.subcategoryOther.trim()) {
-                            this.fieldErrors.subcategoryOther = 'Isi detail subkategori atau objek kerusakan.';
+                        const validObj = this.currentCategoryObjects.some(o => o.name === this.subcategoryName);
+                        if (!this.subcategoryName || !validObj) {
+                            this.categoryOpen = true;
+                            this.fieldErrors.subcategory = 'Pilih satu chip objek fasilitas yang rusak.';
                             firstInvalidSection = firstInvalidSection || 'section-kategori';
                         }
                     }
@@ -2237,13 +2253,12 @@
                     return {
                         lat: this.gps.lat,
                         lng: this.gps.lng,
+                        category_id: this.category ? Number(this.category) : null,
                         category_group: this.categoryGroup || '',
                         gedung_id: this.buildingId || null,
                         building: this.building || '',
                         category_name: this.categoryName || '',
-                        category_other: this.categoryAllowManual ? (this.categoryOther || '').trim() : '',
                         subcategory_name: this.subcategoryName || '',
-                        subcategory_other: this.subAllowManual ? (this.subcategoryOther || '').trim() : '',
                         lantai: this.isOutdoorArea ? '' : (this.lantaiText || ''),
                         ruangan: this.isOutdoorArea ? '' : (this.ruanganText || '').trim(),
                         judul: judulVal
@@ -2271,23 +2286,94 @@
                     this.proceedSubmitReport();
                 },
 
-                async supportCandidateReport(candidate) {
-                    if (!candidate || !candidate.id || this.duplicateModal.supportingId !== null) return;
-                    if (!navigator.onLine) {
-                        this.duplicateModal.error = 'Koneksi internet terputus. Pengiriman dukungan membutuhkan koneksi internet ke server.';
+                toggleSelectDuplicateVote(candidate) {
+                    if (!candidate || !candidate.id || this.duplicateModal.supportingId !== null || this.duplicateModal.successMessage) return;
+                    if (candidate.already_supported || !candidate.within_voting_radius) return;
+
+                    this.duplicateModal.error = '';
+                    if (this.duplicateModal.selectedVoteCandidateId === candidate.id) {
+                        this.duplicateModal.selectedVoteCandidateId = null;
                         return;
                     }
-                    if (!this.photoData) {
-                        this.duplicateModal.error = 'Foto kamera belum tersedia untuk dijadikan foto bukti pendukung.';
+
+                    this.duplicateModal.selectedVoteCandidateId = candidate.id;
+                    if (!this.duplicateModal.supportComment && this.catatanText) {
+                        this.duplicateModal.supportComment = this.catatanText.trim();
+                    }
+
+                    this.$nextTick(() => {
+                        const box = document.getElementById(`dup-vote-box-${candidate.id}`);
+                        if (box && typeof box.scrollIntoView === 'function') {
+                            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
+                    });
+                },
+
+                async refreshDuplicateGps() {
+                    if (this.duplicateModal.refreshingGps || this.duplicateModal.supportingId !== null) return;
+                    this.duplicateModal.refreshingGps = true;
+                    this.duplicateModal.error = '';
+
+                    try {
+                        await this.getGPS();
+                        if (!this.isPointInUntanZone(this.gps.lat, this.gps.lng)) {
+                            this.duplicateModal.error = 'Posisi GPS terkini berada di luar zona kampus UNTAN.';
+                            return;
+                        }
+                        await this.resolveLocation();
+
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        const res = await fetch(CHECK_DUPLICATE_ENDPOINT, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: JSON.stringify(this.buildDuplicateCheckPayload())
+                        });
+
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data && Array.isArray(data.candidates) && data.candidates.length > 0) {
+                                this.duplicateModal.candidates = data.candidates.slice(0, 3);
+                            }
+                        }
+                    } catch (err) {
+                        this.duplicateModal.error = err?.message || 'Gagal memperbarui posisi GPS perangkat. Pastikan GPS aktif dan coba lagi.';
+                    } finally {
+                        this.duplicateModal.refreshingGps = false;
+                    }
+                },
+
+                async submitDuplicateVote(candidate) {
+                    if (!candidate || !candidate.id || this.duplicateModal.supportingId !== null) return;
+                    if (this.duplicateModal.selectedVoteCandidateId !== candidate.id) {
+                        this.duplicateModal.error = 'Pilih tombol "Voting Setuju" terlebih dahulu sebelum mengirim voting.';
+                        return;
+                    }
+                    if (!navigator.onLine) {
+                        this.duplicateModal.error = 'Koneksi internet terputus. Pengiriman voting membutuhkan koneksi internet ke server.';
                         return;
                     }
 
                     this.duplicateModal.supportingId = candidate.id;
                     this.duplicateModal.error = '';
+                    this.duplicateModal.successMessage = '';
 
                     try {
                         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                         const commentText = (this.duplicateModal.supportComment || this.catatanText || '').trim();
+                        const payload = {
+                            vote: 'setuju',
+                            lat: this.gps.lat,
+                            lng: this.gps.lng,
+                            comment: commentText
+                        };
+                        if (this.photoData) {
+                            payload.photo_data = this.photoData;
+                        }
+
                         const res = await fetch(`/lapor/duplicate/${candidate.id}/support`, {
                             method: 'POST',
                             headers: {
@@ -2295,12 +2381,7 @@
                                 'Accept': 'application/json',
                                 'X-CSRF-TOKEN': csrfToken
                             },
-                            body: JSON.stringify({
-                                lat: this.gps.lat,
-                                lng: this.gps.lng,
-                                comment: commentText,
-                                photo_data: this.photoData
-                            })
+                            body: JSON.stringify(payload)
                         });
 
                         if (res.status === 401) {
@@ -2310,17 +2391,37 @@
 
                         const data = await res.json();
                         if (!res.ok) {
-                            this.duplicateModal.error = data?.message || 'Gagal menambahkan dukungan pada laporan tersebut.';
+                            this.duplicateModal.error = data?.message || 'Gagal mengirim voting pada laporan tersebut.';
                             this.duplicateModal.supportingId = null;
                             return;
                         }
 
-                        window.location.href = data?.redirect_url || `/validasi?highlight=${candidate.id}`;
+                        const nextCount = typeof data?.setuju_count === 'number'
+                            ? data.setuju_count
+                            : ((Number(candidate.support_count) || 0) + 1);
+                        candidate.support_count = nextCount;
+                        candidate.already_supported = true;
+                        candidate.can_support = false;
+
+                        this.duplicateModal.votedCandidateId = candidate.id;
+                        this.duplicateModal.selectedVoteCandidateId = null;
+                        this.duplicateModal.successMessage = data?.message || 'Voting setuju Anda berhasil dikirim! Mengalihkan ke halaman Validasi...';
+
+                        const redirectTarget = data?.redirect_url || `/validasi?highlight=${candidate.id}`;
+                        setTimeout(() => {
+                            window.location.href = redirectTarget;
+                        }, 650);
                     } catch (err) {
                         console.error(err);
-                        this.duplicateModal.error = 'Terjadi gangguan koneksi saat mengirim dukungan. Silakan coba kembali.';
+                        this.duplicateModal.error = 'Terjadi gangguan koneksi saat mengirim voting. Silakan coba kembali.';
                         this.duplicateModal.supportingId = null;
                     }
+                },
+
+                async supportCandidateReport(candidate) {
+                    if (!candidate || !candidate.id) return;
+                    this.duplicateModal.selectedVoteCandidateId = candidate.id;
+                    await this.submitDuplicateVote(candidate);
                 },
 
                 proceedSubmitReport() {
@@ -2382,8 +2483,11 @@
                                     if (!this.duplicateModal.supportComment && this.catatanText) {
                                         this.duplicateModal.supportComment = this.catatanText.trim();
                                     }
+                                    this.duplicateModal.selectedVoteCandidateId = null;
+                                    this.duplicateModal.votedCandidateId = null;
                                     this.duplicateModal.supportingId = null;
                                     this.duplicateModal.error = '';
+                                    this.duplicateModal.successMessage = '';
                                     this.duplicateModal.open = true;
                                     this.isCheckingDuplicate = false;
                                     return;

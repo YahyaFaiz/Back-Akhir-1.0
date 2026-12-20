@@ -66,11 +66,6 @@
                 detailModalOpen: false,
                 selectedItem: null,
 
-                copyToastMessage: '',
-                copiedReportId: null,
-                fallbackWaModalOpen: false,
-                fallbackWaText: '',
-
                 get availableProdis() {
                     if (!this.selectedFakultas || this.selectedFakultas === 'Semua') {
                         return this.allProdiNames;
@@ -131,85 +126,6 @@
                 closeDetail() {
                     this.detailModalOpen = false;
                     this.selectedItem = null;
-                },
-
-                buildWaSummaryText(item) {
-                    if (item && item.wa_summary_text) {
-                        return item.wa_summary_text;
-                    }
-                    const gedung = (item?.gedung_group_label || item?.gedung || 'Lokasi Lainnya');
-                    const lokasi = (item?.lokasi_fisik || item?.lokasi_baris_2 || '-');
-                    const sub = (item?.subkategori && item.subkategori !== '-') ? item.subkategori : '-';
-                    const maps = item?.google_maps_url || 'Lokasi Maps tidak tersedia';
-                    const spk = item?.nomor_spk || '-';
-
-                    return [
-                        'TUGAS PERBAIKAN LaporUNTAN',
-                        '',
-                        `Kode Laporan: ${item?.kode_laporan || '-'}`,
-                        `Prioritas: ${item?.effective_severity_label || 'Ringan'}`,
-                        `Gedung: ${gedung}`,
-                        `Lokasi: ${lokasi}`,
-                        `Judul: ${item?.judul || '-'}`,
-                        `Kategori: ${item?.kategori || '-'} - ${sub}`,
-                        '',
-                        'Lokasi Google Maps:',
-                        maps,
-                        '',
-                        `Nomor SPK: ${spk}`
-                    ].join('\n');
-                },
-
-                fallbackExecCopy(text) {
-                    const ta = document.createElement('textarea');
-                    ta.value = text;
-                    ta.setAttribute('readonly', '');
-                    ta.style.position = 'fixed';
-                    ta.style.top = '-9999px';
-                    ta.style.left = '-9999px';
-                    document.body.appendChild(ta);
-                    ta.focus();
-                    ta.select();
-                    let ok = false;
-                    try {
-                        ok = document.execCommand('copy');
-                    } catch (e) {
-                        ok = false;
-                    }
-                    document.body.removeChild(ta);
-                    return ok;
-                },
-
-                async copyWaSummary(item) {
-                    if (!item) return;
-                    const text = this.buildWaSummaryText(item);
-
-                    let copied = false;
-                    if (navigator.clipboard && window.isSecureContext) {
-                        try {
-                            await navigator.clipboard.writeText(text);
-                            copied = true;
-                        } catch (e) {
-                            copied = this.fallbackExecCopy(text);
-                        }
-                    } else {
-                        copied = this.fallbackExecCopy(text);
-                    }
-
-                    if (copied) {
-                        this.copiedReportId = item.id;
-                        this.copyToastMessage = `Ringkasan ${item.kode_laporan} disalin untuk WA`;
-                        clearTimeout(this._waToastTimer);
-                        this._waToastTimer = setTimeout(() => {
-                            this.copyToastMessage = '';
-                            if (this.copiedReportId === item.id) {
-                                this.copiedReportId = null;
-                            }
-                        }, 2400);
-                    } else {
-                        this.fallbackWaText = text;
-                        this.fallbackWaModalOpen = true;
-                    }
                 }
             };
         };
@@ -217,17 +133,7 @@
 
     <div class="flex h-full w-full flex-1 flex-col gap-4"
          x-data="recapManager()"
-         @keydown.window.escape="if (fallbackWaModalOpen) { fallbackWaModalOpen = false } else { closeDetail() }">
-
-        <!-- Toast Notifikasi Salin WA -->
-        <div x-show="copyToastMessage !== ''"
-             x-transition.opacity
-             x-cloak
-             role="status"
-             aria-live="polite"
-             class="no-print fixed bottom-5 right-5 z-50 rounded-lg border-2 border-neutral-900 bg-emerald-600 px-4 py-2.5 text-xs font-black text-white shadow-[3px_3px_0_#171717]">
-            <span x-text="copyToastMessage"></span>
-        </div>
+         @keydown.window.escape="closeDetail()">
 
         <!-- ================= 1. TOP BAR MINIMALIS (JUDUL + TOMBOL OUTPUT + STRIP METRIK RINGKAS) ================= -->
         <div class="rounded-xl border-2 border-neutral-300 bg-white p-4 shadow-[3px_3px_0_#d4d4d8] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none space-y-3">
@@ -462,11 +368,11 @@
                     </div>
 
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-neutral-500 mb-0.5">Subkategori</label>
+                        <label class="block text-[10px] font-bold uppercase text-neutral-500 mb-0.5">Objek / Subkategori</label>
                         <select name="subkategori"
                                 x-model="selectedSubkategori"
                                 class="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 font-semibold text-neutral-900 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100">
-                            <option value="Semua">Semua Subkategori</option>
+                            <option value="Semua">Semua Objek</option>
                             <template x-for="sub in availableSubcategories" :key="sub">
                                 <option :value="sub" x-text="sub" :selected="sub === selectedSubkategori"></option>
                             </template>
@@ -609,28 +515,20 @@
                             </div>
 
                             <!-- Bar Aksi Ringkas -->
-                            <div class="no-print flex items-center justify-between gap-1.5 pt-2.5 border-t border-neutral-100 dark:border-neutral-700/70">
+                            <div class="no-print flex items-center justify-end gap-1.5 pt-2.5 border-t border-neutral-100 dark:border-neutral-700/70">
                                 <button type="button"
-                                        @click="copyWaSummary({{ \Illuminate\Support\Js::from($item) }})"
-                                        class="rounded-md border border-emerald-700 bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition-colors cursor-pointer">
-                                    <span x-text="copiedReportId === {{ $item['id'] }} ? '✓ Tersalin' : 'Salin Ringkasan untuk WA'"></span>
+                                        @click="openDetail({{ \Illuminate\Support\Js::from($item) }})"
+                                        class="rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-bold text-neutral-700 hover:border-neutral-900 hover:text-neutral-900 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer">
+                                    Detail
                                 </button>
-
-                                <div class="flex items-center gap-1">
-                                    <button type="button"
-                                            @click="openDetail({{ \Illuminate\Support\Js::from($item) }})"
-                                            class="rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-bold text-neutral-700 hover:border-neutral-900 hover:text-neutral-900 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer">
-                                        Detail
-                                    </button>
-                                    @if ($item['has_spk'])
-                                        <a href="{{ route('rekapitulasi.spk.single', $item['id']) }}"
-                                           target="_blank"
-                                           rel="noopener"
-                                           class="rounded-md border border-indigo-600 bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700">
-                                            SPK
-                                        </a>
-                                    @endif
-                                </div>
+                                @if ($item['has_spk'])
+                                    <a href="{{ route('rekapitulasi.spk.single', $item['id']) }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="rounded-md border border-indigo-600 bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700">
+                                        SPK
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     @endforeach
@@ -746,28 +644,20 @@
                                                         </div>
                                                     </div>
 
-                                                    <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-neutral-200/70 dark:border-neutral-700/70">
+                                                    <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-neutral-200/70 dark:border-neutral-700/70">
                                                         <button type="button"
-                                                                @click="copyWaSummary({{ \Illuminate\Support\Js::from($task) }})"
-                                                                class="rounded border border-emerald-700 bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 cursor-pointer">
-                                                            <span x-text="copiedReportId === {{ $task['id'] }} ? '✓ Tersalin' : 'Salin Ringkasan untuk WA'"></span>
+                                                                @click="openDetail({{ \Illuminate\Support\Js::from($task) }})"
+                                                                class="rounded border border-neutral-300 bg-white px-2 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300 cursor-pointer">
+                                                            Detail
                                                         </button>
-
-                                                        <div class="flex items-center gap-1">
-                                                            <button type="button"
-                                                                    @click="openDetail({{ \Illuminate\Support\Js::from($task) }})"
-                                                                    class="rounded border border-neutral-300 bg-white px-2 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300 cursor-pointer">
-                                                                Detail
-                                                            </button>
-                                                            @if ($task['has_spk'])
-                                                                <a href="{{ route('rekapitulasi.spk.single', $task['id']) }}"
-                                                                   target="_blank"
-                                                                   rel="noopener"
-                                                                   class="rounded border border-indigo-600 bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-700">
-                                                                    SPK
-                                                                </a>
-                                                            @endif
-                                                        </div>
+                                                        @if ($task['has_spk'])
+                                                            <a href="{{ route('rekapitulasi.spk.single', $task['id']) }}"
+                                                               target="_blank"
+                                                               rel="noopener"
+                                                               class="rounded border border-indigo-600 bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-700">
+                                                                SPK
+                                                            </a>
+                                                        @endif
                                                     </div>
                                                 </div>
                                             @endforeach
@@ -906,7 +796,7 @@
                                 <span class="block text-[10px] text-neutral-500" x-text="selectedItem.lokasi_baris_2"></span>
                             </div>
                             <div>
-                                <span class="text-[10px] font-bold uppercase text-neutral-400 block">Kategori</span>
+                                <span class="text-[10px] font-bold uppercase text-neutral-400 block">Kategori &amp; Objek</span>
                                 <strong class="text-neutral-900 dark:text-white" x-text="selectedItem.kategori"></strong>
                                 <span class="block text-[10px] text-neutral-500" x-text="selectedItem.subkategori"></span>
                             </div>
@@ -947,49 +837,23 @@
                                  class="max-h-48 w-full rounded-lg border border-neutral-200 bg-neutral-50 object-contain dark:border-neutral-700 dark:bg-neutral-900" />
                         </template>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-neutral-200 dark:border-neutral-700">
+                        <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2.5 border-t border-neutral-200 dark:border-neutral-700">
+                            <template x-if="selectedItem.has_spk">
+                                <a :href="'{{ url('rekapitulasi/spk') }}/' + selectedItem.id"
+                                   target="_blank"
+                                   rel="noopener"
+                                   class="rounded-lg border-2 border-neutral-900 bg-indigo-600 px-3 py-1.5 font-black uppercase text-white shadow-[2px_2px_0_#171717] hover:bg-indigo-700">
+                                    Cetak SPK
+                                </a>
+                            </template>
                             <button type="button"
-                                    @click="copyWaSummary(selectedItem)"
-                                    class="rounded-lg border-2 border-neutral-900 bg-emerald-600 px-3 py-1.5 font-black uppercase text-white shadow-[2px_2px_0_#171717] hover:bg-emerald-700 cursor-pointer">
-                                <span x-text="copiedReportId === selectedItem?.id ? '✓ Tersalin' : 'Salin Ringkasan untuk WA'"></span>
+                                    @click="closeDetail()"
+                                    class="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 font-bold text-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer">
+                                Tutup
                             </button>
-
-                            <div class="flex items-center gap-1.5">
-                                <template x-if="selectedItem.has_spk">
-                                    <a :href="'{{ url('rekapitulasi/spk') }}/' + selectedItem.id"
-                                       target="_blank"
-                                       rel="noopener"
-                                       class="rounded-lg border-2 border-neutral-900 bg-indigo-600 px-3 py-1.5 font-black uppercase text-white shadow-[2px_2px_0_#171717] hover:bg-indigo-700">
-                                        Cetak SPK
-                                    </a>
-                                </template>
-                                <button type="button"
-                                        @click="closeDetail()"
-                                        class="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 font-bold text-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer">
-                                    Tutup
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </template>
-            </div>
-        </div>
-
-        <!-- Modal Fallback Salin Manual WA -->
-        <div x-show="fallbackWaModalOpen"
-             x-transition.opacity
-             x-cloak
-             class="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div @click.away="fallbackWaModalOpen = false"
-                 class="w-full max-w-sm rounded-xl border-2 border-neutral-900 bg-white p-4 shadow-[6px_6px_0_#171717] dark:border-neutral-600 dark:bg-neutral-800 space-y-2.5 text-xs">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-black uppercase text-neutral-900 dark:text-white">Salin Manual untuk WA</h3>
-                    <button type="button" @click="fallbackWaModalOpen = false" class="font-bold text-neutral-500">✕</button>
-                </div>
-                <textarea readonly rows="10"
-                          x-model="fallbackWaText"
-                          @focus="$event.target.select()"
-                          class="w-full rounded-lg border border-neutral-300 bg-neutral-50 p-2 font-mono text-[11px] text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"></textarea>
             </div>
         </div>
 

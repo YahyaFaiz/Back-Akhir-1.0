@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PublicReportController extends Controller
@@ -244,9 +245,11 @@ class PublicReportController extends Controller
             }
         }
 
+        $initialCategories = $this->buildActiveCategoriesPayload();
+
         return response()->view(
             'lapor.pages.buatLaporan',
-            compact('untanZone', 'untanPolygons', 'fakultasZones', 'gedungs', 'gateState'),
+            compact('untanZone', 'untanPolygons', 'fakultasZones', 'gedungs', 'gateState', 'initialCategories'),
             $httpStatus
         );
     }
@@ -484,32 +487,92 @@ class PublicReportController extends Controller
             'spk' => $r->nomor_spk,
         ];
     }
-    public function getCategories()
+    public function getCategories(): JsonResponse
     {
-        $categories = Category::where('is_active', true)->orderBy('id')->get();
+        return response()->json($this->buildActiveCategoriesPayload());
+    }
 
-        $data = $categories->map(function ($cat) {
-            $subcategories = collect($cat->subkategori)->map(function ($sub, $index) {
-                return [
-                    'id' => $index,
-                    'name' => $sub['nama'],
-                    'allow_manual' => $sub['allowManual'] ?? false,
-                    'petunjuk' => $sub['petunjuk'] ?? '',
-                ];
-            })->toArray();
+    /**
+     * Build dynamic list of active main categories and their active object chips from database.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildActiveCategoriesPayload(): array
+    {
+        $categories = Category::where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        return $categories->map(function (Category $cat): array {
+            $activeObjects = collect($cat->activeObjects())
+                ->values()
+                ->map(function (array $obj, int $index): array {
+                    return [
+                        'id' => $index,
+                        'name' => $obj['nama'],
+                    ];
+                })
+                ->all();
 
             return [
                 'id' => $cat->id,
                 'icon' => $cat->icon ?? '',
-                'group' => $cat->group,
                 'name' => $cat->nama,
+                'area_type' => $cat->area_type,
+                'is_outdoor' => $cat->isOutdoor(),
+                'group' => $cat->area_type,
                 'hint' => $cat->hint ?? '',
-                'allow_manual' => false,
-                'subcategories' => $subcategories,
+                'objects' => $activeObjects,
+                'subcategories' => $activeObjects,
             ];
-        });
+        })->values()->all();
+    }
 
-        return response()->json($data);
+    /**
+     * Strictly validate that the submitted main category is active in database
+     * and that the chosen single object belongs to that category and is active.
+     *
+     * @return array{category: Category, object_name: string}
+     *
+     * @throws ValidationException
+     */
+    private function resolveAndValidateCategoryObject(?int $categoryId, ?string $categoryName, ?string $objectName): array
+    {
+        $selectedCategory = null;
+
+        if ($categoryId !== null && $categoryId > 0) {
+            $selectedCategory = Category::where('is_active', true)->find($categoryId);
+        } elseif ($categoryName !== null && trim($categoryName) !== '') {
+            $needleCat = mb_strtolower(trim($categoryName));
+            $selectedCategory = Category::where('is_active', true)
+                ->get()
+                ->first(fn (Category $c): bool => mb_strtolower(trim($c->nama)) === $needleCat);
+        }
+
+        if (! $selectedCategory) {
+            throw ValidationException::withMessages([
+                'category_id' => ['Kategori kerusakan wajib dipilih dari daftar kategori yang aktif.'],
+            ]);
+        }
+
+        $trimmedObject = trim((string) ($objectName ?? ''));
+        if ($trimmedObject === '') {
+            throw ValidationException::withMessages([
+                'subcategory_name' => ['Pilih satu objek fasilitas yang rusak pada kategori tersebut.'],
+            ]);
+        }
+
+        $canonicalObject = $selectedCategory->resolveActiveObjectName($trimmedObject);
+        if ($canonicalObject === null) {
+            throw ValidationException::withMessages([
+                'subcategory_name' => ["Objek \"{$trimmedObject}\" tidak valid atau bukan bagian dari kategori \"{$selectedCategory->nama}\"."],
+            ]);
+        }
+
+        return [
+            'category' => $selectedCategory,
+            'object_name' => $canonicalObject,
+        ];
     }
 
     public function resolveLocation(Request $request): JsonResponse
@@ -575,28 +638,35 @@ class PublicReportController extends Controller
         $validated = $request->validate([
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
+            'category_id' => ['nullable', 'integer'],
             'category_group' => ['nullable', 'string', 'max:100'],
             'gedung_id' => ['nullable', 'integer', 'exists:gedungs,id'],
             'building' => ['nullable', 'string', 'max:255'],
             'category_name' => ['nullable', 'string', 'max:150'],
-            'category_other' => ['nullable', 'string', 'max:150'],
-            'subcategory_name' => ['nullable', 'string', 'max:150'],
-            'subcategory_other' => ['nullable', 'string', 'max:150'],
+            'subcategory_name' => ['required', 'string', 'max:150'],
             'lantai' => ['nullable', 'string', 'max:50'],
             'ruangan' => ['nullable', 'string', 'max:100'],
             'judul' => ['nullable', 'string', 'max:100'],
+        ], [
+            'subcategory_name.required' => 'Pilih satu objek fasilitas yang rusak terlebih dahulu.',
         ]);
+
+        $resolvedTaxonomy = $this->resolveAndValidateCategoryObject(
+            isset($validated['category_id']) ? (int) $validated['category_id'] : null,
+            $validated['category_name'] ?? null,
+            $validated['subcategory_name'] ?? null
+        );
+        $selectedCategory = $resolvedTaxonomy['category'];
+        $categoryName = $selectedCategory->nama;
+        $subcategoryName = $resolvedTaxonomy['object_name'];
+        $areaGroup = $selectedCategory->area_type;
+        $isOutdoor = $selectedCategory->isOutdoor();
 
         $lat = (float) $validated['lat'];
         $lng = (float) $validated['lng'];
 
         // Always re-resolve spatial building polygon on backend (do not blindly trust client payload)
         $spatial = $this->detectSpatialLocation($lat, $lng);
-
-        $categoryName = trim((string) ($validated['category_other'] ?? ''))
-            ?: trim((string) ($validated['category_name'] ?? ''));
-        $subcategoryName = trim((string) ($validated['subcategory_other'] ?? ''))
-            ?: trim((string) ($validated['subcategory_name'] ?? ''));
 
         $gedungId = $spatial['building_id']
             ?? (isset($validated['gedung_id']) ? (int) $validated['gedung_id'] : null);
@@ -608,13 +678,13 @@ class PublicReportController extends Controller
         $candidates = $duplicateService->findDuplicates([
             'lat' => $lat,
             'lng' => $lng,
-            'area_group' => $validated['category_group'] ?? null,
+            'area_group' => $areaGroup,
             'gedung_id' => $gedungId,
             'building' => $buildingName,
             'category_name' => $categoryName,
             'subcategory_name' => $subcategoryName,
-            'lantai' => $validated['lantai'] ?? null,
-            'ruangan' => $validated['ruangan'] ?? null,
+            'lantai' => $isOutdoor ? null : ($validated['lantai'] ?? null),
+            'ruangan' => $isOutdoor ? null : ($validated['ruangan'] ?? null),
             'judul' => $validated['judul'] ?? null,
         ], Auth::id(), $voterIdentifier);
 
@@ -643,10 +713,11 @@ class PublicReportController extends Controller
         }
 
         $validated = $request->validate([
+            'vote' => ['nullable', 'string', 'in:setuju'],
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'comment' => ['nullable', 'string', 'max:1000'],
-            'photo_data' => ['required_without:photo', 'nullable', 'string'],
+            'photo_data' => ['nullable', 'string'],
             'photo' => [
                 'nullable',
                 'file',
@@ -656,7 +727,7 @@ class PublicReportController extends Controller
                 'max:5120',
             ],
         ], [
-            'photo_data.required_without' => 'Foto bukti pendukung wajib disertakan.',
+            'vote.in' => 'Pilihan voting pada konfirmasi kemiripan hanya mendukung suara setuju.',
             'photo.image' => 'File pendukung harus berupa gambar yang valid.',
             'photo.mimes' => 'Format foto pendukung harus berupa JPG, JPEG, PNG, atau WEBP.',
             'photo.mimetypes' => 'Tipe MIME foto pendukung tidak didukung. Gunakan JPEG, PNG, atau WEBP.',
@@ -666,16 +737,10 @@ class PublicReportController extends Controller
         if (! in_array($report->status, ['Voting', 'Menunggu'], true)) {
             $statusMessage = $report->status === 'Perbaikan'
                 ? 'Fasilitas pada laporan ini sedang dalam proses penanganan atau perbaikan BMN.'
-                : 'Laporan ini sudah tidak aktif menerima dukungan.';
+                : 'Laporan ini sudah tidak aktif menerima voting atau dukungan.';
 
             return response()->json([
                 'message' => $statusMessage,
-            ], 422);
-        }
-
-        if ($report->user_id !== null && (int) $report->user_id === (int) Auth::id()) {
-            return response()->json([
-                'message' => 'Anda adalah pelapor utama laporan ini sehingga tidak dapat menambahkan dukungan sendiri.',
             ], 422);
         }
 
@@ -697,7 +762,7 @@ class PublicReportController extends Controller
         $maxRadius = (float) ($report->voting_radius ?: 20);
         if ($distance > $maxRadius) {
             return response()->json([
-                'message' => 'Anda harus berada dalam radius maksimal ' . (int) $maxRadius . ' meter dari lokasi kerusakan untuk mendukung laporan ini (jarak saat ini: ' . round($distance, 1) . ' meter).',
+                'message' => 'Anda harus berada dalam radius maksimal ' . (int) $maxRadius . ' meter dari lokasi kerusakan untuk mengirim voting pada laporan ini (jarak saat ini: ' . round($distance, 1) . ' meter).',
                 'distance' => round($distance, 1),
                 'voting_radius' => (int) $maxRadius,
             ], 422);
@@ -715,33 +780,44 @@ class PublicReportController extends Controller
 
         if ($alreadySupported) {
             return response()->json([
-                'message' => 'Anda sudah pernah memberikan dukungan atau suara pada laporan ini.',
+                'message' => 'Anda sudah pernah memberikan voting atau dukungan pada laporan ini.',
             ], 422);
         }
+
+        $storedRelativePath = null;
+        $photoUrl = null;
 
         if ($request->hasFile('photo')) {
             $photoResult = $this->storeUploadedPhoto($request->file('photo'), 'votes');
-        } else {
-            $photoResult = $this->storeBase64Photo((string) ($validated['photo_data'] ?? ''), 'votes');
+            if (! $photoResult['ok']) {
+                return response()->json([
+                    'message' => $photoResult['error'],
+                    'errors' => ['photo' => [$photoResult['error']]],
+                ], 422);
+            }
+            $storedRelativePath = $photoResult['path'] ?? null;
+            $photoUrl = $photoResult['url'] ?? null;
+        } elseif ($request->filled('photo_data')) {
+            $photoResult = $this->storeBase64Photo((string) $validated['photo_data'], 'votes');
+            if (! $photoResult['ok']) {
+                return response()->json([
+                    'message' => $photoResult['error'],
+                    'errors' => ['photo' => [$photoResult['error']]],
+                ], 422);
+            }
+            $storedRelativePath = $photoResult['path'] ?? null;
+            $photoUrl = $photoResult['url'] ?? null;
         }
 
-        if (! $photoResult['ok']) {
-            return response()->json([
-                'message' => $photoResult['error'],
-                'errors' => ['photo' => [$photoResult['error']]],
-            ], 422);
-        }
-
-        $storedRelativePath = $photoResult['path'] ?? null;
-        $photoUrl = $photoResult['url'];
         $commentText = trim((string) ($validated['comment'] ?? ''));
+        $voteChoice = $validated['vote'] ?? 'setuju';
 
         try {
-            DB::transaction(function () use ($report, $currentUserId, $voterIdentifier, $commentText, $photoUrl, $voterLat, $voterLng) {
+            DB::transaction(function () use ($report, $currentUserId, $voterIdentifier, $voteChoice, $commentText, $photoUrl, $voterLat, $voterLng) {
                 $lockedReport = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
 
                 if (! in_array($lockedReport->status, ['Voting', 'Menunggu'], true)) {
-                    throw new \RuntimeException('Status laporan telah berubah dan tidak lagi menerima dukungan.');
+                    throw new \RuntimeException('Status laporan telah berubah dan tidak lagi menerima voting.');
                 }
 
                 $existsInTx = ReportVote::where('report_id', $lockedReport->id)
@@ -752,14 +828,14 @@ class PublicReportController extends Controller
                     ->exists();
 
                 if ($existsInTx) {
-                    throw new \RuntimeException('Anda sudah pernah memberikan dukungan atau suara pada laporan ini.');
+                    throw new \RuntimeException('Anda sudah pernah memberikan voting atau dukungan pada laporan ini.');
                 }
 
                 ReportVote::create([
                     'report_id' => $lockedReport->id,
                     'user_id' => $currentUserId,
                     'voter_identifier' => $voterIdentifier,
-                    'vote' => 'setuju',
+                    'vote' => $voteChoice,
                     'source' => ReportVote::SOURCE_DUPLICATE_SUPPORT,
                     'comment' => $commentText !== '' ? $commentText : null,
                     'photo_path' => $photoUrl,
@@ -786,7 +862,16 @@ class PublicReportController extends Controller
             throw $e;
         }
 
-        $successNotification = 'Dukungan dan foto pendukung Anda berhasil ditambahkan ke laporan tersebut!';
+        $freshReport = $report->fresh();
+        $setujuCount = max(
+            (int) ($freshReport?->voting ?? 0),
+            ReportVote::where('report_id', $report->id)->where('vote', 'setuju')->count()
+        );
+        $tidakCount = ReportVote::where('report_id', $report->id)->where('vote', 'tidak')->count();
+
+        $successNotification = $photoUrl !== null
+            ? 'Voting setuju dan foto bukti pendukung Anda berhasil dikirim ke laporan tersebut!'
+            : 'Voting setuju Anda berhasil dikirim ke laporan tersebut!';
         $redirectUrl = route('validasi', ['highlight' => $report->id]);
 
         if ($request->hasSession()) {
@@ -805,6 +890,11 @@ class PublicReportController extends Controller
                 'redirect_url' => $redirectUrl,
                 'report_id' => (int) $report->id,
                 'status' => $report->status,
+                'voting' => $setujuCount,
+                'setuju_count' => $setujuCount,
+                'tidak_count' => $tidakCount,
+                'has_voted' => true,
+                'user_vote' => $voteChoice,
             ]);
         }
 
@@ -833,6 +923,9 @@ class PublicReportController extends Controller
             'initial_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'initial_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric'],
+            'category_id' => ['nullable', 'integer'],
+            'category_name' => ['nullable', 'string', 'max:150'],
+            'subcategory_name' => ['required', 'string', 'max:150'],
             'category_group' => ['nullable', 'string', 'max:100'],
             'lantai' => ['nullable', 'string', 'max:50'],
             'ruangan' => ['nullable', 'string', 'max:100'],
@@ -850,12 +943,20 @@ class PublicReportController extends Controller
             'lng.required' => 'Koordinat lokasi (longitude) wajib disertakan.',
             'lng.numeric' => 'Koordinat lokasi (longitude) tidak valid.',
             'lng.between' => 'Koordinat lokasi (longitude) berada di luar rentang yang valid.',
+            'subcategory_name.required' => 'Pilih satu objek fasilitas yang rusak.',
             'lantai.max' => 'Pilihan lantai tidak valid (maksimal 50 karakter).',
             'ruangan.max' => 'Nama atau kode ruangan maksimal 100 karakter.',
             'severity_level.required' => 'Tingkat dampak kerusakan wajib dipilih.',
             'severity_level.in' => 'Pilihan tingkat dampak kerusakan tidak valid. Pilih Ringan, Sedang, atau Darurat.',
             'confirm_not_duplicate.boolean' => 'Status konfirmasi laporan duplikat tidak valid.',
         ]);
+
+        $resolvedTaxonomy = $this->resolveAndValidateCategoryObject(
+            $request->filled('category_id') ? (int) $request->input('category_id') : null,
+            $request->input('category_name'),
+            $request->input('subcategory_name')
+        );
+        $selectedCategory = $resolvedTaxonomy['category'];
 
         $lat = (float) $request->input('lat');
         $lng = (float) $request->input('lng');
@@ -908,23 +1009,11 @@ class PublicReportController extends Controller
                 ->with('error', 'Lokasi di Luar Zona UNTAN. Posisi Anda terdeteksi berada di luar area kampus Universitas Tanjungpura. Pengiriman laporan tidak dapat dilanjutkan karena fitur pelaporan hanya tersedia di dalam zona kampus UNTAN.');
         }
 
-        // Handle category names & area group
-        $categoryName = trim((string) $request->input('category_name', ''));
-        if ($request->filled('category_other')) {
-            $categoryName = trim((string) $request->input('category_other'));
-        }
-
-        $subcategoryName = trim((string) $request->input('subcategory_name', ''));
-        if ($request->filled('subcategory_other')) {
-            $subcategoryName = trim((string) $request->input('subcategory_other'));
-        }
-        $subcategoryName = $subcategoryName !== '' ? $subcategoryName : null;
-
-        $areaGroup = $duplicateService->resolveAreaGroup(
-            $request->input('category_group'),
-            $categoryName
-        );
-        $isOutdoor = $duplicateService->isOutdoorArea($areaGroup, $categoryName);
+        // Canonical category, single object chip, & indoor/outdoor scope derived strictly from database Category
+        $categoryName = $selectedCategory->nama;
+        $subcategoryName = $resolvedTaxonomy['object_name'];
+        $areaGroup = $selectedCategory->area_type;
+        $isOutdoor = $selectedCategory->isOutdoor();
 
         // Handle spatial geofence, building relation, & indoor floor/room separation
         $statusGeofence = $spatial['scope_geofence']

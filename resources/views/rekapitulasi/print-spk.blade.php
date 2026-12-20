@@ -70,23 +70,6 @@
             border-color: #c7d2fe;
         }
 
-        .btn-wa {
-            background: #059669;
-            color: #ffffff;
-            border: 1.5px solid #111827;
-            padding: 5px 10px;
-            font-size: 8pt;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            cursor: pointer;
-            box-shadow: 2px 2px 0 #111827;
-        }
-
-        .btn-wa:hover {
-            background: #047857;
-        }
-
         .spk-sheet {
             max-width: 210mm;
             margin: 0 auto 22px auto;
@@ -539,21 +522,6 @@
             text-align: center;
         }
 
-        .wa-toast {
-            position: fixed;
-            right: 20px;
-            bottom: 20px;
-            z-index: 9999;
-            background: #171717;
-            color: #ffffff;
-            border: 2px solid #10b981;
-            padding: 10px 16px;
-            font-size: 9pt;
-            font-weight: 800;
-            box-shadow: 4px 4px 0 #059669;
-            display: none;
-        }
-
         @media print {
             .no-print {
                 display: none !important;
@@ -585,8 +553,6 @@
     </style>
 </head>
 <body>
-
-    <div id="waToast" class="wa-toast no-print" role="status" aria-live="polite"></div>
 
     <div class="toolbar no-print">
         <div>
@@ -671,19 +637,13 @@
             };
         @endphp
         <div class="spk-sheet {{ ! $loop->last ? 'spk-page-break' : '' }}">
-            <!-- Bar Aksi Pratinjau (Tidak ikut tercetak) -->
+            <!-- Bar Info Pratinjau (Tidak ikut tercetak) -->
             <div class="sheet-action-bar no-print">
                 <div>
                     <strong>Lembar SPK #{{ $item['dispatch_order'] ?? ($index + 1) }}</strong>
                     — Prioritas: <strong>{{ $item['effective_severity_label'] }}</strong>
                     — Gedung: <strong>{{ $item['gedung_group_label'] ?? $item['gedung_display'] }}</strong>
                 </div>
-                <button type="button"
-                        class="btn-wa"
-                        data-wa-summary="{{ $item['wa_summary_text'] }}"
-                        onclick="copyWaSummaryFromAttr(this)">
-                    Salin Ringkasan untuk WA
-                </button>
             </div>
 
             <!-- 1. KOP SURAT / IDENTITAS UNIT PENERBIT -->
@@ -780,9 +740,12 @@
                         <td><strong>{{ $item['judul'] }}</strong></td>
                     </tr>
                     <tr>
-                        <td class="info-label">Kelompok &amp; Kategori Fasilitas</td>
+                        <td class="info-label">Kategori &amp; Objek Fasilitas</td>
                         <td>
-                            {{ $item['category_group'] }} — {{ $item['kategori'] }}
+                            @if (! empty($item['category_group']) && ! str_contains(mb_strtolower($item['kategori']), mb_strtolower($item['category_group'])))
+                                {{ $item['category_group'] }} —
+                            @endif
+                            {{ $item['kategori'] }}
                             @if ($item['subkategori'] !== '-')
                                 ({{ $item['subkategori'] }})
                             @endif
@@ -932,66 +895,5 @@
             <a href="{{ $backUrl }}" class="btn btn-print" style="margin-top: 12px;">&larr; Kembali ke Dashboard Rekapitulasi</a>
         </div>
     @endforelse
-
-    <script>
-        function showWaToast(message) {
-            const toast = document.getElementById('waToast');
-            if (!toast) return;
-            toast.textContent = message;
-            toast.style.display = 'block';
-            clearTimeout(window.__waToastTimer);
-            window.__waToastTimer = setTimeout(() => {
-                toast.style.display = 'none';
-            }, 2600);
-        }
-
-        function fallbackCopyText(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.top = '-9999px';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            let copied = false;
-            try {
-                copied = document.execCommand('copy');
-            } catch (err) {
-                copied = false;
-            }
-            document.body.removeChild(ta);
-            return copied;
-        }
-
-        async function copyWaSummaryFromAttr(btn) {
-            const text = btn.getAttribute('data-wa-summary') || '';
-            if (!text) return;
-
-            let ok = false;
-            if (navigator.clipboard && window.isSecureContext) {
-                try {
-                    await navigator.clipboard.writeText(text);
-                    ok = true;
-                } catch (e) {
-                    ok = fallbackCopyText(text);
-                }
-            } else {
-                ok = fallbackCopyText(text);
-            }
-
-            if (ok) {
-                const orig = btn.textContent;
-                btn.textContent = '✓ Ringkasan Tersalin';
-                showWaToast('Ringkasan tugas berhasil disalin ke clipboard untuk WhatsApp.');
-                setTimeout(() => {
-                    btn.textContent = orig;
-                }, 2000);
-            } else {
-                window.prompt('Salin manual ringkasan tugas berikut untuk WhatsApp:', text);
-            }
-        }
-    </script>
 </body>
 </html>

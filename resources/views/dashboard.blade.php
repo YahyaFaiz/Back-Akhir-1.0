@@ -138,7 +138,8 @@
                             (r.judul || '').toLowerCase().includes(q) ||
                             (r.lokasi || '').toLowerCase().includes(q) ||
                             (r.wilayah || '').toLowerCase().includes(q) ||
-                            (r.kategori || '').toLowerCase().includes(q);
+                            (r.kategori || '').toLowerCase().includes(q) ||
+                            (r.subkategori || '').toLowerCase().includes(q);
 
                         return matchStatus && matchSeverity && matchRegion && matchQuery;
                     });
@@ -459,6 +460,10 @@
                         const stHex = statusColorHex[r.status] || '#4f46e5';
                         const sevHex = severityColorHex[r.severity_key] || '#059669';
 
+                        const kategoriPopup = r.subkategori && r.subkategori !== '-'
+                            ? `${r.kategori} • ${r.subkategori}`
+                            : r.kategori;
+
                         marker.bindPopup(`
                             <div class="min-w-[200px] max-w-[240px] space-y-1.5 text-xs">
                                 <div class="flex items-center justify-between gap-1.5">
@@ -466,6 +471,7 @@
                                     <span class="text-[10px] text-neutral-400">${this.escapeHtml(r.tanggal_singkat)}</span>
                                 </div>
                                 <div class="font-bold text-neutral-900 leading-snug">${this.escapeHtml(r.judul)}</div>
+                                <div class="text-[11px] font-semibold text-neutral-700 leading-tight">${this.escapeHtml(kategoriPopup)}</div>
                                 <div class="text-[11px] text-neutral-600 leading-tight">${this.escapeHtml(r.lokasi)}</div>
                                 <div class="flex flex-wrap items-center gap-1 pt-0.5">
                                     <span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-white" style="background:${sevHex}">
@@ -899,7 +905,7 @@
                                     <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
                                         <span class="truncate max-w-[220px]" :title="item.lokasi" x-text="item.lokasi"></span>
                                         <span>&bull;</span>
-                                        <span class="truncate" x-text="item.kategori"></span>
+                                        <span class="truncate" x-text="item.subkategori && item.subkategori !== '-' ? `${item.kategori} • ${item.subkategori}` : item.kategori"></span>
                                     </div>
                                 </div>
 
@@ -1098,7 +1104,7 @@
                                 <span class="block text-[10px] text-neutral-500" x-text="selectedItem.wilayah"></span>
                             </div>
                             <div>
-                                <span class="text-[10px] font-bold uppercase text-neutral-400 block">Kategori</span>
+                                <span class="text-[10px] font-bold uppercase text-neutral-400 block">Kategori &amp; Objek</span>
                                 <strong class="text-neutral-900 dark:text-white" x-text="selectedItem.kategori"></strong>
                                 <span class="block text-[10px] text-neutral-500" x-text="selectedItem.subkategori"></span>
                             </div>

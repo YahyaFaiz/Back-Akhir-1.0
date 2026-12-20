@@ -586,7 +586,10 @@
                             <td>
                                 <div class="bold">{{ $item['judul'] }}</div>
                                 <div class="subtext">
-                                    {{ $item['category_group'] }} — {{ $item['kategori'] }}
+                                    @if (! empty($item['category_group']) && ! str_contains(mb_strtolower($item['kategori']), mb_strtolower($item['category_group'])))
+                                        {{ $item['category_group'] }} —
+                                    @endif
+                                    {{ $item['kategori'] }}
                                     @if ($item['subkategori'] !== '-')
                                         / {{ $item['subkategori'] }}
                                     @endif

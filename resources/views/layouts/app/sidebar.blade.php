@@ -56,7 +56,7 @@
                             @if (auth()->user()?->isSuperAdmin())
                                 <flux:sidebar.item icon="tag" :href="route('kelolaketegori')"
                                     :current="request()->routeIs('kelolaketegori')" wire:navigate>
-                                    {{ __('Kategori & Subkategori') }}
+                                    {{ __('Kelola Kategori') }}
                                 </flux:sidebar.item>
                             @endif
 

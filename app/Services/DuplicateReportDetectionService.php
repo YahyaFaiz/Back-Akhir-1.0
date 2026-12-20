@@ -73,37 +73,39 @@ class DuplicateReportDetectionService
     private const OBJECT_SYNONYM_GROUPS = [
         'ac' => ['ac', 'pendingin', 'air conditioner', 'blower ac'],
         'proyektor' => ['proyektor', 'projector', 'infocus', 'layar proyektor'],
+        'lampu_taman' => ['lampu taman', 'penerangan outdoor', 'lampu jalan'],
         'lampu' => ['lampu', 'penerangan', 'bohlam', 'neon'],
         'stopkontak' => ['stopkontak', 'sakelar', 'saklar', 'colokan', 'panel listrik', 'mcb'],
         'audio' => ['audio', 'sound system', 'speaker', 'mikrofon', 'mic'],
         'kursi' => ['kursi', 'bangku kuliah'],
         'meja' => ['meja'],
         'papan_tulis' => ['papan tulis', 'whiteboard'],
-        'podium' => ['podium', 'mimbar'],
-        'pintu' => ['pintu', 'gagang pintu', 'kunci pintu', 'engsel pintu', 'grendel'],
-        'jendela' => ['jendela', 'kaca jendela', 'tirai', 'gorden'],
-        'plafon' => ['plafon', 'atap', 'eternit'],
-        'lantai_dinding' => ['keramik', 'ubin', 'lantai kelas', 'dinding', 'tembok'],
+        'podium' => ['podium', 'mimbar', 'loket'],
+        'pintu' => ['pintu', 'pintu kunci', 'gagang pintu', 'kunci pintu', 'engsel pintu', 'grendel'],
+        'jendela' => ['jendela', 'kaca', 'kaca jendela', 'tirai', 'gorden'],
+        'plafon' => ['plafon', 'kebocoran', 'atap', 'eternit'],
+        'lantai_dinding' => ['lantai dinding', 'keramik', 'ubin', 'lantai kelas', 'dinding', 'tembok'],
         'komputer' => ['komputer', 'pc', 'monitor', 'keyboard', 'mouse'],
-        'alat_praktikum' => ['alat praktikum', 'instrumen lab', 'alat ukur'],
-        'jaringan' => ['internet', 'kabel lan', 'port lan', 'wifi', 'wi-fi', 'switch'],
-        'exhaust' => ['exhaust fan', 'ventilasi', 'sirkulasi udara', 'lemari asam'],
-        'lemari' => ['lemari', 'loker', 'rak penyimpanan', 'lemari arsip'],
-        'apar_k3' => ['apar', 'p3k', 'emergency shower', 'eyewash'],
+        'alat_praktikum' => ['alat praktikum', 'instrumen lab', 'alat ukur', 'perangkat studio'],
+        'jaringan' => ['internet', 'kabel lan', 'port lan', 'lan', 'wifi', 'wi-fi', 'wi fi', 'switch', 'jaringan lan'],
+        'exhaust' => ['kipas', 'kipas angin', 'exhaust', 'exhaust fan', 'ventilasi', 'sirkulasi udara', 'lemari asam'],
+        'lemari' => ['lemari', 'loker', 'rak penyimpanan', 'lemari arsip', 'rak'],
+        'apar_k3' => ['apar', 'p3k', 'peralatan k3', 'emergency shower', 'eyewash'],
         'kloset' => ['kloset', 'flush', 'closet'],
         'wastafel' => ['wastafel', 'cermin'],
-        'keran' => ['keran', 'kran', 'jet shower', 'shower', 'tempat wudhu'],
-        'saluran_air' => ['floor drain', 'saluran air', 'tergenang', 'drainase', 'selokan', 'grating'],
+        'keran' => ['keran', 'kran', 'jet shower', 'shower'],
+        'saluran_air' => ['floor drain', 'saluran air', 'mampet', 'tergenang', 'drainase', 'selokan', 'grating'],
         'koridor' => ['koridor', 'selasar'],
         'tangga' => ['tangga', 'railing', 'pegangan tangga'],
         'hall' => ['hall', 'lobby', 'area tunggu'],
-        'mushola' => ['mushola', 'musala'],
-        'lift_ramp' => ['lift', 'elevator', 'jalur disabilitas', 'ramp'],
-        'parkiran' => ['parkiran', 'area parkir', 'paving', 'aspal', 'marka'],
+        'mushola' => ['mushola', 'musala', 'tempat wudhu'],
+        'lift_ramp' => ['lift', 'elevator', 'jalur disabilitas', 'ramp', 'ramp disabilitas'],
+        'parkiran' => ['parkiran', 'area parkir', 'jalan', 'paving', 'aspal', 'marka'],
         'kanopi_portal' => ['kanopi', 'palang', 'portal'],
-        'trotoar' => ['pedestrian', 'trotoar'],
-        'signage' => ['papan penunjuk', 'signage', 'papan nama'],
-        'taman' => ['taman', 'bangku taman', 'gazebo'],
+        'trotoar' => ['pedestrian', 'trotoar', 'jalur pedestrian'],
+        'signage' => ['papan arah', 'papan penunjuk', 'signage', 'papan nama'],
+        'taman' => ['taman', 'bangku taman', 'bangku luar', 'gazebo'],
+        'tempat_sampah' => ['tempat sampah', 'bak sampah', 'tong sampah'],
     ];
 
     /**
@@ -141,13 +143,8 @@ class DuplicateReportDetectionService
     public function isOutdoorArea(?string $areaGroup, ?string $categoryName = null): bool
     {
         $resolvedGroup = $this->resolveAreaGroup($areaGroup, $categoryName);
-        if ($resolvedGroup === null || $resolvedGroup === '') {
-            return false;
-        }
 
-        $lower = mb_strtolower($resolvedGroup);
-
-        return str_contains($lower, 'outdoor') || str_contains($lower, 'area luar');
+        return Category::isOutdoorGroup($resolvedGroup, $categoryName);
     }
 
     /**
@@ -476,7 +473,7 @@ class DuplicateReportDetectionService
                 'voting_radius' => $votingRadius,
                 'within_voting_radius' => $withinRadius,
                 'support_count' => $supportCount,
-                'can_support' => $canSupportStatus && ! $isOwnReport && ! $alreadySupported && $withinRadius,
+                'can_support' => $canSupportStatus && ! $alreadySupported && $withinRadius,
                 'can_support_status' => $canSupportStatus,
                 'already_supported' => $alreadySupported,
                 'is_own_report' => $isOwnReport,
@@ -942,11 +939,25 @@ class DuplicateReportDetectionService
             return [];
         }
 
+        // Prevent "Lampu Taman" from simultaneously matching standalone "Taman" or indoor "Lampu"
+        $hasLampuTaman = (bool) preg_match('/\blampu\s+taman\b/u', $norm);
+        $normWithoutLampuTaman = $hasLampuTaman
+            ? (' ' . trim((string) preg_replace('/\blampu\s+taman\b/u', ' ', $norm)) . ' ')
+            : $norm;
+
         $matched = [];
         foreach (self::OBJECT_SYNONYM_GROUPS as $groupKey => $phrases) {
+            $haystack = in_array($groupKey, ['taman', 'lampu'], true)
+                ? $normWithoutLampuTaman
+                : $norm;
+
+            if (trim($haystack) === '') {
+                continue;
+            }
+
             foreach ($phrases as $phrase) {
                 $normPhrase = $this->normalizeBasicText($phrase);
-                if ($normPhrase !== '' && preg_match('/\b' . preg_quote($normPhrase, '/') . '\b/u', $norm)) {
+                if ($normPhrase !== '' && preg_match('/\b' . preg_quote($normPhrase, '/') . '\b/u', $haystack)) {
                     $matched[] = $groupKey;
                     break;
                 }

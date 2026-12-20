@@ -2,7 +2,7 @@
 @section('body-class', 'bg-white')
 @section('content')
 
-<div class="mx-auto max-w-6xl sm:px-6 lg:px-8 py-2 sm:py-4">
+<div class="mx-auto max-w-7xl sm:px-6 lg:px-8 py-2 sm:py-4">
     <style>
         [x-cloak] { display: none !important; }
     </style>
@@ -140,7 +140,7 @@
 
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-extrabold uppercase tracking-wider text-neutral-500">Status Akun</span>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm text-[11px] font-extrabold uppercase tracking-wider border-2 {{ $user->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-red-50 text-red-700 border-red-300' }}">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm text-[11px] font-extrabold uppercase tracking-wider border-2 {{ $user->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-400' : 'bg-red-50 text-red-700 border-red-400' }}">
                             {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
                         </span>
                     </div>
@@ -258,7 +258,7 @@
                                 placeholder="Masukkan password saat ini"
                                 class="w-full rounded-sm border-2 border-neutral-400 bg-white pl-3.5 pr-16 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none">
                             <button type="button" @click="showCurrent = !showCurrent"
-                                class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
+                                class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border-2 border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
                                 x-text="showCurrent ? 'Tutup' : 'Lihat'"></button>
                         </div>
                         @error('current_password')
@@ -277,7 +277,7 @@
                                     placeholder="Minimal 8 karakter"
                                     class="w-full rounded-sm border-2 border-neutral-400 bg-white pl-3.5 pr-16 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none">
                                 <button type="button" @click="showNew = !showNew"
-                                    class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
+                                    class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border-2 border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
                                     x-text="showNew ? 'Tutup' : 'Lihat'"></button>
                             </div>
                             @error('password')
@@ -295,7 +295,7 @@
                                     placeholder="Ulangi password baru"
                                     class="w-full rounded-sm border-2 border-neutral-400 bg-white pl-3.5 pr-16 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none">
                                 <button type="button" @click="showConfirm = !showConfirm"
-                                    class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
+                                    class="absolute right-2.5 top-2 px-2 py-1 text-[10px] font-black uppercase tracking-wider border-2 border-neutral-400 bg-neutral-50 text-neutral-700 rounded-sm hover:border-neutral-900"
                                     x-text="showConfirm ? 'Tutup' : 'Lihat'"></button>
                             </div>
                             @error('password_confirmation')

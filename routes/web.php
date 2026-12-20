@@ -59,19 +59,21 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::delete('geofence/{geofence}', [GeofenceController::class, 'destroy'])->name('geofence.destroy');
 });
 
-// ─── Kategori Management ────────────────────────────────────────────
+// ─── Kategori & Objek Management ────────────────────────────────────
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
-
     Route::get('kelolaketegori', [CategoryController::class, 'index'])->name('kelolaketegori');
 
-    // Groups
-    Route::post('category-group', [CategoryController::class, 'storeGroup'])->name('category-group.store');
-    Route::delete('category-group/{name}', [CategoryController::class, 'destroyGroup'])->name('category-group.destroy');
-
-    // Categories
+    // Kategori Utama
     Route::post('category', [CategoryController::class, 'store'])->name('category.store');
     Route::put('category/{category}', [CategoryController::class, 'update'])->name('category.update');
+    Route::patch('category/{category}/toggle-status', [CategoryController::class, 'toggleStatus'])->name('category.toggle-status');
     Route::delete('category/{category}', [CategoryController::class, 'destroy'])->name('category.destroy');
+
+    // Chip Objek pada Kategori Utama
+    Route::post('category/{category}/objects', [CategoryController::class, 'storeObject'])->name('category.objects.store');
+    Route::put('category/{category}/objects/{objectIndex}', [CategoryController::class, 'updateObject'])->whereNumber('objectIndex')->name('category.objects.update');
+    Route::patch('category/{category}/objects/{objectIndex}/toggle-status', [CategoryController::class, 'toggleObjectStatus'])->whereNumber('objectIndex')->name('category.objects.toggle-status');
+    Route::delete('category/{category}/objects/{objectIndex}', [CategoryController::class, 'destroyObject'])->whereNumber('objectIndex')->name('category.objects.destroy');
 });
 
 // ─── Admin Management ───────────────────────────────────────────────

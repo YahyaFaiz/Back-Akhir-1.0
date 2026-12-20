@@ -37,6 +37,8 @@ class ReportController extends Controller
         if (! empty($searchQuery)) {
             $baseQuery->where(function ($q) use ($searchQuery) {
                 $q->where('judul', 'like', "%{$searchQuery}%")
+                    ->orWhere('kategori', 'like', "%{$searchQuery}%")
+                    ->orWhere('detail_kategori', 'like', "%{$searchQuery}%")
                     ->orWhere('lokasi_fisik', 'like', "%{$searchQuery}%")
                     ->orWhere('email_pelapor', 'like', "%{$searchQuery}%");
             });
@@ -81,11 +83,16 @@ class ReportController extends Controller
         $pagination = $recapService->paginateRecords($dataset['records'], $request, (int) $filters['per_page']);
 
         $master = $dataset['master'];
+        $activeCategoryNames = $master['categories']->pluck('nama')->all();
+        $historicalCategoryNames = array_values(array_diff(
+            array_keys($master['subcategories_by_category']),
+            $activeCategoryNames
+        ));
+        sort($historicalCategoryNames);
         $categoryNames = array_values(array_unique(array_merge(
-            $master['categories']->pluck('nama')->all(),
-            array_keys($master['subcategories_by_category'])
+            $activeCategoryNames,
+            $historicalCategoryNames
         )));
-        sort($categoryNames);
 
         return view('rekapitulasi', [
             'user' => $user,

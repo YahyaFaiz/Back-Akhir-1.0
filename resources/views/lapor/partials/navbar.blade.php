@@ -110,7 +110,8 @@
             <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Logo -->
                 <a href="{{ route('home') }}"
-                    class="text-lg sm:text-xl font-black text-neutral-900 tracking-wider flex items-center gap-2">
+                    class="text-lg sm:text-xl font-black text-neutral-900 tracking-wider flex items-center gap-2 shrink-0">
+                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-7 h-7 rounded-sm border-2 border-neutral-900 bg-white shrink-0">
                     <span>TA</span>
                 </a>
 
@@ -169,16 +170,16 @@
                     @endauth
                 </ul>
 
-                <!-- Tombol Install Aplikasi LaporUNTAN (Tampil hanya saat memenuhi syarat instalasi / iOS Safari non-standalone) -->
+                <!-- Tombol install app laporuntan (Tampil hanya saat memenuhi syarat instalasi / iOS Safari non-standalone) -->
                 <button type="button"
                     x-show="showInstallButton"
                     x-cloak
                     @click="triggerInstallApp()"
-                    title="Install Aplikasi LaporUNTAN"
-                    aria-label="Install Aplikasi LaporUNTAN"
+                    title="install app laporuntan"
+                    aria-label="install app laporuntan"
                     class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border-2 border-neutral-900 bg-amber-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#171717] hover:bg-amber-300 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#171717] transition-all cursor-pointer shrink-0">
-                    <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-xs border border-neutral-900 bg-white shrink-0">
-                    <span class="hidden xl:inline">Install Aplikasi LaporUNTAN</span>
+                    <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-sm border border-neutral-900 bg-white shrink-0">
+                    <span class="hidden xl:inline">install app laporuntan</span>
                     <span class="xl:hidden">Install</span>
                 </button>
 
@@ -268,13 +269,14 @@
         x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
         x-transition:leave="transform transition ease-in duration-150" x-transition:leave-start="translate-x-0"
         x-transition:leave-end="-translate-x-full"
-        class="fixed left-0 top-0 z-[70] h-[100dvh] w-72 bg-white border-r-2 border-neutral-900 shadow-xl sm:hidden flex flex-col justify-between"
+        class="fixed left-0 top-0 z-[70] h-[100dvh] w-72 bg-white border-r-2 border-neutral-900 shadow-[6px_0_0_rgba(23,23,23,0.18)] sm:hidden flex flex-col justify-between"
         role="dialog" aria-modal="true">
         <div>
             <!-- Header sidebar -->
             <div class="flex items-center justify-between px-4 py-4 border-b-2 border-neutral-200">
                 <a href="{{ route('home') }}" class="text-lg font-black text-neutral-900 tracking-wider flex items-center gap-2">
-                    TA
+                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-7 h-7 rounded-sm border-2 border-neutral-900 bg-white shrink-0">
+                    <span>TA</span>
                 </a>
                 <button type="button" @click="mnav = false"
                     class="inline-flex items-center justify-center rounded-md border-2 border-neutral-400 px-2.5 py-2 text-neutral-700 hover:border-neutral-900 hover:bg-neutral-100 transition"
@@ -302,12 +304,12 @@
                     @endif
                 @endauth
 
-                <!-- Tombol Install Aplikasi LaporUNTAN di Drawer Mobile -->
+                <!-- Tombol install app laporuntan di Drawer Mobile -->
                 <div x-show="showInstallButton" x-cloak class="pt-2">
                     <button type="button" @click="triggerInstallApp()"
                         class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border-2 border-neutral-900 bg-amber-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#171717] hover:bg-amber-300 transition">
-                        <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-xs border border-neutral-900 bg-white shrink-0">
-                        <span>Install Aplikasi LaporUNTAN</span>
+                        <img src="/icons/icon.svg" alt="" class="w-4 h-4 rounded-sm border border-neutral-900 bg-white shrink-0">
+                        <span>install app laporuntan</span>
                     </button>
                 </div>
             </div>
@@ -357,9 +359,9 @@
             </div>
             <div class="flex items-center justify-between px-5 py-3 sm:py-3.5 bg-neutral-900 text-white border-b-2 border-neutral-900 shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-6 h-6 rounded-xs border border-white bg-white">
+                    <img src="/icons/icon.svg" alt="LaporUNTAN" class="w-6 h-6 rounded-sm border border-white bg-white">
                     <h3 id="ios-install-title" class="text-xs sm:text-sm font-black uppercase tracking-wider">
-                        Install Aplikasi LaporUNTAN (iOS)
+                        install app laporuntan (iOS)
                     </h3>
                 </div>
                 <button type="button" @click="closeIosGuideModal()"
@@ -377,19 +379,19 @@
 
                 <ol class="space-y-3 text-xs sm:text-sm font-bold text-neutral-800">
                     <li class="flex items-start gap-3 p-2.5 rounded-sm border-2 border-neutral-300 bg-neutral-50">
-                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">1</span>
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">1</span>
                         <div>
                             Ketuk tombol <strong>Share / Bagikan</strong> (ikon kotak dengan panah ke atas) pada bilah navigasi Safari.
                         </div>
                     </li>
                     <li class="flex items-start gap-3 p-2.5 rounded-sm border-2 border-neutral-300 bg-neutral-50">
-                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">2</span>
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">2</span>
                         <div>
                             Gulir daftar menu ke bawah lalu pilih <strong>Add to Home Screen</strong> (<em>Tambah ke Layar Utama</em>).
                         </div>
                     </li>
                     <li class="flex items-start gap-3 p-2.5 rounded-sm border-2 border-neutral-300 bg-neutral-50">
-                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">3</span>
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border-2 border-neutral-900 bg-amber-400 text-neutral-900 font-black text-xs">3</span>
                         <div>
                             Ketuk <strong>Add / Tambah</strong> di pojok kanan atas untuk memasang ikon <strong>LaporUNTAN</strong>.
                         </div>
@@ -398,7 +400,7 @@
 
                 <div class="pt-2 flex justify-end">
                     <button type="button" @click="closeIosGuideModal()"
-                        class="w-full sm:w-auto px-5 py-2.5 rounded-sm border-2 border-neutral-900 bg-neutral-900 text-white text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-800 transition">
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-md border-2 border-neutral-900 bg-neutral-900 text-white text-xs font-black uppercase tracking-wider shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-800 transition">
                         Mengerti
                     </button>
                 </div>
@@ -441,10 +443,10 @@
             <span class="text-[10px] font-black uppercase tracking-wide leading-tight">Validasi</span>
         </a>
 
-        <!-- 3. LAPOR (TOMBOL UTAMA MENONJOL DI BAGIAN TENGAH) -->
+            <!-- 3. LAPOR (TOMBOL UTAMA MENONJOL DI BAGIAN TENGAH) -->
         <a href="{{ route('lapor') }}"
             aria-current="{{ $isLaporActive ? 'page' : 'false' }}"
-            class="relative -mt-3.5 flex flex-col items-center justify-center gap-0.5 min-h-[54px] px-1.5 py-1.5 rounded-lg border-2 border-neutral-900 transition-all active:translate-x-[1px] active:translate-y-[1px] {{ $isLaporActive ? 'bg-amber-400 text-neutral-900 shadow-[3px_3px_0_#171717]' : 'bg-neutral-900 text-white shadow-[3px_3px_0_#9ca3af]' }}">
+            class="relative -mt-3.5 flex flex-col items-center justify-center gap-0.5 min-h-[54px] px-1.5 py-1.5 rounded-md border-2 border-neutral-900 transition-all active:translate-x-[1px] active:translate-y-[1px] {{ $isLaporActive ? 'bg-amber-400 text-neutral-900 shadow-[3px_3px_0_#171717]' : 'bg-neutral-900 text-white shadow-[3px_3px_0_#9ca3af]' }}">
             <span class="inline-flex items-center justify-center w-6 h-6 rounded-sm {{ $isLaporActive ? 'bg-neutral-900 text-amber-300' : 'bg-amber-400 text-neutral-900 border border-neutral-900' }}">
                 <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />

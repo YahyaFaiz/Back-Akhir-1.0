@@ -883,21 +883,22 @@ class ReportRecapService
             })->values();
         }
 
-        $categories = Category::orderBy('group')->orderBy('nama')->get();
+        $allCategories = Category::orderBy('id')->get();
+        $categories = $allCategories->where('is_active', true)->values();
         $categoryGroupMap = [];
         $subcategoriesByCategory = [];
 
+        foreach ($allCategories as $cat) {
+            $categoryGroupMap[mb_strtolower($cat->nama)] = $cat->isLegacy()
+                ? ($cat->group ?: Category::AREA_INDOOR)
+                : $cat->area_type;
+        }
+
         foreach ($categories as $cat) {
-            $categoryGroupMap[mb_strtolower($cat->nama)] = $cat->group ?: 'Fasilitas Umum';
-            $subs = [];
-            if (is_array($cat->subkategori)) {
-                foreach ($cat->subkategori as $sub) {
-                    $subName = is_array($sub) ? ($sub['nama'] ?? null) : (is_string($sub) ? $sub : null);
-                    if ($subName && $subName !== 'Lainnya (Sebutkan)') {
-                        $subs[] = $subName;
-                    }
-                }
-            }
+            $subs = array_map(
+                fn (array $obj): string => $obj['nama'],
+                $cat->normalizedObjects()
+            );
             $subcategoriesByCategory[$cat->nama] = array_values(array_unique($subs));
         }
 
@@ -1141,29 +1142,6 @@ class ReportRecapService
             : self::LABEL_LOKASI_LAINNYA;
         $googleMapsUrl = $coordInfo['google_maps_url'] ?? null;
 
-        $detailLokasiWa = $lokasiFisik !== ''
-            ? $lokasiFisik
-            : ($detailRuang ?? ($scopeRaw !== '' ? $scopeRaw : '-'));
-        $kategoriWa = ($subkategori !== '' && $subkategori !== '-')
-            ? "{$kategori} - {$subkategori}"
-            : "{$kategori} - -";
-
-        $waSummaryText = implode("\n", [
-            'TUGAS PERBAIKAN LaporUNTAN',
-            '',
-            "Kode Laporan: {$report->kode_laporan}",
-            "Prioritas: {$effectiveSeverityLabel}",
-            "Gedung: {$gedungGroupLabel}",
-            "Lokasi: {$detailLokasiWa}",
-            "Judul: {$report->judul}",
-            "Kategori: {$kategoriWa}",
-            '',
-            'Lokasi Google Maps:',
-            $googleMapsUrl ?? 'Lokasi Maps tidak tersedia',
-            '',
-            'Nomor SPK: '.($nomorSpk ?? '-'),
-        ]);
-
         return [
             'id' => (int) $report->id,
             'kode_laporan' => $report->kode_laporan,
@@ -1217,7 +1195,6 @@ class ReportRecapService
             'lat_clean' => $coordInfo['lat_clean'] ?? null,
             'lng_clean' => $coordInfo['lng_clean'] ?? null,
             'google_maps_url' => $googleMapsUrl,
-            'wa_summary_text' => $waSummaryText,
             'foto_url' => ! empty($report->foto_url) ? asset($report->foto_url) : null,
             'foto_raw_path' => $report->foto_url,
         ];
