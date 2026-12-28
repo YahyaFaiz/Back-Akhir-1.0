@@ -20,12 +20,12 @@ Arah desain proyek ini mengusung komposisi **60% Modern Formal + 40% Gaya Komik 
 
 Berdasarkan pemeriksaan kode tampilan (`resources/views/`), saat ini terdapat **dua kelompok gaya visual** di dalam aplikasi:
 
-### A. Modul Publik & Pelapor (`welcome.blade.php` & `resources/views/lapor/*`)
-Sudah menerapkan arah desain **60% Modern Formal + 40% Controlled Comic**:
+### A. Modul Publik, Pelapor, & Auth (`welcome.blade.php`, `resources/views/lapor/*`, `resources/views/layouts/auth/simple.blade.php`)
+Menerapkan arah desain **60% Modern Formal + 40% Controlled Comic** versi **Borderless + Hard Offset Shadow** (hasil pembaruan audit desain halaman pelapor):
 - **Latar Utama**: Putih bersih (`bg-white`) dan abu sangat muda (`bg-neutral-50` / `bg-neutral-100`).
-- **Garis & Bayangan**: Menggunakan `border-2 border-neutral-400` atau `border-2 border-neutral-900` dengan bayangan bergeser `shadow-[4px_4px_0_#9ca3af]`, `shadow-[6px_6px_0_#9ca3af]`, hingga `shadow-[8px_8px_0_#171717]`.
+- **Garis & Bayangan (Diperbarui)**: Garis luar (`border-2`) pada *card*, panel, modal, dan tombol utama telah dihapus pada [`welcome.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/welcome.blade.php), [`validasi.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/validasi.blade.php), [`buatLaporan.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/buatLaporan.blade.php), [`riwayatStatusLaporan.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/riwayatStatusLaporan.blade.php), [`settings.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/settings.blade.php), serta layout auth ([`simple.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/layouts/auth/simple.blade.php), [`login.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/pages/auth/login.blade.php), [`register.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/pages/auth/register.blade.php)). **Bayangan bergeser (`shadow-[4px_4px_0_#9ca3af]`, `shadow-[3px_3px_0_#9ca3af]`, hingga `shadow-[6px_6px_0_#171717]` / `shadow-[8px_8px_0_#171717]`) tetap dipertahankan** sebagai penegas hierarki visual.
 - **Interaksi**: Efek tekan bergeser `hover:translate-x-[2px] hover:translate-y-[2px]` atau `hover:-translate-y-0.5`.
-- **Elemen Khusus**: Pada `welcome.blade.php`, terdapat animasi latar `.welcome-ambient` (gradasi radial biru lembut) di belakang kartu hero & peta, serta filter peta `grayscale(100%) contrast(105%)` pada peta beranda.
+- **Elemen Khusus**: Pada `welcome.blade.php`, terdapat animasi latar `.welcome-ambient` (gradasi radial biru lembut) di belakang kartu hero & peta, serta filter peta `grayscale(100%) contrast(1.1)` pada peta beranda.
 
 ### B. Modul Admin, Auth, & Pengaturan (`layouts/app/*`, `dashboard.blade.php`, `laporanmasuk.blade.php`, dll.)
 Masih menggunakan bawaan **Livewire Flux UI Starter Kit (SaaS Modern)**:
@@ -142,15 +142,20 @@ Pada halaman beranda terdapat efek pendaran radial (`.welcome-ambient`):
 
 ---
 
-## 8. Rekomendasi Perbaikan Konsistensi UI/UX (Tanpa Mengubah Kode Saat Ini)
+## 8. Status & Rekomendasi Perbaikan Konsistensi UI/UX (Audit Terbaru — Desember 2026)
 
-Temuan inkonsistensi visual berikut dicatat untuk dikerjakan pada tahap perbaikan berikutnya sesuai [`docs/ROADMAP.md`](./ROADMAP.md):
+### A. Sudah Diterapkan pada Halaman Pelapor & Auth
+1. **Gaya *Borderless Card & Button* dengan *Hard Offset Shadow* Utuh**:
+   - Seluruh garis luar (`border-2`) pada *card*, panel, modal, dan tombol utama telah dihapus pada [`welcome.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/welcome.blade.php), [`validasi.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/validasi.blade.php), [`buatLaporan.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/buatLaporan.blade.php), [`riwayatStatusLaporan.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/riwayatStatusLaporan.blade.php), [`settings.blade.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/resources/views/lapor/pages/settings.blade.php), serta halaman auth (`simple.blade.php`, `login.blade.php`, `register.blade.php`). Seluruh bayangan bergeser (`shadow-[...]`) tetap dipertahankan.
+2. **Isolasi *Stacking Context* / *Z-Index* Peta Validasi (`validasi.blade.php`)**:
+   - Pembungkus peta diberi `relative isolate z-0`, seluruh *overlay* peta (**Semua Titik**, **Info Peta**, legenda, kartu pratinjau marker) diturunkan ke `z-20`/`z-30`, dan modal detail/voting dinaikkan ke `z-[55]` agar tidak tertembus elemen peta di layar mobile/tablet.
+3. **Harmonisasi Warna Status Laporan & Navigasi Seluler**:
+   - Warna badge 5 status laporan (**Menunggu** = Amber, **Voting** = Biru, **Perbaikan** = Indigo, **Selesai** = Hijau, **Ditolak** = Merah) sudah seragam di halaman pelapor, dan navigasi seluler dilengkapi *bottom navigation bar* (`lapor/partials/navbar.blade.php`).
 
-1. **Penyeragaman Warna Status Laporan**:
-   - Di `welcome.blade.php`, status `'Voting'` diberi warna hijau (`#22c55e`), sedangkan di `laporanmasuk.blade.php` menggunakan biru (`blue-500`) dan `'Selesai'` menggunakan hijau (`emerald-500`). Disarankan menyeragamkan: **Menunggu** = Amber (`#f59e0b`), **Voting** = Biru (`#2563eb`), **Perbaikan** = Indigo/Ungu (`#4f46e5`), **Selesai** = Hijau (`#059669`), **Ditolak** = Merah (`#ef4444`).
-2. **Penyelarasan Ketebalan Border di Halaman Publik**:
-   - Sebagian kartu di `buatLaporan.blade.php` dan `riwayatStatusLaporan.blade.php` menggunakan `border-neutral-400` dengan bayangan `#9ca3af`, sedangkan sebagian elemen di `validasi.blade.php` menggunakan `border-neutral-900` dengan bayangan `#171717`. Disarankan menstandarkan kartu konten biasa dengan `border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af]` dan elemen aktif/utama dengan `border-2 border-neutral-900 shadow-[4px_4px_0_#171717]`.
-3. **Pembersihan Duplikasi Tag Leaflet di View Publik**:
-   - Hapus pemuatan ulang CSS/JS Leaflet di dalam `welcome.blade.php`, `buatLaporan.blade.php`, dan `riwayatStatusLaporan.blade.php` karena sudah dimuat secara terpusat di `lapor/partials/head.blade.php`.
-4. **Kelengkapan Menu Drawer Seluler (`lapor/partials/navbar.blade.php`)**:
-   - Tambahkan tautan **Riwayat Laporan** dan tombol **Login / Logout / Dashboard** pada menu *drawer* seluler agar setara dengan navigasi desktop, serta perbaiki tautan kosong `<a href="">Settings</a>`.
+### B. Rekomendasi Lanjutan (Opsional)
+1. **Penyelarasan Input & Elemen Sekunder di Halaman Pelapor**:
+   - Sebagian tombol kecil sekunder, badge header, dan *input* pada `validasi.blade.php`, `buatLaporan.blade.php`, dan `riwayatStatusLaporan.blade.php` masih menggunakan `border-2`; dapat diselaraskan ke permukaan `bg-neutral-100` tanpa border seperti halaman auth jika ingin 100% *borderless*.
+2. **Navbar Publik (`lapor/partials/navbar.blade.php`)**:
+   - Pertimbangkan menghapus `border-b-2 border-neutral-300` pada header utama dan `border-2` pada tombol `Log in` / `Install` agar selaras dengan header *borderless* pada halaman auth.
+3. **Performa Halaman Beranda (`welcome.blade.php`)**:
+   - Disarankan memindahkan filter `grayscale(100%)` dari `.leaflet-tile` ke `.leaflet-tile-pane` dan menonaktifkan animasi `background-position` pada perangkat seluler/low-end untuk menjaga kelancaran *scroll* dan *panning* peta.

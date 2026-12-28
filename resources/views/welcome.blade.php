@@ -100,11 +100,11 @@
 
             <div class="grid grid-cols-12 sm:flex items-center gap-2.5 shrink-0">
                 <a href="{{ route('validasi') }}"
-                    class="col-span-5 sm:flex-initial inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-neutral-400 bg-white text-neutral-900 text-xs sm:text-sm font-extrabold uppercase tracking-wider rounded-md shadow-[3px_3px_0_#9ca3af] hover:border-neutral-900 hover:bg-neutral-50 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap">
+                    class="col-span-5 sm:flex-initial inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2.5 sm:py-3 bg-white text-neutral-900 text-xs sm:text-sm font-extrabold uppercase tracking-wider rounded-md shadow-[3px_3px_0_#9ca3af] hover:bg-neutral-50 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap">
                     Validasi
                 </a>
                 <a href="{{ route('lapor') }}"
-                    class="col-span-7 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2.5 sm:py-3 border-2 border-neutral-900 bg-neutral-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-md shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap group">
+                    class="col-span-7 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2.5 sm:py-3 bg-neutral-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-md shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap group">
                     <span>Buat Laporan</span>
                     <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0"
                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -117,7 +117,7 @@
         <!-- STATISTIK RINGKAS (4 Kolom Padat) -->
         <section x-data="statSection" x-init="startCount()" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <template x-for="item in stats" :key="item.label">
-                <div class="bg-white border-2 border-neutral-400 rounded-md px-3 py-2.5 sm:px-4 sm:py-3.5 shadow-[4px_4px_0_#9ca3af]">
+                <div class="bg-white rounded-md px-3 py-2.5 sm:px-4 sm:py-3.5 shadow-[4px_4px_0_#9ca3af]">
                     <div class="flex flex-col-reverse sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
                         <p class="text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-neutral-600 leading-tight sm:truncate" x-text="item.label"></p>
                         <p class="text-2xl sm:text-2xl font-black text-neutral-900 leading-none tabular-nums" x-text="item.display"></p>
@@ -131,7 +131,7 @@
         </section>
 
         <!-- PETA UTAMA + FILTER STATUS TERPADU -->
-        <section class="bg-white border-2 border-neutral-400 rounded-md shadow-[4px_4px_0_#9ca3af] overflow-hidden relative z-0">
+        <section class="bg-white rounded-md shadow-[4px_4px_0_#9ca3af] overflow-hidden relative z-0">
             <!-- Petunjuk Filter Khusus Mobile -->
             <div class="flex sm:hidden items-center justify-between bg-neutral-100 border-b border-neutral-200 px-3 py-1.5">
                 <span class="text-[10px] font-black uppercase tracking-widest text-neutral-700">Filter Status Peta</span>
@@ -144,9 +144,9 @@
                 <button type="button" @click="resetAll()"
                     :aria-pressed="isAllActive().toString()"
                     :class="isAllActive()
-                        ? 'bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
-                        : 'bg-white text-neutral-600 border-neutral-300 hover:border-neutral-900 hover:text-neutral-900'"
-                    class="snap-start shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                        ? 'bg-neutral-900 text-white shadow-[2px_2px_0_#9ca3af]'
+                        : 'bg-white text-neutral-600 hover:text-neutral-900'"
+                    class="snap-start shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-sm text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span>Semua</span>
                 </button>
 
@@ -154,10 +154,10 @@
                 <button type="button" @click="toggleStatus('Menunggu')"
                     :aria-pressed="isActive('Menunggu').toString()"
                     :class="isActive('Menunggu')
-                        ? 'bg-amber-50 text-amber-800 border-amber-400 shadow-[2px_2px_0_#171717]'
-                        : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 border border-neutral-900"></span>
+                        ? 'bg-amber-50 text-amber-800 shadow-[2px_2px_0_#171717]'
+                        : 'bg-white text-neutral-400 opacity-60 hover:opacity-90'"
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>
                     <span>Menunggu</span>
                     <span class="text-[10px] font-black" x-text="isActive('Menunggu') ? '✓' : '○'"></span>
                 </button>
@@ -166,10 +166,10 @@
                 <button type="button" @click="toggleStatus('Voting')"
                     :aria-pressed="isActive('Voting').toString()"
                     :class="isActive('Voting')
-                        ? 'bg-blue-50 text-blue-700 border-blue-400 shadow-[2px_2px_0_#171717]'
-                        : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-blue-500 border border-neutral-900"></span>
+                        ? 'bg-blue-50 text-blue-700 shadow-[2px_2px_0_#171717]'
+                        : 'bg-white text-neutral-400 opacity-60 hover:opacity-90'"
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span>
                     <span>Voting</span>
                     <span class="text-[10px] font-black" x-text="isActive('Voting') ? '✓' : '○'"></span>
                 </button>
@@ -178,10 +178,10 @@
                 <button type="button" @click="toggleStatus('Perbaikan')"
                     :aria-pressed="isActive('Perbaikan').toString()"
                     :class="isActive('Perbaikan')
-                        ? 'bg-indigo-50 text-indigo-700 border-indigo-400 shadow-[2px_2px_0_#171717]'
-                        : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 border border-neutral-900"></span>
+                        ? 'bg-indigo-50 text-indigo-700 shadow-[2px_2px_0_#171717]'
+                        : 'bg-white text-neutral-400 opacity-60 hover:opacity-90'"
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>
                     <span>Perbaikan</span>
                     <span class="text-[10px] font-black" x-text="isActive('Perbaikan') ? '✓' : '○'"></span>
                 </button>
@@ -190,10 +190,10 @@
                 <button type="button" @click="toggleStatus('Selesai')"
                     :aria-pressed="isActive('Selesai').toString()"
                     :class="isActive('Selesai')
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-400 shadow-[2px_2px_0_#171717]'
-                        : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 border border-neutral-900"></span>
+                        ? 'bg-emerald-50 text-emerald-700 shadow-[2px_2px_0_#171717]'
+                        : 'bg-white text-neutral-400 opacity-60 hover:opacity-90'"
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>
                     <span>Selesai</span>
                     <span class="text-[10px] font-black" x-text="isActive('Selesai') ? '✓' : '○'"></span>
                 </button>
@@ -202,10 +202,10 @@
                 <button type="button" @click="toggleStatus('Ditolak')"
                     :aria-pressed="isActive('Ditolak').toString()"
                     :class="isActive('Ditolak')
-                        ? 'bg-red-50 text-red-700 border-red-400 shadow-[2px_2px_0_#171717]'
-                        : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-red-500 border border-neutral-900"></span>
+                        ? 'bg-red-50 text-red-700 shadow-[2px_2px_0_#171717]'
+                        : 'bg-white text-neutral-400 opacity-60 hover:opacity-90'"
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-red-500"></span>
                     <span>Ditolak</span>
                     <span class="text-[10px] font-black" x-text="isActive('Ditolak') ? '✓' : '○'"></span>
                 </button>
@@ -219,8 +219,8 @@
         <section class="flex flex-col gap-2 sm:block">
             <h2 class="sm:hidden text-[11px] font-black uppercase tracking-widest text-neutral-700">Alur &amp; Fitur Utama</h2>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                <div class="bg-white rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm bg-neutral-100 text-neutral-900 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -232,8 +232,8 @@
                     </div>
                 </div>
 
-                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                <div class="bg-white rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm bg-neutral-100 text-neutral-900 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -245,8 +245,8 @@
                     </div>
                 </div>
 
-                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                <div class="bg-white rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm bg-neutral-100 text-neutral-900 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -257,8 +257,8 @@
                     </div>
                 </div>
 
-                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                <div class="bg-white rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm bg-neutral-100 text-neutral-900 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>

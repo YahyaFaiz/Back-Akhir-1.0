@@ -114,7 +114,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- KOLOM KIRI: KARTU IDENTITAS AKUN -->
         <div class="lg:col-span-4 space-y-6">
-            <div class="bg-white border-2 border-neutral-900 rounded-md p-6 shadow-[6px_6px_0_#171717]">
+            <div class="bg-white rounded-md p-6 shadow-[6px_6px_0_#171717]">
                 <div class="flex items-center gap-4 pb-5 border-b-2 border-neutral-200">
                     <div class="w-14 h-14 rounded-md border-2 border-neutral-900 bg-neutral-900 text-white flex items-center justify-center text-xl font-black uppercase shadow-[3px_3px_0_#9ca3af] shrink-0">
                         {{ $user->initials() }}
@@ -161,7 +161,7 @@
                 </div>
             </div>
 
-            <div class="bg-neutral-50 border-2 border-neutral-400 rounded-md p-4 shadow-[4px_4px_0_#9ca3af]">
+            <div class="bg-neutral-50 rounded-md p-4 shadow-[4px_4px_0_#9ca3af]">
                 <p class="text-xs font-black uppercase tracking-wider text-neutral-900 mb-1">Keamanan Akun</p>
                 <p class="text-xs font-medium leading-relaxed text-neutral-600">
                     Seluruh perubahan profil dan kata sandi hanya berlaku untuk akun Anda yang sedang aktif. Peran serta hak akses dikunci oleh sistem demi menjaga integritas data pelaporan.
@@ -172,7 +172,7 @@
         <!-- KOLOM KANAN: FORMULIR PROFIL & PASSWORD -->
         <div class="lg:col-span-8 space-y-6">
             <!-- KARTU 1: INFORMASI PROFIL -->
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-5 sm:p-6 shadow-[4px_4px_0_#9ca3af]">
+            <div class="bg-white rounded-md p-5 sm:p-6 shadow-[4px_4px_0_#9ca3af]">
                 <div class="border-b-2 border-neutral-200 pb-4 mb-5">
                     <h2 class="text-base sm:text-lg font-black uppercase tracking-wide text-neutral-900">Informasi Profil</h2>
                     <p class="text-sm font-medium text-neutral-600 mt-1">Perbarui nama tampilan dan alamat email identitas akun Anda.</p>
@@ -236,7 +236,7 @@
             </div>
 
             <!-- KARTU 2: UBAH PASSWORD -->
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-5 sm:p-6 shadow-[4px_4px_0_#9ca3af]"
+            <div class="bg-white rounded-md p-5 sm:p-6 shadow-[4px_4px_0_#9ca3af]"
                  x-data="{ showCurrent: false, showNew: false, showConfirm: false, submittingPassword: false }">
                 <div class="border-b-2 border-neutral-200 pb-4 mb-5">
                     <h2 class="text-base sm:text-lg font-black uppercase tracking-wide text-neutral-900">Ubah Password</h2>

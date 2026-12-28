@@ -1130,7 +1130,7 @@
             $supportedMeta = session('duplicate_support_report', $highlightedReportInfo);
         @endphp
         <div x-data="{ showBanner: true }" x-show="showBanner" x-transition
-            class="mb-3.5 rounded-sm border-2 border-neutral-900 bg-emerald-50 px-3.5 py-2.5 text-emerald-950 shadow-[3px_3px_0_#171717] flex items-start justify-between gap-3">
+            class="mb-3.5 rounded-sm bg-emerald-50 px-3.5 py-2.5 text-emerald-950 shadow-[3px_3px_0_#171717] flex items-start justify-between gap-3">
             <div class="text-xs space-y-0.5 min-w-0">
                 <p class="font-black uppercase tracking-wider text-neutral-900">✓ Dukungan Partisipatif Tercatat</p>
                 <p class="font-semibold text-emerald-900">{{ session('duplicate_support_success') }}</p>
@@ -1187,7 +1187,7 @@
         <div class="relative z-0 lg:col-span-7 lg:sticky lg:top-20 space-y-2.5"
             :class="{ 'validasi-mobile-hidden': mobileViewMode !== 'map' }">
 
-            <div class="relative isolate z-0 rounded-md border-2 border-neutral-400 bg-neutral-100 shadow-[4px_4px_0_#9ca3af] overflow-hidden">
+            <div class="relative isolate z-0 rounded-md bg-neutral-100 shadow-[4px_4px_0_#9ca3af] overflow-hidden">
                 <!-- Peta Leaflet -->
                 <div id="map" wire:ignore class="h-[360px] sm:h-[440px] lg:h-[540px] w-full relative z-0"></div>
 
@@ -1208,7 +1208,7 @@
 
                 <!-- Popover Legenda Ringkas -->
                 <div x-show="showLegend" x-transition.opacity x-cloak
-                    class="absolute top-11 right-2.5 z-30 w-60 bg-white border-2 border-neutral-900 p-2.5 shadow-[3px_3px_0_#171717] text-[11px] font-bold text-neutral-800 space-y-1.5">
+                    class="absolute top-11 right-2.5 z-30 w-60 bg-white p-2.5 shadow-[3px_3px_0_#171717] text-[11px] font-bold text-neutral-800 space-y-1.5">
                     <div class="flex items-center justify-between border-b border-neutral-200 pb-1">
                         <span class="font-black uppercase text-[10px] tracking-wider text-neutral-900">Keterangan Simbol</span>
                         <button type="button" @click="showLegend = false" class="text-[10px] font-black text-neutral-500 hover:text-neutral-900">✕</button>
@@ -1237,7 +1237,7 @@
 
                 <!-- Kartu Mengambang Ringkas Saat Marker Diklik -->
                 <div x-show="focusedReport" x-transition.opacity x-cloak
-                    class="absolute bottom-2.5 left-2.5 right-2.5 z-20 bg-white border-2 border-neutral-900 p-2.5 sm:p-3 shadow-[4px_4px_0_#171717]">
+                    class="absolute bottom-2.5 left-2.5 right-2.5 z-20 bg-white p-2.5 sm:p-3 shadow-[4px_4px_0_#171717]">
                     <div class="flex items-start gap-2.5">
                         <template x-if="focusedReport?.img">
                             <img :src="focusedReport?.img" :alt="focusedReport?.title || ''"
@@ -1307,7 +1307,7 @@
             :class="{ 'validasi-mobile-hidden': mobileViewMode !== 'list' }">
 
             <!-- Panel Pencarian & Filter Satu Kotak Bersih -->
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-3 shadow-[4px_4px_0_#9ca3af] space-y-2.5">
+            <div class="bg-white rounded-md p-3 shadow-[4px_4px_0_#9ca3af] space-y-2.5">
                 <!-- Input Cari -->
                 <div class="relative">
                     <input type="text" x-model="searchQuery"
@@ -1375,9 +1375,9 @@
                     <article
                         @click="openModal(item)"
                         :class="Number(highlightReportId) === Number(item.id) || (focusedReport && Number(focusedReport.id) === Number(item.id))
-                            ? 'border-neutral-900 bg-amber-50/40 shadow-[4px_4px_0_#171717]'
-                            : 'border-neutral-400 bg-white hover:border-neutral-900 shadow-[4px_4px_0_#9ca3af]'"
-                        class="border-2 rounded-md p-3 transition-all cursor-pointer group">
+                            ? 'bg-amber-50/40 shadow-[4px_4px_0_#171717]'
+                            : 'bg-white shadow-[4px_4px_0_#9ca3af]'"
+                        class="rounded-md p-3 transition-all cursor-pointer group">
 
                         <div class="flex items-start gap-3">
                             <!-- Thumbnail Foto Persegi Bersih -->
@@ -1509,7 +1509,7 @@
             x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
             x-transition:leave-end="opacity-0 translate-y-full sm:translate-y-2 sm:scale-95"
             :style="sheetDragY > 0 ? `transform: translateY(${sheetDragY}px)` : ''"
-            class="validasi-modal-panel relative mx-auto w-full sm:max-w-md bg-white border-t-2 sm:border-2 border-neutral-900 shadow-[0_-4px_24px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] rounded-t-2xl sm:rounded-md z-10 flex flex-col max-h-[88dvh] sm:max-h-[90dvh] overflow-hidden">
+            class="validasi-modal-panel relative mx-auto w-full sm:max-w-md bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] rounded-t-2xl sm:rounded-md z-10 flex flex-col max-h-[88dvh] sm:max-h-[90dvh] overflow-hidden">
 
             <!-- Drag Handle Mobile -->
             <div class="sm:hidden flex justify-center pt-2 pb-1 bg-white cursor-grab shrink-0"

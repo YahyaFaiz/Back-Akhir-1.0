@@ -32,7 +32,7 @@
         <!-- FLASH MESSAGES & VALIDATION ERRORS (CONTROLLED COMIC STYLE) -->
         @if (session('success'))
             <div x-data="{ show: true }" x-show="show" x-transition
-                class="mb-6 rounded-md border-2 border-neutral-900 bg-emerald-50 p-4 text-emerald-900 shadow-[4px_4px_0_#171717]">
+                class="mb-6 rounded-md bg-emerald-50 p-4 text-emerald-900 shadow-[4px_4px_0_#171717]">
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span
@@ -105,7 +105,7 @@
 
         <!-- GATE PEMERIKSAAN LOKASI SEBELUM MASUK HALAMAN BUAT LAPORAN -->
         <div x-show="!entryGate.allowed" x-transition
-            class="mb-8 rounded-md border-2 bg-white p-6 sm:p-8 shadow-[6px_6px_0_#171717]"
+            class="mb-8 rounded-md bg-white p-6 sm:p-8 shadow-[6px_6px_0_#171717]"
             :class="entryGate.checking ? 'border-neutral-900' : 'border-red-600 bg-red-50/40'">
 
             <!-- State: Sedang Memeriksa GPS -->
@@ -175,7 +175,7 @@
         <!-- CARD FORM BUAT LAPORAN (HANYA AKTIF JIKA PENGGUNA DI DALAM ZONA UNTAN) -->
         <form x-ref="form" x-show="entryGate.allowed" method="POST" action="{{ route('lapor.store') }}" enctype="multipart/form-data"
             @submit.prevent="submitForm()"
-            class="bg-white rounded-md border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-4 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-7">
+            class="bg-white rounded-md shadow-[4px_4px_0_#9ca3af] p-4 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-7">
             @csrf
 
             <!-- 1. STATUS ZONA UNTAN RINGKAS (Mobile & Desktop) -->
@@ -400,7 +400,7 @@
             <!-- DETAIL LOKASI INDOOR: LANTAI & NAMA/KODE RUANGAN (Tampil saat kategori Indoor dipilih; Sembunyi & dikosongkan saat Outdoor) -->
             <div x-show="categoryOpen && Boolean(category) && !isOutdoorArea" x-transition x-cloak
                 id="section-indoor-lokasi"
-                class="order-5 sm:order-4 rounded-md border-2 border-neutral-400 bg-neutral-50/70 p-3.5 sm:p-4 shadow-[3px_3px_0_#9ca3af] space-y-3">
+                class="order-5 sm:order-4 rounded-md bg-neutral-50/70 p-3.5 sm:p-4 shadow-[3px_3px_0_#9ca3af] space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <span class="text-xs font-black uppercase tracking-wider text-neutral-900">
                         Detail Lokasi dalam Gedung (Indoor)
@@ -534,7 +534,7 @@
                 x-transition:leave="transition ease-in duration-150 transform"
                 x-transition:leave-start="translate-y-0 sm:scale-100"
                 x-transition:leave-end="translate-y-full sm:translate-y-0 sm:scale-95"
-                class="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-md border-t-2 sm:border-2 border-neutral-900 bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.28)] sm:shadow-[8px_8px_0_#171717] overflow-hidden">
+                class="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-md bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.28)] sm:shadow-[8px_8px_0_#171717] overflow-hidden">
 
                 <!-- Drag Handle Mobile -->
                 <div class="sm:hidden flex justify-center pt-2 pb-1 bg-amber-50 shrink-0"
@@ -597,7 +597,7 @@
                     <!-- Kartu Kandidat Laporan (Maksimal 3) -->
                     <div class="space-y-3.5">
                         <template x-for="(cand, cIdx) in duplicateModal.candidates" :key="'dup-cand-' + cand.id">
-                            <article class="rounded-md border-2 border-neutral-900 bg-white shadow-[4px_4px_0_#9ca3af] overflow-hidden">
+                            <article class="rounded-md bg-white shadow-[4px_4px_0_#9ca3af] overflow-hidden">
                                 <!-- Top Bar Kandidat: Kode, Kemiripan, Status -->
                                 <div class="px-3.5 py-2 bg-neutral-900 text-white flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -871,7 +871,7 @@
         <div x-show="duplicateModal.previewImageUrl" x-transition.opacity x-cloak
             @click="duplicateModal.previewImageUrl = null"
             class="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4">
-            <div @click.stop class="relative max-w-2xl w-full rounded-md border-2 border-neutral-900 bg-white p-2 shadow-[6px_6px_0_#171717]">
+            <div @click.stop class="relative max-w-2xl w-full rounded-md bg-white p-2 shadow-[6px_6px_0_#171717]">
                 <div class="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-neutral-200 mb-2">
                     <span class="text-xs font-black uppercase tracking-wide text-neutral-900 truncate" x-text="duplicateModal.previewImageTitle || 'Foto Laporan Sebelumnya'"></span>
                     <button type="button" @click="duplicateModal.previewImageUrl = null"
@@ -895,7 +895,7 @@
                 @touchmove.passive="if (sheetStartY !== null) { sheetDragY = Math.max(0, $event.touches[0].clientY - sheetStartY) }"
                 @touchend="if (sheetDragY > 75) { captureCheck.showModal = false } sheetStartY = null; sheetDragY = 0"
                 :style="sheetDragY > 0 ? `transform: translateY(${sheetDragY}px)` : ''"
-                class="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-md border-t-2 sm:border-2 border-neutral-900 bg-white p-5 sm:p-6 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[8px_8px_0_#171717] space-y-4"
+                class="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-md bg-white p-5 sm:p-6 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[8px_8px_0_#171717] space-y-4"
                 style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
                 <div class="sm:hidden flex justify-center -mt-2 pb-1">
                     <span class="h-1.5 w-11 rounded-full bg-neutral-300"></span>
@@ -1019,7 +1019,7 @@
                 x-transition:leave="transition ease-in duration-150 transform"
                 x-transition:leave-start="translate-y-0 sm:scale-100"
                 x-transition:leave-end="translate-y-full sm:translate-y-0 sm:scale-95"
-                class="w-full sm:max-w-4xl h-[84dvh] sm:h-full max-h-[88dvh] sm:max-h-[85dvh] bg-white rounded-t-2xl sm:rounded-md overflow-hidden border-t-2 sm:border-2 border-neutral-900 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] flex flex-col">
+                class="w-full sm:max-w-4xl h-[84dvh] sm:h-full max-h-[88dvh] sm:max-h-[85dvh] bg-white rounded-t-2xl sm:rounded-md overflow-hidden shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-[6px_6px_0_#171717] flex flex-col">
                 <div class="sm:hidden flex justify-center pt-2 pb-0.5 bg-neutral-50">
                     <span class="h-1.5 w-11 rounded-full bg-neutral-300"></span>
                 </div>

@@ -250,35 +250,35 @@
 
     <!-- STATISTIK (Khusus Desktop >= 640px; pada Mobile digabungkan ke Merged Filter Chips) -->
     <div class="hidden sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-        <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
+        <div class="bg-white rounded-md p-4 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <span class="text-neutral-500 text-[10px] uppercase tracking-wider font-extrabold mb-1">TOTAL LAPORAN</span>
             <span class="text-2xl font-black text-neutral-900" x-text="reports.length"></span>
         </div>
-        <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
+        <div class="bg-white rounded-md p-4 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center justify-center text-amber-800 text-[10px] uppercase tracking-wider font-extrabold mb-1">
                 MENUNGGU
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Menunggu')"></span>
         </div>
-        <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
+        <div class="bg-white rounded-md p-4 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center justify-center text-blue-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
                 VOTING
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Voting')"></span>
         </div>
-        <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
+        <div class="bg-white rounded-md p-4 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center justify-center text-indigo-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
                 PERBAIKAN
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Perbaikan')"></span>
         </div>
-        <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
+        <div class="bg-white rounded-md p-4 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center justify-center text-emerald-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
                 SELESAI
             </div>
             <span class="text-2xl font-black text-neutral-900" x-text="countStatus('Selesai')"></span>
         </div>
-        <div class="bg-white rounded-md p-4 border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
+        <div class="bg-white rounded-md p-4 shadow-[4px_4px_0_#9ca3af] flex flex-col justify-center items-center text-center">
             <div class="flex items-center justify-center text-red-700 text-[10px] uppercase tracking-wider font-extrabold mb-1">
                 DITOLAK
             </div>
@@ -335,7 +335,7 @@
     </div>
 
     <!-- DESKTOP: FILTER & SEARCH -->
-    <div class="hidden sm:flex bg-white rounded-md border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] p-4 mb-6 flex-col md:flex-row justify-between items-center gap-4">
+    <div class="hidden sm:flex bg-white rounded-md shadow-[4px_4px_0_#9ca3af] p-4 mb-6 flex-col md:flex-row justify-between items-center gap-4">
         <div class="flex flex-wrap gap-2 items-center w-full md:w-auto">
             <template x-for="status in ['Semua', 'Menunggu', 'Voting', 'Perbaikan', 'Selesai', 'Ditolak']" :key="status">
                 <button type="button" @click="filterStatus = status"
@@ -358,7 +358,7 @@
             <div>
                 <!-- MOBILE: Kartu Laporan Ringkas & Padat -->
                 <div @click="openModal(item)"
-                    class="sm:hidden bg-white rounded-md border-2 border-neutral-400 shadow-[3px_3px_0_#9ca3af] p-3 flex items-start gap-3 active:border-neutral-900 active:translate-x-[1px] active:translate-y-[1px] transition cursor-pointer">
+                    class="sm:hidden bg-white rounded-md shadow-[3px_3px_0_#9ca3af] p-3 flex items-start gap-3 active:translate-x-[1px] active:translate-y-[1px] transition cursor-pointer">
                     <!-- Thumbnail -->
                     <div class="w-20 h-20 rounded-sm border-2 border-neutral-900 bg-neutral-100 overflow-hidden shrink-0 flex items-center justify-center relative">
                         <template x-if="item.has_foto && item.img">
@@ -398,7 +398,7 @@
                 </div>
 
                 <!-- DESKTOP: Kartu Laporan Lengkap -->
-                <div class="hidden sm:flex bg-white rounded-md border-2 border-neutral-400 shadow-[4px_4px_0_#9ca3af] overflow-hidden flex-col md:flex-row hover:border-neutral-900 transition duration-200">
+                <div class="hidden sm:flex bg-white rounded-md shadow-[4px_4px_0_#9ca3af] overflow-hidden flex-col md:flex-row transition duration-200">
                     <!-- Foto -->
                     <div class="w-full md:w-52 h-48 md:h-auto border-b-2 md:border-b-0 md:border-r-2 border-neutral-400 relative bg-neutral-100 flex-shrink-0 flex items-center justify-center">
                         <template x-if="item.has_foto && item.img">
@@ -516,7 +516,7 @@
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-full sm:translate-y-0 sm:scale-95"
                 :style="sheetDragY > 0 ? `transform: translateY(${sheetDragY}px)` : ''"
-                class="riwayat-print-dialog relative mx-auto w-full sm:max-w-5xl bg-white border-t-2 sm:border-2 border-neutral-900 shadow-[0_-4px_20px_rgba(0,0,0,0.28)] sm:shadow-[8px_8px_0_#171717] rounded-t-2xl sm:rounded-md z-10 flex flex-col max-h-[88dvh] sm:max-h-[90dvh]">
+                class="riwayat-print-dialog relative mx-auto w-full sm:max-w-5xl bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.28)] sm:shadow-[8px_8px_0_#171717] rounded-t-2xl sm:rounded-md z-10 flex flex-col max-h-[88dvh] sm:max-h-[90dvh]">
 
                 <!-- Drag Handle Khusus Mobile -->
                 <div class="sm:hidden no-print flex justify-center pt-2 pb-1 bg-neutral-50 rounded-t-2xl cursor-grab"
@@ -549,7 +549,7 @@
                         <!-- Foto -->
                         <div>
                             <span class="text-xs font-black uppercase tracking-widest text-neutral-700 mb-2 block border-l-4 border-black pl-2">Foto Bukti Kerusakan</span>
-                            <div class="border-2 border-neutral-900 rounded-md overflow-hidden bg-neutral-100 shadow-[4px_4px_0_#a3a3a3]">
+                            <div class="rounded-md overflow-hidden bg-neutral-100 shadow-[4px_4px_0_#a3a3a3]">
                                 <template x-if="selected?.has_foto && selected?.img">
                                     <img :src="selected.img" class="w-full h-52 object-cover" alt="Foto Bukti">
                                 </template>
@@ -568,7 +568,7 @@
                         <!-- Peta -->
                         <div>
                             <span class="text-xs font-black uppercase tracking-widest text-neutral-700 mb-2 block border-l-4 border-black pl-2">Titik Lokasi Spasial (WebGIS)</span>
-                            <div class="border-2 border-neutral-900 rounded-md overflow-hidden bg-neutral-100 shadow-[4px_4px_0_#a3a3a3]">
+                            <div class="rounded-md overflow-hidden bg-neutral-100 shadow-[4px_4px_0_#a3a3a3]">
                                 <div id="modalMap" class="h-48 w-full z-0 relative"></div>
                                 <div class="bg-white px-3 py-2 text-xs font-mono font-bold text-neutral-800 flex flex-col border-t-2 border-neutral-900">
                                     <span x-text="selected?.geotag"></span>
@@ -580,7 +580,7 @@
                     <!-- KANAN (Informasi Lengkap & Timeline) -->
                     <div class="w-full lg:w-[55%] flex flex-col">
                         <!-- Info Lengkap -->
-                        <div class="bg-neutral-50 border-2 border-neutral-900 rounded-md p-5 mb-6 shadow-[4px_4px_0_#a3a3a3]">
+                        <div class="bg-neutral-50 rounded-md p-5 mb-6 shadow-[4px_4px_0_#a3a3a3]">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-extrabold uppercase tracking-wider border-2" :class="tagClass(selected?.status)" x-text="selected?.status"></span>
                                 <template x-if="selected?.spk">

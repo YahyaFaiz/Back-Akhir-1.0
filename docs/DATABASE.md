@@ -1,7 +1,7 @@
 # Dokumentasi Struktur Database (`DATABASE.md`)
 
-> **Sumber Kebenaran Utama**: Database SQLite aktual pada `database/database.sqlite` (diperiksa pada 26 Oktober 2026).  
-> **Keamanan Data**: Dokumen ini hanya mencatat skema, tipe data, relasi, dan jumlah baris tanpa menyertakan *password hash*, token sesi, *secret key*, atau kredensial rahasia.
+> **Sumber Kebenaran Utama**: Database SQLite aktual pada `database/database.sqlite` (diperiksa pada 28 Desember 2026).  
+> **Keamanan Data**: Dokumen ini hanya mencatat skema, tipe data, indeks, relasi, dan jumlah baris agregat tanpa menyertakan *password hash*, token sesi, *secret key*, atau kredensial rahasia.
 
 ---
 
@@ -9,25 +9,27 @@
 
 - **Engine Database**: SQLite 3 (`DB_CONNECTION=sqlite`)
 - **Lokasi File**: `database/database.sqlite`
-- **Total Tabel Aktual**: **18 Tabel** (9 tabel domain aplikasi + 9 tabel autentikasi/sistem kerangka kerja Laravel).
+- **Total Tabel Aktual**: **19 Tabel** (10 tabel domain aplikasi + 9 tabel autentikasi/sistem kerangka kerja Laravel).
+- **Total Migrasi Terpasang**: **22 Migrasi** (Batch 1 s/d Batch 7).
 
-| Kategori | Nama Tabel | Jumlah Baris Aktual | File Migration Terkait | Model Eloquent |
+| Kategori | Nama Tabel | Baris Aktual | Migrasi Terkait | Model Eloquent |
 | :--- | :--- | :-: | :--- | :--- |
-| **Domain Utama** | `faculties` | 9 | `2026_03_29_234150_create_faculties_table.php` | [`Faculty`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Faculty.php) |
-| **Domain Utama** | `study_programs` | 29 | `2026_03_29_234154_create_study_programs_table.php` | [`StudyProgram`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/StudyProgram.php) |
-| **Domain Utama** | `users` | 5 | `0001_01_01_000000_create_users_table.php` + 2 migrasi tambahan | [`User`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/User.php) |
-| **Domain Utama** | `geofences` | 0 | `2026_03_30_005559_create_geofences_table.php` + 1 migrasi tambahan | [`Geofence`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Geofence.php) |
-| **Domain Utama** | `gedungs` | 0 | `2026_03_30_234806_create_gedungs_table.php` | [`Gedung`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Gedung.php) |
-| **Domain Utama** | `category_groups` | 2 | `2026_03_30_141559_create_category_groups_table.php` | [`CategoryGroup`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/CategoryGroup.php) |
-| **Domain Utama** | `categories` | 3 | `2026_03_30_011124_create_categories_table.php` + 1 migrasi tambahan | [`Category`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Category.php) |
-| **Domain Utama** | `reports` | 1 | `2026_03_30_012333_create_reports_table.php` + 2 migrasi tambahan | [`Report`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Report.php) |
-| **Domain Utama** | `activity_logs` | 0 | `2026_03_29_234201_create_activity_logs_table.php` + 1 migrasi tambahan | [`ActivityLog`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/ActivityLog.php) |
-| **Autentikasi & Sistem** | `passkeys` | 0 | `2026_03_23_184003_create_passkeys_table.php` | `Spatie\LaravelPasskeys\Models\Passkey` |
-| **Autentikasi & Sistem** | `sessions` | 1 | `0001_01_01_000000_create_users_table.php` | — (Digunakan via `DB::table('sessions')`) |
-| **Autentikasi & Sistem** | `password_reset_tokens` | 0 | `0001_01_01_000000_create_users_table.php` | — |
-| **Autentikasi & Sistem** | `cache`, `cache_locks` | 0, 0 | `0001_01_01_000001_create_cache_table.php` | — |
-| **Autentikasi & Sistem** | `jobs`, `job_batches`, `failed_jobs` | 0, 0, 0 | `0001_01_01_000002_create_jobs_table.php` | — |
-| **Autentikasi & Sistem** | `migrations` | 15 | Sistem internal Laravel | — |
+| **Domain Utama** | `faculties` | 9 | `2026_09_17_000001_create_faculties_table` | [`Faculty`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Faculty.php) |
+| **Domain Utama** | `study_programs` | 29 | `2026_09_17_000002_create_study_programs_table` | [`StudyProgram`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/StudyProgram.php) |
+| **Domain Utama** | `users` | 9 | `0001_01_01_000000_create_users_table` + 3 migrasi tambahan | [`User`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/User.php) |
+| **Domain Utama** | `geofences` | 10 | `2026_09_19_000001_create_geofences_table` | [`Geofence`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Geofence.php) |
+| **Domain Utama** | `gedungs` | 2 | `2026_09_20_063803_create_gedungs_table` | [`Gedung`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Gedung.php) |
+| **Domain Utama** | `category_groups` | 2 | `2026_09_19_000002_create_category_groups_table` | [`CategoryGroup`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/CategoryGroup.php) |
+| **Domain Utama** | `categories` | 6 | `2026_09_19_000003_create_categories_table` + 2 migrasi tambahan | [`Category`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Category.php) |
+| **Domain Utama** | `reports` | 11 | `2026_09_19_000004_create_reports_table` + 5 migrasi tambahan | [`Report`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Report.php) |
+| **Domain Utama** | `report_votes` | 1 | `2026_10_29_000001_create_report_votes_table` | [`ReportVote`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/ReportVote.php) |
+| **Domain Utama** | `activity_logs` | 45 | `2026_09_17_000004_create_activity_logs_table` | [`ActivityLog`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/ActivityLog.php) |
+| **Autentikasi & Sistem** | `passkeys` | 0 | `2024_01_01_000000_create_passkeys_table` | `Spatie\LaravelPasskeys\Models\Passkey` |
+| **Autentikasi & Sistem** | `sessions` | 5 | `0001_01_01_000000_create_users_table` | — (Digunakan via `DB::table('sessions')`) |
+| **Autentikasi & Sistem** | `password_reset_tokens` | 0 | `0001_01_01_000000_create_users_table` | — |
+| **Autentikasi & Sistem** | `cache`, `cache_locks` | 22, 0 | `0001_01_01_000001_create_cache_table` | — |
+| **Autentikasi & Sistem** | `jobs`, `job_batches`, `failed_jobs` | 0, 0, 0 | `0001_01_01_000002_create_jobs_table` | — |
+| **Autentikasi & Sistem** | `migrations` | 22 | Sistem internal Laravel | — |
 
 ---
 
@@ -39,15 +41,22 @@ erDiagram
     faculties ||--o{ users : "cakupan admin (faculty_id)"
     study_programs ||--o{ users : "cakupan admin (study_program_id)"
     users ||--o{ activity_logs : "mencatat (user_id)"
-    users ||--o{ passkeys : "memiliki (authenticatable_id)"
+    users ||--o{ geofences : "pembuat (user_id)"
+    users ||--o{ passkeys : "memiliki (user_id)"
+    users ||--o{ reports : "pelapor (user_id)"
+    users ||--o{ reports : "verifikasi dampak (severity_verified_by)"
+    users ||--o{ report_votes : "validator (user_id)"
     category_groups ||--o{ categories : "mengelompokkan (category_group_id)"
     categories ||--o{ reports : "mengategorikan (category_id)"
+    gedungs ||--o{ reports : "lokasi gedung (gedung_id)"
     geofences ||--o{ gedungs : "melingkupi (geofence_id - logis)"
+    reports ||--o{ report_votes : "validasi publik (report_id)"
 
     faculties {
         integer id PK
-        varchar name UK
+        varchar name
         varchar code UK
+        tinyint is_active
         datetime created_at
         datetime updated_at
     }
@@ -57,6 +66,7 @@ erDiagram
         integer faculty_id FK
         varchar name
         varchar code UK
+        tinyint is_active
         datetime created_at
         datetime updated_at
     }
@@ -65,7 +75,6 @@ erDiagram
         integer id PK
         varchar name
         varchar email UK
-        varchar nip
         varchar role
         integer faculty_id FK
         integer study_program_id FK
@@ -77,7 +86,7 @@ erDiagram
 
     category_groups {
         integer id PK
-        varchar nama
+        varchar name UK
         datetime created_at
         datetime updated_at
     }
@@ -85,59 +94,83 @@ erDiagram
     categories {
         integer id PK
         integer category_group_id FK
-        varchar nama
-        varchar kelompok
         varchar icon
-        varchar warna
-        integer nilai
+        varchar nama
+        varchar group
+        varchar hint
+        text subkategori
         tinyint is_active
     }
 
     geofences {
         integer id PK
         varchar nama
-        varchar tipe
-        varchar warna
+        varchar scope
+        varchar luas
         text coordinates
-        varchar status_Tampil
-        text deskripsi
+        tinyint is_active
+        integer user_id FK
     }
 
     gedungs {
         integer id PK
-        varchar kode_gedung
-        varchar nama_gedung
+        varchar kode
+        varchar nama
+        text deskripsi
+        varchar scope
         integer geofence_id
-        varchar pengelola
+        varchar luas
         text coordinates
-        varchar warna
+        tinyint is_active
     }
 
     reports {
         integer id PK
-        varchar kode_laporan UK
         varchar judul
-        text deskripsi
+        varchar kategori
+        varchar detail_kategori
+        varchar area_group
         integer category_id FK
-        varchar pelapor
-        varchar email_pelapor
+        integer gedung_id FK
+        integer user_id FK
+        varchar lantai
+        varchar ruangan
+        varchar ruangan_norm
+        varchar lokasi_fisik
         numeric lat
         numeric lng
         varchar status_geofence
         varchar status
         integer voting
-        varchar foto
-        varchar foto_selesai
-        varchar catatan_admin
-        varchar no_spk
+        integer voting_radius
+        varchar severity_level
+        varchar verified_severity_level
+        integer severity_verified_by FK
+        datetime severity_verified_at
+        varchar nomor_spk
+    }
+
+    report_votes {
+        integer id PK
+        integer report_id FK
+        integer user_id FK
+        varchar voter_identifier
+        varchar vote
+        text comment
+        varchar photo_path
+        numeric lat
+        numeric lng
+        varchar source
     }
 
     activity_logs {
         integer id PK
         integer user_id FK
-        varchar action
-        varchar target
         varchar category
+        text action
+        varchar target_type
+        integer target_id
+        text metadata
     }
 ```
 
@@ -146,177 +179,216 @@ erDiagram
 ## 3. Rincian Skema Tabel Domain Utama
 
 ### 3.1. Tabel `faculties`
-Menyimpan data master fakultas di Universitas Tanjungpura.
+Menyimpan data master fakultas di Universitas Tanjungpura (**9 baris**: `FT`, `FMIPA`, `FEB`, `FH`, `FAPERTA`, `FAHUTAN`, `FKIP`, `FISIP`, `FK`).
 - **Model**: [`app/Models/Faculty.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Faculty.php)
-- **Data Aktual**: 9 fakultas (`FT`, `FMIPA`, `FKIP`, `FEB`, `FH`, `FISIP`, `FAPERTA`, `FK`, `FAHUTAN`).
 
 | Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `name` | `varchar` | Tidak | — | Unique (`faculties_name_unique`), mis: `Fakultas Teknik` |
-| `code` | `varchar` | Ya | `NULL` | Unique (`faculties_code_unique`), mis: `FT` |
-| `created_at` | `datetime` | Ya | `NULL` | Timestamp pembuatan |
-| `updated_at` | `datetime` | Ya | `NULL` | Timestamp pembaruan |
+| `name` | `varchar` | Tidak | — | Nama fakultas |
+| `code` | `varchar` | Tidak | — | Unique (`faculties_code_unique`) |
+| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status aktif |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
 ### 3.2. Tabel `study_programs`
-Menyimpan data master program studi yang berelasi ke fakultas.
+Menyimpan data master program studi (**29 baris**).
 - **Model**: [`app/Models/StudyProgram.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/StudyProgram.php)
-- **Foreign Key**: `faculty_id` -> `faculties.id` (`ON DELETE CASCADE`).
+- **Foreign Key**: `faculty_id` → `faculties.id` (`ON DELETE CASCADE`).
 
 | Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `faculty_id` | `INTEGER` | Tidak | — | Foreign Key ke `faculties.id` |
-| `name` | `varchar` | Tidak | — | Nama program studi, mis: `Informatika` |
-| `code` | `varchar` | Ya | `NULL` | Unique (`study_programs_code_unique`), mis: `IF` |
-| `created_at` | `datetime` | Ya | `NULL` | Timestamp pembuatan |
-| `updated_at` | `datetime` | Ya | `NULL` | Timestamp pembaruan |
+| `faculty_id` | `INTEGER` | Tidak | — | FK ke `faculties.id` |
+| `name` | `varchar` | Tidak | — | Nama program studi |
+| `code` | `varchar` | Tidak | — | Unique (`study_programs_code_unique`) |
+| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status aktif |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
 ### 3.3. Tabel `users`
-Menyimpan data pengguna dan administrator beserta peran dan cakupan wilayah kerjanya.
+Menyimpan data pengguna/pelapor dan administrator (**9 baris**: `1 super_admin`, `3 admin_fakultas`, `2 admin_prodi`, `3 pelapor`).
 - **Model**: [`app/Models/User.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/User.php)
-- **Foreign Keys**:
-  - `faculty_id` -> `faculties.id` (`ON DELETE SET NULL`)
-  - `study_program_id` -> `study_programs.id` (`ON DELETE SET NULL`)
+- **Foreign Keys**: `faculty_id` → `faculties.id` (`ON DELETE SET NULL`), `study_program_id` → `study_programs.id` (`ON DELETE SET NULL`).
 
 | Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `name` | `varchar` | Tidak | — | Nama lengkap pengguna/admin |
+| `name` | `varchar` | Tidak | — | Nama lengkap |
 | `email` | `varchar` | Tidak | — | Unique (`users_email_unique`) |
 | `email_verified_at` | `datetime` | Ya | `NULL` | Waktu verifikasi email |
-| `password` | `varchar` | Tidak | — | Hash kata sandi (`bcrypt`) |
-| `remember_token` | `varchar` | Ya | `NULL` | Token sesi *remember me* |
+| `password` | `varchar` | Tidak | — | Hash kata sandi |
+| `remember_token` | `varchar` | Ya | `NULL` | Token *remember me* |
 | `two_factor_secret` | `TEXT` | Ya | `NULL` | Kunci 2FA (Fortify) |
 | `two_factor_recovery_codes` | `TEXT` | Ya | `NULL` | Kode pemulihan 2FA |
 | `two_factor_confirmed_at` | `datetime` | Ya | `NULL` | Waktu konfirmasi 2FA |
-| `nip` | `varchar` | Ya | `NULL` | Nomor Induk Pegawai |
-| `role` | `varchar` | Tidak | `'admin_prodi'` | Peran: `super_admin`, `admin_fakultas`, `admin_prodi` |
-| `faculty_id` | `INTEGER` | Ya | `NULL` | FK ke `faculties.id` (untuk `admin_fakultas` / `admin_prodi`) |
-| `study_program_id` | `INTEGER` | Ya | `NULL` | FK ke `study_programs.id` (khusus `admin_prodi`) |
-| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status akun aktif (`1`) atau nonaktif (`0`) |
+| `role` | `varchar` | Tidak | `'admin_prodi'` | Peran: `super_admin`, `admin_fakultas`, `admin_prodi`, `pelapor` |
+| `faculty_id` | `INTEGER` | Ya | `NULL` | FK ke `faculties.id` |
+| `study_program_id` | `INTEGER` | Ya | `NULL` | FK ke `study_programs.id` |
+| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status akun aktif/nonaktif |
 | `last_login_at` | `datetime` | Ya | `NULL` | Waktu login terakhir |
-| `created_at` | `datetime` | Ya | `NULL` | Timestamp pembuatan |
-| `updated_at` | `datetime` | Ya | `NULL` | Timestamp pembaruan |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
 ### 3.4. Tabel `geofences`
-Menyimpan poligon batas wilayah spasial kampus, fakultas/prodi, dan zona eksklusif.
-- **Model**: [`app/Models/Geofence.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Geofence.php) (`coordinates` di-*cast* sebagai `array`).
+Menyimpan poligon batas wilayah spasial kampus, fakultas/prodi, dan zona eksklusif (**10 baris**).
+- **Model**: [`app/Models/Geofence.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Geofence.php)
+- **Foreign Key**: `user_id` → `users.id` (`ON DELETE SET NULL`).
+- **Indeks**: `geofences_scope_index` pada kolom `scope`.
 
-| Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
+| Kolom | Tipe SQLite | Nullable | Default | Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
 | `nama` | `varchar` | Tidak | — | Nama zona wilayah |
-| `tipe` | `varchar` | Tidak | `'fakultas'` | Nilai: `batas_kampus`, `fakultas`, `eksklusif` |
-| `warna` | `varchar` | Tidak | `'#3b82f6'` | Kode warna hex poligon di peta |
-| `coordinates` | `TEXT` | Ya | `NULL` | Array JSON titik poligon `[[lat, lng], ...]` |
-| `status_Tampil` | `varchar` | Tidak | `'Tampil'` | Visibilitas: `Tampil` atau `Sembunyi` |
-| `deskripsi` | `TEXT` | Ya | `NULL` | Keterangan aturan wilayah |
-| `created_at` | `datetime` | Ya | `NULL` | Timestamp pembuatan |
-| `updated_at` | `datetime` | Ya | `NULL` | Timestamp pembaruan |
+| `scope` | `varchar` | Tidak | — | Indeks (`geofences_scope_index`), tipe/cakupan zona |
+| `luas` | `varchar` | Tidak | `'0 m²'` | Luas area |
+| `coordinates` | `TEXT` | Tidak | — | JSON array koordinat poligon |
+| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status aktif poligon |
+| `user_id` | `INTEGER` | Ya | `NULL` | FK ke `users.id` |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
 ### 3.5. Tabel `gedungs`
-Menyimpan data gedung/bangunan beserta poligon tapak bangunannya.
-- **Model**: [`app/Models/Gedung.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Gedung.php) (`coordinates` di-*cast* sebagai `array`).
+Menyimpan data gedung/bangunan beserta poligon tapak bangunannya (**2 baris**).
+- **Model**: [`app/Models/Gedung.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Gedung.php)
 
-| Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
-| :--- | :--- | :-: | :--- | :--- |
-| `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `kode_gedung` | `varchar` | Ya | `NULL` | Kode aset gedung, mis: `GD-FT-01` |
-| `nama_gedung` | `varchar` | Tidak | — | Nama gedung |
-| `geofence_id` | `INTEGER` | Ya | `NULL` | Referensi logis ke `geofences.id` (tanpa constraint FK di DB) |
-| `pengelola` | `varchar` | Ya | `NULL` | Nama unit pengelola |
-| `coordinates` | `TEXT` | Ya | `NULL` | Array JSON titik poligon gedung `[[lat, lng], ...]` |
-| `warna` | `varchar` | Tidak | `'#10b981'` | Warna poligon gedung di peta |
-| `created_at` | `datetime` | Ya | `NULL` | Timestamp pembuatan |
-| `updated_at` | `datetime` | Ya | `NULL` | Timestamp pembaruan |
-
-### 3.6. Tabel `category_groups` & `categories`
-Menyimpan pengelompokan dan jenis kategori kerusakan fasilitas.
-- **Model**: [`CategoryGroup.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/CategoryGroup.php) & [`Category.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Category.php).
-- **Foreign Key**: `categories.category_group_id` -> `category_groups.id` (`ON DELETE SET NULL`).
-
-**Tabel `category_groups`**:
 | Kolom | Tipe SQLite | Nullable | Default | Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `nama` | `varchar` | Tidak | — | Nama grup (mis: `Kerusakan Fisik & Bangunan`) |
+| `kode` | `varchar` | Ya | `NULL` | Kode gedung |
+| `nama` | `varchar` | Tidak | — | Nama gedung |
+| `deskripsi` | `TEXT` | Ya | `NULL` | Keterangan gedung |
+| `scope` | `varchar` | Ya | `NULL` | Cakupan wilayah/pengelola |
+| `geofence_id` | `INTEGER` | Ya | `NULL` | Referensi logis ke `geofences.id` (tanpa FK constraint di SQLite) |
+| `luas` | `varchar` | Tidak | `'0 m²'` | Luas tapak |
+| `coordinates` | `TEXT` | Tidak | — | JSON array koordinat poligon |
+| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status aktif |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
+
+### 3.6. Tabel `category_groups` & `categories`
+Menyimpan pengelompokan (**2 baris**) dan taksonomi 6 kategori utama kerusakan (**6 baris**).
+- **Model**: [`CategoryGroup.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/CategoryGroup.php) & [`Category.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Category.php).
+- **Foreign Key**: `categories.category_group_id` → `category_groups.id` (`ON DELETE SET NULL`).
+
+**Tabel `category_groups`**:
+| Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
+| :--- | :--- | :-: | :--- | :--- |
+| `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
+| `name` | `varchar` | Tidak | — | Unique (`category_groups_name_unique`) |
 | `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
 **Tabel `categories`**:
-| Kolom | Tipe SQLite | Nullable | Default | Keterangan |
-| :--- | :--- | :-: | :--- | :--- |
-| `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `category_group_id` | `INTEGER` | Ya | `NULL` | FK ke `category_groups.id` |
-| `nama` | `varchar` | Tidak | — | Nama kategori kerusakan |
-| `kelompok` | `varchar` | Tidak | `'Umum'` | Nama kelompok teks (disinkronkan dari `CategoryGroup`) |
-| `icon` | `varchar` | Tidak | `'wrench'` | Nama ikon / *identifier* |
-| `warna` | `varchar` | Tidak | `'#6366f1'` | Warna hex kategori |
-| `nilai` | `INTEGER` | Tidak | `'1'` | Bobot prioritas kerusakan |
-| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status aktif (`1` / `0`) |
-| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
-
-### 3.7. Tabel `reports`
-Menyimpan seluruh transaksi laporan kerusakan fasilitas kampus.
-- **Model**: [`app/Models/Report.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Report.php)
-- **Foreign Key**: `category_id` -> `categories.id` (`ON DELETE SET NULL`, nullable agar histori laporan aman jika kategori dihapus; kolom teks `area_group`, `kategori`, dan `detail_kategori` tetap dipertahankan sebagai snapshot historis).
-
 | Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `kode_laporan` | `varchar` | Tidak | — | Unique (`reports_kode_laporan_unique`), format `LPR-YYYYMMDD-XXXX` |
-| `judul` | `varchar` | Tidak | — | Judul/ringkasan kerusakan |
-| `deskripsi` | `TEXT` | Ya | `NULL` | Detail kerusakan dan patokan lokasi |
-| `category_id` | `INTEGER` | Tidak | — | FK ke `categories.id` |
-| `pelapor` | `varchar` | Tidak | `'Anonim'` | Nama pelapor |
-| `email_pelapor` | `varchar` | Ya | `NULL` | Email pelapor (untuk filter `/riwayat`) |
-| `lat` | `numeric` | Tidak | — | Koordinat Latitude titik kerusakan |
-| `lng` | `numeric` | Tidak | — | Koordinat Longitude titik kerusakan |
-| `status_geofence` | `varchar` | Tidak | `'Dalam Radius'` | Label zona geofence tempat laporan berada |
-| `status` | `varchar` | Tidak | `'Menunggu'` | Siklus: `Menunggu`, `Voting`, `Perbaikan`, `Selesai`, `Ditolak` |
-| `voting` | `INTEGER` | Tidak | `'0'` | Jumlah dukungan validasi publik |
-| `foto` | `varchar` | Ya | `NULL` | Path foto bukti awal (`reports/lapor_...jpg`) |
-| `foto_selesai` | `varchar` | Ya | `NULL` | Path foto bukti selesai perbaikan (`reports/selesai_...jpg`) |
-| `catatan_admin` | `varchar` | Ya | `NULL` | Catatan progres/alasan penolakan dari admin |
-| `no_spk` | `varchar` | Ya | `NULL` | Nomor Surat Perintah Kerja BMN |
+| `category_group_id` | `INTEGER` | Ya | `NULL` | FK ke `category_groups.id` (`ON DELETE SET NULL`) |
+| `icon` | `varchar` | Tidak | `'💡'` | Emoji/ikon kategori |
+| `nama` | `varchar` | Tidak | — | Nama kategori |
+| `group` | `varchar` | Tidak | — | Indeks (`categories_group_index`) |
+| `hint` | `varchar` | Ya | `NULL` | Petunjuk pengisian pelapor |
+| `subkategori` | `TEXT` | Ya | `NULL` | JSON/daftar subkategori |
+| `is_active` | `tinyint(1)` | Tidak | `'1'` | Status aktif |
 | `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
-### 3.8. Tabel `activity_logs`
-Menyimpan jejak audit tindakan admin pada sistem.
-- **Model**: [`app/Models/ActivityLog.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/ActivityLog.php)
-- **Foreign Key**: `user_id` -> `users.id` (`ON DELETE SET NULL`).
+### 3.7. Tabel `reports`
+Menyimpan seluruh transaksi laporan kerusakan fasilitas kampus (**11 baris**: `Menunggu`: 1, `Voting`: 6, `Perbaikan`: 2, `Selesai`: 1, `Ditolak`: 1).
+- **Model**: [`app/Models/Report.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Report.php)
+- **Foreign Keys**:
+  - `category_id` → `categories.id` (`ON DELETE SET NULL`)
+  - `gedung_id` → `gedungs.id` (`ON DELETE SET NULL`)
+  - `user_id` → `users.id` (`ON DELETE SET NULL`)
+  - `severity_verified_by` → `users.id` (`ON DELETE SET NULL`)
+- **Indeks**: `reports_ruangan_norm_index` pada kolom `ruangan_norm`.
 
 | Kolom | Tipe SQLite | Nullable | Default | Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
-| `user_id` | `INTEGER` | Ya | `NULL` | FK ke `users.id` (pelaku aksi) |
-| `action` | `varchar` | Tidak | — | Deskripsi aksi yang dilakukan |
-| `target` | `varchar` | Ya | `NULL` | Objek target aksi |
-| `category` | `varchar` | Tidak | `'akses'` | Kategori log (`akses`, `aset`, `spasial`) |
+| `judul` | `varchar` | Tidak | — | Judul laporan |
+| `kategori` | `varchar` | Tidak | — | Snapshot teks kategori |
+| `detail_kategori` | `varchar` | Ya | `NULL` | Subkategori/objek rusak |
+| `area_group` | `varchar` | Ya | `NULL` | Snapshot kelompok area |
+| `category_id` | `INTEGER` | Ya | `NULL` | FK ke `categories.id` |
+| `gedung_id` | `INTEGER` | Ya | `NULL` | FK ke `gedungs.id` |
+| `user_id` | `INTEGER` | Ya | `NULL` | FK ke `users.id` (pelapor terautentikasi) |
+| `lokasi_fisik` | `varchar` | Ya | `NULL` | Deskripsi lokasi fisik |
+| `lantai` | `varchar` | Ya | `NULL` | Lantai (deteksi duplikat) |
+| `ruangan` | `varchar` | Ya | `NULL` | Nama ruangan asli |
+| `ruangan_norm` | `varchar` | Ya | `NULL` | Nama ruangan ternormalisasi (indeks `reports_ruangan_norm_index`) |
+| `lat`, `lng` | `numeric` | Ya | `NULL` | Koordinat GPS titik kerusakan |
+| `email_pelapor` | `varchar` | Ya | `NULL` | Email pelapor |
+| `nama_pelapor` | `varchar` | Ya | `NULL` | Nama pelapor |
+| `nim_pelapor` | `varchar` | Ya | `NULL` | NIM pelapor |
+| `role_pelapor` | `varchar` | Ya | `NULL` | Peran pelapor |
+| `voting` | `INTEGER` | Tidak | `'0'` | Agregat jumlah vote validasi |
+| `voting_radius` | `INTEGER` | Tidak | `'20'` | Radius validasi voting (meter) |
+| `status` | `varchar` | Tidak | `'Menunggu'` | Siklus: `Menunggu`, `Voting`, `Perbaikan`, `Selesai`, `Ditolak` |
+| `status_geofence` | `varchar` | Ya | `NULL` | Label zona geofence hasil *Point-in-Polygon* |
+| `severity_level` | `varchar` | Ya | `'ringan'` | Dampak awal dari pelapor (`ringan`, `sedang`, `darurat`) |
+| `verified_severity_level` | `varchar` | Ya | `NULL` | Dampak terverifikasi admin |
+| `severity_verified_by` | `INTEGER` | Ya | `NULL` | FK ke `users.id` (admin pemverifikasi) |
+| `severity_verified_at` | `datetime` | Ya | `NULL` | Waktu verifikasi dampak |
+| `catatan_pelapor` | `TEXT` | Ya | `NULL` | Catatan tambahan pelapor |
+| `foto_url` | `TEXT` | Tidak | — | Path/URL foto bukti kerusakan |
+| `nomor_spk` | `varchar` | Ya | `NULL` | Nomor Surat Perintah Kerja BMN |
+| `catatan_teknisi` | `TEXT` | Ya | `NULL` | Catatan progres/teknisi |
+| `catatan_moderasi` | `TEXT` | Ya | `NULL` | Catatan moderasi admin |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
+
+### 3.8. Tabel `report_votes`
+Menyimpan riwayat validasi partisipatif publik per pengguna/perangkat (**1 baris**).
+- **Model**: [`app/Models/ReportVote.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/ReportVote.php)
+- **Foreign Keys**: `report_id` → `reports.id` (`ON DELETE CASCADE`), `user_id` → `users.id` (`ON DELETE SET NULL`).
+- **Indeks Unik**: `report_votes_report_id_voter_identifier_unique` (`report_id`, `voter_identifier`) untuk mencegah *duplicate vote*.
+
+| Kolom | Tipe SQLite | Nullable | Default | Keterangan |
+| :--- | :--- | :-: | :--- | :--- |
+| `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
+| `report_id` | `INTEGER` | Tidak | — | FK ke `reports.id` |
+| `user_id` | `INTEGER` | Ya | `NULL` | FK ke `users.id` |
+| `voter_identifier` | `varchar` | Tidak | — | Identitas unik validator |
+| `vote` | `varchar` | Tidak | — | Pilihan validasi (`setuju` / `tidak`) |
+| `comment` | `TEXT` | Ya | `NULL` | Catatan lapangan validator |
+| `photo_path` | `varchar` | Ya | `NULL` | Path foto bukti opsional |
+| `lat`, `lng` | `numeric` | Tidak | — | Koordinat GPS validator saat vote |
+| `source` | `varchar` | Ya | `'public_voting'` | Sumber vote (mis. `public_voting`, dukungan duplikat) |
+| `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
+
+### 3.9. Tabel `activity_logs`
+Menyimpan jejak audit tindakan admin/sistem (**45 baris**).
+- **Model**: [`app/Models/ActivityLog.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/ActivityLog.php)
+- **Foreign Key**: `user_id` → `users.id` (`ON DELETE SET NULL`).
+- **Indeks**: `activity_logs_target_type_target_id_index` (`target_type`, `target_id`).
+
+| Kolom | Tipe SQLite | Nullable | Default | Keterangan |
+| :--- | :--- | :-: | :--- | :--- |
+| `id` | `INTEGER` | Tidak | Auto Increment | Primary Key |
+| `user_id` | `INTEGER` | Ya | `NULL` | FK ke `users.id` |
+| `category` | `varchar` | Tidak | — | Kategori log |
+| `action` | `TEXT` | Tidak | — | Deskripsi aksi |
+| `target_type` | `varchar` | Ya | `NULL` | Tipe entitas target |
+| `target_id` | `INTEGER` | Ya | `NULL` | ID entitas target |
+| `metadata` | `TEXT` | Ya | `NULL` | Data tambahan JSON |
 | `created_at`, `updated_at` | `datetime` | Ya | `NULL` | Timestamp |
 
 ---
 
-## 4. Alur Data Penting & Seeder
+## 4. Daftar Migrasi Terpasang (`migrations`, 22 Baris)
 
-1. **`FacultyStudyProgramSeeder`**: Mengisi 9 fakultas, 29 program studi, dan 5 akun contoh (`1 super_admin`, `2 admin_fakultas`, `2 admin_prodi`).
-2. **`CategorySeeder`**: Mengisi contoh kategori awal dan 1 laporan contoh (`LPR-20260330-001`).
-3. **`GeofenceSeeder`**: Berisi definisi koordinat poligon batas kampus UNTAN, zona Fakultas Teknik, FMIPA, Prodi Informatika, dan 2 zona eksklusif. *(Saat ini belum dipanggil di dalam `DatabaseSeeder.php`, sehingga tabel `geofences` masih memiliki 0 baris).*
+- **Batch 1**:
+  `0001_01_01_000000_create_users_table`, `0001_01_01_000001_create_cache_table`, `0001_01_01_000002_create_jobs_table`, `2024_01_01_000000_create_passkeys_table`, `2025_08_14_170933_add_two_factor_columns_to_users_table`, `2026_09_17_000001_create_faculties_table`, `2026_09_17_000002_create_study_programs_table`, `2026_09_17_000003_add_role_and_scope_to_users_table`, `2026_09_17_000004_create_activity_logs_table`, `2026_09_19_000001_create_geofences_table`, `2026_09_19_000002_create_category_groups_table`, `2026_09_19_000003_create_categories_table`, `2026_09_19_000004_create_reports_table`, `2026_09_20_063803_create_gedungs_table`, `2026_09_20_161110_add_voting_radius_to_reports_table`, `2026_09_30_101251_add_last_login_at_to_users_table`
+- **Batch 2**: `2026_10_29_000001_create_report_votes_table`
+- **Batch 3**: `2026_11_02_000001_add_user_id_to_reports_table`
+- **Batch 4**: `2026_11_26_000001_add_severity_level_to_reports_table`
+- **Batch 5**: `2026_12_10_000001_add_duplicate_detection_fields_to_reports_table`
+- **Batch 6**: `2026_12_12_000001_simplify_categories_to_six_main_taxonomy`
+- **Batch 7**: `2026_12_24_000001_add_category_relations_to_categories_and_reports_tables`
 
 ---
 
-## 5. Catatan Ketidaksesuaian Antara Migration, Model, Seeder, & Database
+## 5. Catatan Temuan & Ketidaksesuaian Aktual
 
-Temuan berikut harus ditinjau sebelum melakukan pengembangan fitur lanjutan:
-
-1. **Penyimpanan Relasi Wilayah pada `reports` Menggunakan String (`status_geofence`)**:
-   - Tabel `reports` tidak memiliki kolom foreign key `faculty_id`, `study_program_id`, `geofence_id`, atau `gedung_id`.
-   - Pembatasan hak akses admin (`ReportController` & `DashboardController`) bergantung pada pencocokan teks `whereIn('status_geofence', $allowedNames)`. Karena `PublicReportController@store` mengisi `'📍 Dalam Zona Kampus UNTAN'`, relasi logis ke Fakultas/Prodi terputus.
-2. **Ketidaksesuaian Nama Wilayah antara `GeofenceSeeder` dan `faculties.name`**:
-   - `User::getAllowedGeofenceNames()` mengambil `faculties.name` (`'Fakultas Teknik'`) dan `study_programs.name` (`'Informatika'`), sedangkan `GeofenceSeeder` memberi nama `'Zona Utama Fakultas Teknik'` dan `'Area Lab & Kelas Prodi Informatika'`.
-3. **Kolom `gedungs.geofence_id` Tidak Memiliki Constraint Foreign Key di Database**:
-   - Pada migrasi `2026_03_30_234806_create_gedungs_table.php`, `geofence_id` dibuat dengan `$table->unsignedBigInteger('geofence_id')->nullable()` tanpa `->constrained('geofences')->nullOnDelete()`.
-4. **Default `users.role` Adalah `'admin_prodi'`**:
-   - Pada migrasi `2026_03_29_234157_add_admin_fields_to_users_table.php`, kolom `role` diberi `->default('admin_prodi')`. Hal ini menyebabkan pengguna umum yang mendaftar lewat `/register` otomatis memperoleh peran admin program studi.
-5. **Belum Ada Tabel `report_votes` untuk Validasi Partisipatif**:
-   - Saat ini dukungan validasi hanya disimpan sebagai angka agregat di kolom `reports.voting` (`INTEGER`), sehingga komentar validator, bukti foto tambahan validator, dan histori siapa yang sudah memberikan *vote* belum tersimpan di database.
+1. **Sudah Diperbaiki (sebelumnya tercatat sebagai kekurangan)**:
+   - Tabel `report_votes` sudah aktif beserta indeks unik anti-duplikasi (`report_id`, `voter_identifier`).
+   - Relasi `reports.user_id`, `reports.gedung_id`, `reports.category_id`, `reports.severity_verified_by`, dan `categories.category_group_id` sudah memiliki *foreign key constraint* (`ON DELETE SET NULL`).
+   - Tabel `geofences` sudah terisi **10 baris** dan `gedungs` **2 baris**.
+   - Taksonomi kategori sudah disederhanakan menjadi **6 kategori utama** (`categories`: 6 baris, `category_groups`: 2 baris).
+2. **Masih Perlu Diperhatikan**:
+   - Kolom `gedungs.geofence_id` masih belum memiliki *foreign key constraint* di SQLite (hanya referensi logis ke `geofences.id`).
+   - Default kolom `users.role` di level skema SQLite masih `'admin_prodi'` (meski registrasi publik sudah diarahkan ke `'pelapor'` di lapisan aplikasi `CreateNewUser.php`).
+   - Filter cakupan wilayah admin pada laporan masih memanfaatkan pencocokan teks `reports.status_geofence` selain relasi `gedung_id`.
