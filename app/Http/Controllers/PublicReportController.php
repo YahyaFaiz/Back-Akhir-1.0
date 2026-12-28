@@ -1090,6 +1090,7 @@ class PublicReportController extends Controller
 
         Report::create([
             'user_id' => Auth::id(),
+            'category_id' => $selectedCategory->id,
             'judul' => $request->input('judul'),
             'area_group' => $areaGroup,
             'kategori' => $categoryName !== '' ? $categoryName : 'Umum',

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\CategoryGroup;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class CategorySeeder extends Seeder
 {
@@ -109,8 +110,10 @@ class CategorySeeder extends Seeder
      */
     public static function syncTaxonomy(): void
     {
+        $groupIds = [];
         foreach (Category::AREA_TYPES as $areaType) {
-            CategoryGroup::firstOrCreate(['name' => $areaType]);
+            $group = CategoryGroup::firstOrCreate(['name' => $areaType]);
+            $groupIds[$areaType] = $group->id;
         }
 
         // Hapus grup ruangan arsip lama
@@ -120,6 +123,8 @@ class CategorySeeder extends Seeder
         Category::whereIn('group', Category::LEGACY_GROUPS)
             ->orWhereIn('nama', Category::LEGACY_CATEGORY_NAMES)
             ->delete();
+
+        $hasCategoryGroupFk = Schema::hasColumn('categories', 'category_group_id');
 
         foreach (self::defaultTaxonomy() as $item) {
             $existing = Category::query()
@@ -135,14 +140,18 @@ class CategorySeeder extends Seeder
             );
 
             if (! $existing) {
-                Category::create([
+                $payload = [
                     'icon' => $item['icon'],
                     'nama' => $item['nama'],
                     'group' => $item['group'],
                     'hint' => $item['hint'],
                     'subkategori' => $seedObjects,
                     'is_active' => true,
-                ]);
+                ];
+                if ($hasCategoryGroupFk) {
+                    $payload['category_group_id'] = $groupIds[$item['group']] ?? null;
+                }
+                Category::create($payload);
 
                 continue;
             }
@@ -160,12 +169,16 @@ class CategorySeeder extends Seeder
                 }
             }
 
-            $existing->update([
+            $updatePayload = [
                 'icon' => trim((string) $existing->icon) !== '' ? $existing->icon : $item['icon'],
                 'group' => $item['group'],
                 'hint' => trim((string) $existing->hint) !== '' ? $existing->hint : $item['hint'],
                 'subkategori' => $mergedObjects,
-            ]);
+            ];
+            if ($hasCategoryGroupFk) {
+                $updatePayload['category_group_id'] = $groupIds[$item['group']] ?? $existing->category_group_id;
+            }
+            $existing->update($updatePayload);
         }
     }
 

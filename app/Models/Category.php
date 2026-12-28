@@ -5,8 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['icon', 'nama', 'group', 'hint', 'subkategori', 'is_active'])]
+#[Fillable(['category_group_id', 'icon', 'nama', 'group', 'hint', 'subkategori', 'is_active'])]
 class Category extends Model
 {
     use HasFactory;
@@ -67,9 +69,20 @@ class Category extends Model
     protected function casts(): array
     {
         return [
+            'category_group_id' => 'integer',
             'subkategori' => 'array',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function categoryGroup(): BelongsTo
+    {
+        return $this->belongsTo(CategoryGroup::class);
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
     }
 
     public static function isOutdoorGroup(?string $group, ?string $categoryName = null): bool

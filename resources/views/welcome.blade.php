@@ -81,29 +81,30 @@
     </style>
 
 <div class="welcome-ambient">
-    <div class="relative z-10 mx-auto max-w-7xl py-2 sm:py-4 sm:px-6 lg:px-8 flex flex-col gap-4 sm:gap-5">
+    <div class="relative z-10 mx-auto max-w-7xl py-3 sm:py-4 sm:px-6 lg:px-8 flex flex-col gap-3.5 sm:gap-5">
 
         <!-- HERO + CTA RINGKAS (Efektif langsung above-the-fold) -->
-        <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-6 pt-1">
+        <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5 sm:gap-6 pt-0.5 sm:pt-1">
             <div class="min-w-0">
-                <div class="inline-flex items-center px-2 py-0.5 border-2 border-neutral-900 rounded-sm text-[10px] sm:text-[11px] font-black tracking-widest uppercase bg-neutral-100 text-neutral-900 mb-1.5">
-                    WebGIS
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 border-2 border-neutral-900 rounded-sm text-[10px] sm:text-[11px] font-black tracking-widest uppercase bg-neutral-100 text-neutral-900 mb-2 sm:mb-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-neutral-900 sm:hidden"></span>
+                    <span>WebGIS</span>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-black text-neutral-900 uppercase tracking-tight leading-tight">
+                <h1 class="text-[26px] leading-[1.1] sm:text-3xl font-black text-neutral-900 uppercase tracking-tight sm:leading-tight">
                     Pelaporan Fasilitas Kampus
                 </h1>
-                <p class="hidden sm:block mt-1 text-sm text-neutral-600 font-medium max-w-xl">
+                <p class="mt-1.5 sm:mt-1 text-xs sm:text-sm text-neutral-600 font-medium leading-relaxed sm:leading-normal max-w-xl">
                     Pantau kondisi fasilitas berbasis lokasi dan kirim laporan kerusakan dengan validasi partisipatif.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="grid grid-cols-12 sm:flex items-center gap-2.5 shrink-0">
                 <a href="{{ route('validasi') }}"
-                    class="flex-1 sm:flex-initial inline-flex items-center justify-center px-4 py-2.5 sm:py-3 border-2 border-neutral-400 bg-white text-neutral-900 text-xs sm:text-sm font-extrabold uppercase tracking-wider rounded-md shadow-[3px_3px_0_#9ca3af] hover:border-neutral-900 hover:bg-neutral-50 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap">
+                    class="col-span-5 sm:flex-initial inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-neutral-400 bg-white text-neutral-900 text-xs sm:text-sm font-extrabold uppercase tracking-wider rounded-md shadow-[3px_3px_0_#9ca3af] hover:border-neutral-900 hover:bg-neutral-50 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap">
                     Validasi
                 </a>
                 <a href="{{ route('lapor') }}"
-                    class="flex-[1.6] sm:flex-initial inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 border-2 border-neutral-900 bg-neutral-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-md shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap group">
+                    class="col-span-7 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2.5 sm:py-3 border-2 border-neutral-900 bg-neutral-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-md shadow-[4px_4px_0_#9ca3af] hover:bg-neutral-800 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#9ca3af] transition-all whitespace-nowrap group">
                     <span>Buat Laporan</span>
                     <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0"
                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -116,10 +117,10 @@
         <!-- STATISTIK RINGKAS (4 Kolom Padat) -->
         <section x-data="statSection" x-init="startCount()" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <template x-for="item in stats" :key="item.label">
-                <div class="bg-white border-2 border-neutral-400 rounded-md px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-[4px_4px_0_#9ca3af]">
-                    <div class="flex items-baseline justify-between gap-2">
-                        <p class="text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-neutral-600 truncate" x-text="item.label"></p>
-                        <p class="text-xl sm:text-2xl font-black text-neutral-900 leading-none tabular-nums" x-text="item.display"></p>
+                <div class="bg-white border-2 border-neutral-400 rounded-md px-3 py-2.5 sm:px-4 sm:py-3.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
+                        <p class="text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-neutral-600 leading-tight sm:truncate" x-text="item.label"></p>
+                        <p class="text-2xl sm:text-2xl font-black text-neutral-900 leading-none tabular-nums" x-text="item.display"></p>
                     </div>
                     <div class="mt-2 h-1.5 w-full bg-neutral-100 rounded-sm overflow-hidden">
                         <div class="h-full bg-neutral-900 rounded-sm transition-all duration-1000"
@@ -131,15 +132,21 @@
 
         <!-- PETA UTAMA + FILTER STATUS TERPADU -->
         <section class="bg-white border-2 border-neutral-400 rounded-md shadow-[4px_4px_0_#9ca3af] overflow-hidden relative z-0">
+            <!-- Petunjuk Filter Khusus Mobile -->
+            <div class="flex sm:hidden items-center justify-between bg-neutral-100 border-b border-neutral-200 px-3 py-1.5">
+                <span class="text-[10px] font-black uppercase tracking-widest text-neutral-700">Filter Status Peta</span>
+                <span class="text-[10px] font-bold text-neutral-500">Geser &rarr;</span>
+            </div>
+
             <!-- Header Filter Status Terintegrasi di Atas Peta -->
             <div x-data="welcomeMapFilter()"
-                class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar bg-neutral-50 border-b-2 border-neutral-200 px-3 sm:px-4 py-2.5">
+                class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory sm:snap-none bg-neutral-50 border-b-2 border-neutral-200 px-3 sm:px-4 py-2.5">
                 <button type="button" @click="resetAll()"
                     :aria-pressed="isAllActive().toString()"
                     :class="isAllActive()
                         ? 'bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0_#9ca3af]'
                         : 'bg-white text-neutral-600 border-neutral-300 hover:border-neutral-900 hover:text-neutral-900'"
-                    class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    class="snap-start shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span>Semua</span>
                 </button>
 
@@ -149,7 +156,7 @@
                     :class="isActive('Menunggu')
                         ? 'bg-amber-50 text-amber-800 border-amber-400 shadow-[2px_2px_0_#171717]'
                         : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 border border-neutral-900"></span>
                     <span>Menunggu</span>
                     <span class="text-[10px] font-black" x-text="isActive('Menunggu') ? '✓' : '○'"></span>
@@ -161,7 +168,7 @@
                     :class="isActive('Voting')
                         ? 'bg-blue-50 text-blue-700 border-blue-400 shadow-[2px_2px_0_#171717]'
                         : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span class="w-2.5 h-2.5 rounded-sm bg-blue-500 border border-neutral-900"></span>
                     <span>Voting</span>
                     <span class="text-[10px] font-black" x-text="isActive('Voting') ? '✓' : '○'"></span>
@@ -173,7 +180,7 @@
                     :class="isActive('Perbaikan')
                         ? 'bg-indigo-50 text-indigo-700 border-indigo-400 shadow-[2px_2px_0_#171717]'
                         : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 border border-neutral-900"></span>
                     <span>Perbaikan</span>
                     <span class="text-[10px] font-black" x-text="isActive('Perbaikan') ? '✓' : '○'"></span>
@@ -185,7 +192,7 @@
                     :class="isActive('Selesai')
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-400 shadow-[2px_2px_0_#171717]'
                         : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 border border-neutral-900"></span>
                     <span>Selesai</span>
                     <span class="text-[10px] font-black" x-text="isActive('Selesai') ? '✓' : '○'"></span>
@@ -197,7 +204,7 @@
                     :class="isActive('Ditolak')
                         ? 'bg-red-50 text-red-700 border-red-400 shadow-[2px_2px_0_#171717]'
                         : 'bg-white text-neutral-400 border-neutral-300 opacity-60 hover:opacity-90'"
-                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
+                    class="snap-start shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border-2 text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer">
                     <span class="w-2.5 h-2.5 rounded-sm bg-red-500 border border-neutral-900"></span>
                     <span>Ditolak</span>
                     <span class="text-[10px] font-black" x-text="isActive('Ditolak') ? '✓' : '○'"></span>
@@ -205,64 +212,67 @@
             </div>
 
             <!-- Kontainer Peta -->
-            <div id="map" class="w-full h-[300px] sm:h-[420px] lg:h-[540px] bg-neutral-100"></div>
+            <div id="map" class="w-full h-[340px] sm:h-[420px] lg:h-[540px] bg-neutral-100"></div>
         </section>
 
         <!-- ALUR / FITUR RINGKAS (1 Baris Minimalis) -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex items-center gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
+        <section class="flex flex-col gap-2 sm:block">
+            <h2 class="sm:hidden text-[11px] font-black uppercase tracking-widest text-neutral-700">Alur &amp; Fitur Utama</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Foto + GPS</h3>
+                        <p class="text-[11px] text-neutral-600 font-medium leading-snug sm:truncate">Lokasi otomatis</p>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Foto + GPS</h3>
-                    <p class="text-[11px] text-neutral-600 font-medium truncate">Lokasi otomatis</p>
-                </div>
-            </div>
 
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex items-center gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
+                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Geofence</h3>
+                        <p class="text-[11px] text-neutral-600 font-medium leading-snug sm:truncate">Area dalam kampus</p>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Geofence</h3>
-                    <p class="text-[11px] text-neutral-600 font-medium truncate">Area dalam kampus</p>
-                </div>
-            </div>
 
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex items-center gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Validasi</h3>
+                        <p class="text-[11px] text-neutral-600 font-medium leading-snug sm:truncate">Voting radius warga</p>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Validasi</h3>
-                    <p class="text-[11px] text-neutral-600 font-medium truncate">Voting radius warga</p>
-                </div>
-            </div>
 
-            <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex items-center gap-2.5 shadow-[4px_4px_0_#9ca3af]">
-                <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Rekap & SPK</h3>
-                    <p class="text-[11px] text-neutral-600 font-medium truncate">Jejak penanganan</p>
+                <div class="bg-white border-2 border-neutral-400 rounded-md p-3 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-2.5 shadow-[4px_4px_0_#9ca3af]">
+                    <div class="w-8 h-8 shrink-0 rounded-sm border-2 border-neutral-900 bg-neutral-100 text-neutral-900 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-black text-xs uppercase tracking-wide text-neutral-900 leading-tight">Rekap &amp; SPK</h3>
+                        <p class="text-[11px] text-neutral-600 font-medium leading-snug sm:truncate">Jejak penanganan</p>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- FOOTER MINI -->
-        <footer class="pt-4 pb-2 border-t-2 border-neutral-200 text-xs text-neutral-500 font-medium">
+        <footer class="pt-4 pb-5 sm:pb-2 border-t-2 border-neutral-200 text-xs text-neutral-500 font-medium">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
                 <span>&copy; {{ date('Y') }} WebGIS Pelaporan Fasilitas Kampus.</span>
                 <div class="flex items-center gap-4 text-neutral-600 font-bold">

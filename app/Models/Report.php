@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'user_id', 'judul', 'area_group', 'kategori', 'detail_kategori', 'severity_level',
+    'user_id', 'category_id', 'judul', 'area_group', 'kategori', 'detail_kategori', 'severity_level',
     'verified_severity_level', 'severity_verified_by', 'severity_verified_at',
     'lokasi_fisik', 'lantai', 'ruangan', 'ruangan_norm', 'lat', 'lng',
     'email_pelapor', 'nama_pelapor', 'nim_pelapor',
@@ -42,6 +42,7 @@ class Report extends Model
     {
         return [
             'user_id' => 'integer',
+            'category_id' => 'integer',
             'gedung_id' => 'integer',
             'severity_verified_by' => 'integer',
             'severity_verified_at' => 'datetime',
@@ -55,6 +56,11 @@ class Report extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     public function gedung(): BelongsTo

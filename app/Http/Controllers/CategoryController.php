@@ -79,7 +79,7 @@ class CategoryController extends Controller
             ], 422);
         }
 
-        CategoryGroup::firstOrCreate(['name' => $areaType]);
+        $categoryGroup = CategoryGroup::firstOrCreate(['name' => $areaType]);
 
         $objects = [];
         $seenLower = [];
@@ -120,6 +120,7 @@ class CategoryController extends Controller
         }
 
         $category = Category::create([
+            'category_group_id' => $categoryGroup->id,
             'icon' => trim((string) ($validated['icon'] ?? '')),
             'nama' => $nama,
             'group' => $areaType,
@@ -181,9 +182,10 @@ class CategoryController extends Controller
             ], 422);
         }
 
-        CategoryGroup::firstOrCreate(['name' => $areaType]);
+        $categoryGroup = CategoryGroup::firstOrCreate(['name' => $areaType]);
 
         $updatePayload = [
+            'category_group_id' => $categoryGroup->id,
             'icon' => array_key_exists('icon', $validated)
                 ? trim((string) ($validated['icon'] ?? ''))
                 : ($category->icon ?? ''),
@@ -220,8 +222,10 @@ class CategoryController extends Controller
         $this->authorizeSuperAdmin($request);
 
         $nextStatus = ! $category->is_active;
+        $categoryGroup = CategoryGroup::firstOrCreate(['name' => $category->area_type]);
 
         $category->update([
+            'category_group_id' => $categoryGroup->id,
             'is_active' => $nextStatus,
             'group' => $category->area_type,
             'subkategori' => $category->normalizedObjects(),
@@ -248,7 +252,7 @@ class CategoryController extends Controller
     {
         $this->authorizeSuperAdmin($request);
 
-        $referencedCount = $this->countReportsForCategory($category->nama);
+        $referencedCount = $this->countReportsForCategory($category);
         if ($referencedCount > 0) {
             return response()->json([
                 'message' => "Kategori \"{$category->nama}\" tercatat pada {$referencedCount} laporan. Silakan nonaktifkan kategori ini agar histori laporan tetap terjaga.",
@@ -523,7 +527,7 @@ class CategoryController extends Controller
         }
 
         $objName = $objects[$objectIndex]['nama'];
-        $usedByReports = $this->countReportsForObject($category->nama, $objName);
+        $usedByReports = $this->countReportsForObject($category, $objName);
 
         if ($usedByReports > 0) {
             return response()->json([
@@ -554,24 +558,33 @@ class CategoryController extends Controller
     /**
      * Build case-insensitive report usage counters per category and per (category, object).
      *
-     * @return array{by_category: array<string, int>, by_object: array<string, int>}
+     * @return array{by_id: array<int, int>, by_category: array<string, int>, by_object_id: array<string, int>, by_object: array<string, int>}
      */
     private function buildReportUsageMaps(): array
     {
         $rows = Report::query()
-            ->select('kategori', 'detail_kategori', DB::raw('COUNT(*) as total'))
-            ->groupBy('kategori', 'detail_kategori')
+            ->select('category_id', 'kategori', 'detail_kategori', DB::raw('COUNT(*) as total'))
+            ->groupBy('category_id', 'kategori', 'detail_kategori')
             ->get();
 
+        $byId = [];
         $byCategory = [];
+        $byObjectId = [];
         $byObject = [];
 
         foreach ($rows as $row) {
+            $catId = $row->category_id !== null ? (int) $row->category_id : null;
             $catKey = mb_strtolower(trim((string) ($row->kategori ?? '')));
             $objKey = mb_strtolower(trim((string) ($row->detail_kategori ?? '')));
             $count = (int) ($row->total ?? 0);
 
-            if ($catKey !== '') {
+            if ($catId !== null) {
+                $byId[$catId] = ($byId[$catId] ?? 0) + $count;
+                if ($objKey !== '') {
+                    $pairIdKey = $catId . '::' . $objKey;
+                    $byObjectId[$pairIdKey] = ($byObjectId[$pairIdKey] ?? 0) + $count;
+                }
+            } elseif ($catKey !== '') {
                 $byCategory[$catKey] = ($byCategory[$catKey] ?? 0) + $count;
                 if ($objKey !== '') {
                     $pairKey = $catKey . '::' . $objKey;
@@ -581,63 +594,83 @@ class CategoryController extends Controller
         }
 
         return [
+            'by_id' => $byId,
             'by_category' => $byCategory,
+            'by_object_id' => $byObjectId,
             'by_object' => $byObject,
         ];
     }
 
-    private function countReportsForCategory(string $categoryName): int
+    private function countReportsForCategory(Category $category): int
     {
-        $target = mb_strtolower(trim($categoryName));
-        if ($target === '') {
-            return 0;
-        }
+        $target = mb_strtolower(trim((string) $category->nama));
 
         return Report::query()
-            ->whereRaw('LOWER(TRIM(kategori)) = ?', [$target])
+            ->where(function ($query) use ($category, $target): void {
+                $query->where('category_id', $category->id);
+                if ($target !== '') {
+                    $query->orWhere(function ($legacyQuery) use ($target): void {
+                        $legacyQuery->whereNull('category_id')
+                            ->whereRaw('LOWER(TRIM(kategori)) = ?', [$target]);
+                    });
+                }
+            })
             ->count();
     }
 
-    private function countReportsForObject(string $categoryName, string $objectName): int
+    private function countReportsForObject(Category $category, string $objectName): int
     {
-        $catTarget = mb_strtolower(trim($categoryName));
+        $catTarget = mb_strtolower(trim((string) $category->nama));
         $objTarget = mb_strtolower(trim($objectName));
-        if ($catTarget === '' || $objTarget === '') {
+        if ($objTarget === '') {
             return 0;
         }
 
         return Report::query()
-            ->whereRaw('LOWER(TRIM(kategori)) = ?', [$catTarget])
             ->whereRaw('LOWER(TRIM(detail_kategori)) = ?', [$objTarget])
+            ->where(function ($query) use ($category, $catTarget): void {
+                $query->where('category_id', $category->id);
+                if ($catTarget !== '') {
+                    $query->orWhere(function ($legacyQuery) use ($catTarget): void {
+                        $legacyQuery->whereNull('category_id')
+                            ->whereRaw('LOWER(TRIM(kategori)) = ?', [$catTarget]);
+                    });
+                }
+            })
             ->count();
     }
 
     /**
      * Format a Category record and its child damage objects for the Kelola Kategori page.
      *
-     * @param  array{by_category: array<string, int>, by_object: array<string, int>}  $usageMaps
+     * @param  array{by_id: array<int, int>, by_category: array<string, int>, by_object_id: array<string, int>, by_object: array<string, int>}  $usageMaps
      * @return array<string, mixed>
      */
     private function formatCategoryPayload(Category $category, array $usageMaps): array
     {
         $catKey = mb_strtolower(trim((string) $category->nama));
-        $catReportsCount = $usageMaps['by_category'][$catKey] ?? 0;
+        $catReportsCount = ($usageMaps['by_id'][$category->id] ?? 0)
+            + ($usageMaps['by_category'][$catKey] ?? 0);
 
         $normalizedObjects = $category->normalizedObjects();
         $formattedObjects = [];
 
         foreach ($normalizedObjects as $index => $obj) {
-            $pairKey = $catKey . '::' . mb_strtolower($obj['nama']);
+            $objKey = mb_strtolower($obj['nama']);
+            $pairIdKey = $category->id . '::' . $objKey;
+            $pairKey = $catKey . '::' . $objKey;
             $formattedObjects[] = [
                 'index' => $index,
                 'nama' => $obj['nama'],
                 'is_active' => (bool) $obj['is_active'],
-                'reports_count' => $usageMaps['by_object'][$pairKey] ?? 0,
+                'reports_count' => ($usageMaps['by_object_id'][$pairIdKey] ?? 0)
+                    + ($usageMaps['by_object'][$pairKey] ?? 0),
             ];
         }
 
         return [
             'id' => $category->id,
+            'category_group_id' => $category->category_group_id,
             'icon' => $category->icon ?? '',
             'nama' => $category->nama,
             'area_type' => $category->area_type,

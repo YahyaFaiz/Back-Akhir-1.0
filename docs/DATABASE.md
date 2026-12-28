@@ -259,7 +259,7 @@ Menyimpan pengelompokan dan jenis kategori kerusakan fasilitas.
 ### 3.7. Tabel `reports`
 Menyimpan seluruh transaksi laporan kerusakan fasilitas kampus.
 - **Model**: [`app/Models/Report.php`](file:///D:/FAIZ/TA/TA%202/B-01/Back-Akhir-feature-updateaja_v1.6/app/Models/Report.php)
-- **Foreign Key**: `category_id` -> `categories.id` (`ON DELETE CASCADE`).
+- **Foreign Key**: `category_id` -> `categories.id` (`ON DELETE SET NULL`, nullable agar histori laporan aman jika kategori dihapus; kolom teks `area_group`, `kategori`, dan `detail_kategori` tetap dipertahankan sebagai snapshot historis).
 
 | Kolom | Tipe SQLite | Nullable | Default | Indeks / Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
