@@ -1184,15 +1184,15 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
         <!-- KOLOM KIRI: PETA INTERAKTIF & RADAR SPASIAL -->
-        <div class="lg:col-span-7 lg:sticky lg:top-20 space-y-2.5"
+        <div class="relative z-0 lg:col-span-7 lg:sticky lg:top-20 space-y-2.5"
             :class="{ 'validasi-mobile-hidden': mobileViewMode !== 'map' }">
 
-            <div class="relative rounded-md border-2 border-neutral-400 bg-neutral-100 shadow-[4px_4px_0_#9ca3af] overflow-hidden">
+            <div class="relative isolate z-0 rounded-md border-2 border-neutral-400 bg-neutral-100 shadow-[4px_4px_0_#9ca3af] overflow-hidden">
                 <!-- Peta Leaflet -->
                 <div id="map" wire:ignore class="h-[360px] sm:h-[440px] lg:h-[540px] w-full relative z-0"></div>
 
                 <!-- Overlay Toolbar Peta Atas Kanan -->
-                <div class="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5">
+                <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
                     <button type="button" @click="fitAllReports()"
                         title="Tampilkan Semua Titik"
                         class="px-2.5 py-1 bg-white/95 hover:bg-white border-2 border-neutral-900 rounded-sm text-[10px] font-black uppercase tracking-wider text-neutral-900 shadow-[2px_2px_0_#171717]">
@@ -1208,7 +1208,7 @@
 
                 <!-- Popover Legenda Ringkas -->
                 <div x-show="showLegend" x-transition.opacity x-cloak
-                    class="absolute top-11 right-2.5 z-[400] w-60 bg-white border-2 border-neutral-900 p-2.5 shadow-[3px_3px_0_#171717] text-[11px] font-bold text-neutral-800 space-y-1.5">
+                    class="absolute top-11 right-2.5 z-30 w-60 bg-white border-2 border-neutral-900 p-2.5 shadow-[3px_3px_0_#171717] text-[11px] font-bold text-neutral-800 space-y-1.5">
                     <div class="flex items-center justify-between border-b border-neutral-200 pb-1">
                         <span class="font-black uppercase text-[10px] tracking-wider text-neutral-900">Keterangan Simbol</span>
                         <button type="button" @click="showLegend = false" class="text-[10px] font-black text-neutral-500 hover:text-neutral-900">✕</button>
@@ -1237,7 +1237,7 @@
 
                 <!-- Kartu Mengambang Ringkas Saat Marker Diklik -->
                 <div x-show="focusedReport" x-transition.opacity x-cloak
-                    class="absolute bottom-2.5 left-2.5 right-2.5 z-[400] bg-white border-2 border-neutral-900 p-2.5 sm:p-3 shadow-[4px_4px_0_#171717]">
+                    class="absolute bottom-2.5 left-2.5 right-2.5 z-20 bg-white border-2 border-neutral-900 p-2.5 sm:p-3 shadow-[4px_4px_0_#171717]">
                     <div class="flex items-start gap-2.5">
                         <template x-if="focusedReport?.img">
                             <img :src="focusedReport?.img" :alt="focusedReport?.title || ''"
@@ -1495,7 +1495,7 @@
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        class="fixed inset-0 z-[55] flex items-end sm:items-center justify-center p-0 sm:p-4">
 
         <!-- Backdrop -->
         <div @click="closeModal()" class="absolute inset-0 bg-neutral-950/60"></div>
